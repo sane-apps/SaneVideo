@@ -27,35 +27,32 @@
   <meta name="twitter:description" content="Record your screen with your camera in a bubble. One click cuts the silences and ums. Captions, YouTube exports and vertical Shorts, all made on your Mac. Free.">
   <meta name="twitter:image" content="https://sanevideo.com/images/og-image.png?v=20261024b">
   <meta name="twitter:image:alt" content="SaneVideo: Record. Clean Up. Post. Screen and camera videos for YouTube and Shorts, with the SaneVideo editor beside the text.">
+  <meta name="theme-color" content="#08080c">
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
-  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <meta name="theme-color" content="#070b12">
-  <link rel="stylesheet" href="/site.css?v=20261112">
-  <link rel="preload" as="image" href="/images/sanevideo-editor-1398.webp" imagesrcset="/images/sanevideo-editor-800.webp 800w, /images/sanevideo-editor-1398.webp 1398w" imagesizes="(max-width: 900px) calc(100vw - 32px), 640px">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/site.css?v=20261127">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "name": "SaneApps",
+        "url": "https://saneapps.com",
+        "logo": "https://sanevideo.com/images/apple-touch-icon.png",
+        "sameAs": [
+          "https://github.com/sane-apps",
+          "https://x.com/MrSaneApps"
+        ]
+      },
+      {
         "@type": "SoftwareApplication",
         "name": "SaneVideo",
-        "description": "Record your screen with your camera in a bubble. One click cuts the silences and ums. Captions, YouTube exports and vertical Shorts, all made on your Mac. Free.",
-        "featureList": [
-          "Screen recording with a movable camera bubble, or the camera on its own",
-          "Switch between camera and screen mid-take",
-          "Option-Command-R starts and stops recording from any app while the recorder is open",
-          "Clean Up: one click cuts silences and filler sounds such as um and uh",
-          "Adjustable silence threshold",
-          "Enhance Speech for a clearer, more even voice",
-          "Smooth Cuts soften the jump at each cut",
-          "On-device captions with the Parakeet speech model or Apple's built-in engine",
-          "Editable captions with a matching .srt file on export",
-          "Vertical 9:16 Shorts for TikTok, Instagram Reels and YouTube Shorts",
-          "GIF, thumbnail and transcript PDF export",
-          "Trim, split (Command-B) and undoable delete on the timeline",
-          "Crop, zoom, background blur or replacement, and color effects"
-        ],
         "url": "https://sanevideo.com/",
+        "description": "Record your screen with your camera in a bubble. One click cuts the silences and ums. Captions, YouTube exports and vertical Shorts, all made on your Mac. Free.",
         "downloadUrl": "https://sanevideo.com/download",
         "installUrl": "https://apps.apple.com/us/app/sanevideo/id6770294375",
         "image": "https://sanevideo.com/images/og-image.png?v=20261024b",
@@ -122,14 +119,17 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="/"><img src="/images/sanevideo-icon-68.png" width="34" height="34" alt="SaneVideo app icon">SaneVideo</a>
+      <div class="brand-group">
+        <a class="brand" href="/"><img src="/images/sanevideo-icon-68.png" width="34" height="34" alt="SaneVideo app icon">SaneVideo</a>
+        <a class="brand-family" href="https://saneapps.com">Part of the SaneApps family</a>
+      </div>
       <nav class="nav" aria-label="Main">
         <a href="/#how">How it works</a>
         <a href="/#features">Features</a>
-        <a href="/#price">Price</a>
+        <a href="/guides">Guides</a>
         <a href="/support">Support</a>
         <a href="https://github.com/sane-apps/SaneVideo">GitHub</a>
-        <a class="button small" href="/download">Download</a>
+        <a class="button small" href="/download">Download Free</a>
       </nav>
       <details class="menu">
         <summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></summary>
@@ -137,7 +137,7 @@
           <a href="/#how">How it works</a>
           <a href="/#features">Features</a>
           <a href="/#price">Price</a>
-          <a href="/download">Download</a>
+          <a href="/download">Download Free</a>
           <a href="/support">Support</a>
           <a href="/guides">Guides</a>
           <a href="https://github.com/sane-apps/SaneVideo">GitHub</a>
@@ -150,70 +150,98 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
-        <div>
-          <h1 id="hero-title">Bring <em>Sanity</em> to your Video Editing</h1>
-          <p class="lead">Record your screen and camera. One click cuts the silences and ums. Captions and Shorts for YouTube, made on your Mac.</p>
+        <div class="hero-inner">
+          <h1 id="hero-title">Bring <em>Sanity</em> to your Screen Recordings</h1>
+          <p class="lead">Record your Mac screen with your camera in a bubble. One click cuts the silences and ums, adds captions, and exports for YouTube and Shorts.</p>
           <div class="actions">
-            <a class="button" href="/download">Download free</a>
-            <a class="button ghost" href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>
+            <a class="button" href="/download">Download SaneVideo (Free)</a>
           </div>
-          <p class="facts"><span>Free</span><span>macOS 26 or later</span><span>Apple silicon</span><span><a href="https://github.com/sane-apps/SaneVideo">100% Transparent Code</a></span></p>
+          <p class="hero-subcta">Free with every feature, no account. Also on the <a href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>.</p>
+          <p class="facts">
+            <span>macOS 26 or later</span>
+            <span>Apple silicon</span>
+            <span>100% on your Mac</span>
+            <span><a href="https://github.com/sane-apps/SaneVideo">100% Transparent Code</a></span>
+          </p>
         </div>
-        <figure class="shot" style="margin:0">
-          <img src="/images/sanevideo-editor-1398.webp"
-               srcset="/images/sanevideo-editor-800.webp 800w, /images/sanevideo-editor-1398.webp 1398w"
-               sizes="(max-width: 900px) calc(100vw - 32px), 640px"
-               width="1398" height="898" fetchpriority="high"
-               alt="The SaneVideo editor: the video preview in the middle, the timeline below, and the Clean Up panel on the right with Remove Silence, Remove Fillers and Generate Captions turned on.">
-        </figure>
+
+        <div class="hero-stage">
+          <figure class="shot" style="margin:0">
+            <img src="/images/sanevideo-editor-1398.webp"
+                 srcset="/images/sanevideo-editor-800.webp 800w, /images/sanevideo-editor-1398.webp 1398w"
+                 sizes="(max-width: 900px) calc(100vw - 36px), 1020px"
+                 width="1398" height="898" fetchpriority="high"
+                 alt="The SaneVideo editor showing the video preview, audio waveform timeline, and one-click Clean Up controls.">
+          </figure>
+
+          <div class="cleanup-bar" aria-label="Interactive Clean Up timeline comparison">
+            <div class="cleanup-top">
+              <div class="cleanup-meta">
+                <span class="cleanup-title">One-click Clean Up on a real take</span>
+                <span class="cleanup-pill" id="cleanup-pill">13s · 38% dead air cut</span>
+              </div>
+              <div class="toggle-group" role="group" aria-label="Compare raw take and cleaned timeline">
+                <button type="button" class="toggle-btn" id="btn-raw" aria-pressed="false">Raw take: 21s</button>
+                <button type="button" class="toggle-btn" id="btn-clean" aria-pressed="true">Clean Up: 13s</button>
+              </div>
+            </div>
+            <div class="cleanup-frame">
+              <img id="cleanup-img"
+                   src="/images/sanevideo-timeline-after.webp"
+                   width="790" height="170"
+                   alt="The SaneVideo timeline after Clean Up: pauses and filler words removed, tightening a 21-second take down to 13 seconds.">
+            </div>
+            <p class="cleanup-caption" id="cleanup-caption">Quiet stretches and filler sounds ("um", "uh") are trimmed automatically. Real words stay, and every cut can be undone.</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="how" aria-labelledby="how-title">
+    <section id="how" class="alt" aria-labelledby="how-title">
       <div class="wrap">
-        <div class="section-head">
+        <div class="section-head center">
           <h2 id="how-title">Three steps from take to upload.</h2>
           <p>No tracks to manage and no settings to learn first.</p>
         </div>
         <ol class="steps">
           <li>
             <h3>Record</h3>
-            <p>Record your screen with your camera in a bubble you can move, or just your camera. Switch between them mid-take. While the recorder is open, Option-Command-R starts and stops from any app.</p>
+            <p>Capture your screen with your camera in a movable bubble, or just your camera. Switch mid-take, or press Option-Command-R from any app.</p>
           </li>
           <li>
             <h3>Clean Up</h3>
-            <p>One click cuts the pauses and the ums and uhs. Real words stay. Every cut can be undone.</p>
+            <p>One click removes silent gaps and filler words ("um", "uh"), evens out your voice, and builds captions while it works. Every cut is undoable.</p>
           </li>
           <li>
             <h3>Export</h3>
-            <p>Export for YouTube at your recording's size, with a matching caption file. Make vertical Shorts and Reels, a GIF or a thumbnail.</p>
+            <p>Export for YouTube with a matching .srt caption file, pull vertical 9:16 clips for Shorts and Reels, or save a crisp GIF or thumbnail.</p>
           </li>
         </ol>
       </div>
     </section>
 
-    <section id="features" class="alt" aria-label="Features">
+    <section id="features" aria-label="Features">
       <div class="wrap">
         <div class="feature">
           <div class="feature-text">
             <h2>Clean Up in one click.</h2>
-            <p>Choose what to fix, then press Clean Up. SaneVideo finds the quiet stretches and the filler words and cuts them from the timeline.</p>
+            <p>Choose what to fix, then press Clean Up. SaneVideo finds the quiet stretches and filler words and trims them right on the timeline.</p>
             <ul class="ticks">
-              <li>Remove silences, and set how quiet counts as silent</li>
-              <li>Remove filler sounds such as "um" and "uh"; real words stay</li>
-              <li>Make captions while it works</li>
-              <li>Even out your voice and soften the jump at each cut</li>
+              <li>Remove silences, and choose how quiet counts as silent</li>
+              <li>Cut filler sounds like "um" and "uh" while keeping real words</li>
+              <li>Generate editable captions on your Mac in the same pass</li>
+              <li>Level your voice and smooth the transition at every cut</li>
             </ul>
-            <p><a href="/how-to-remove-um-uh-screen-recording-mac">How to cut um and uh from a screen recording</a></p>
+            <p><a href="/how-to-remove-um-uh-screen-recording-mac">Read the guide: cut um and uh from a screen recording &rarr;</a></p>
           </div>
           <div class="compare">
             <figure>
-              <figcaption>Before: 21 seconds</figcaption>
+              <figcaption>Before Clean Up: 21 seconds (silent gaps visible)</figcaption>
               <img class="shot" src="/images/sanevideo-timeline-before.webp" width="790" height="170" loading="lazy" decoding="async"
                    alt="The SaneVideo timeline before Clean Up: one 21-second clip with gaps in the sound wave where nobody talks.">
             </figure>
             <figure>
-              <figcaption>After Clean Up: 13 seconds</figcaption>
+              <figcaption>After Clean Up: 13 seconds (pauses and fillers removed)</figcaption>
               <img class="shot" src="/images/sanevideo-timeline-after.webp" width="790" height="170" loading="lazy" decoding="async"
                    alt="The same timeline after Clean Up: the pauses and filler words are cut and the clip is 13 seconds long.">
             </figure>
@@ -223,45 +251,45 @@
         <div class="feature flip">
           <div class="feature-text">
             <h2>Shorts from the same take.</h2>
-            <p>Pick TikTok, Instagram Reels or YouTube Shorts and press Analyze. SaneVideo finds the best moments in your video and exports them as vertical 9:16 clips.</p>
-            <p><a href="/how-to-make-youtube-shorts-screen-recording-mac">How to make YouTube Shorts from one recording</a></p>
+            <p>Pick TikTok, Instagram Reels, or YouTube Shorts and press Analyze. SaneVideo finds the strongest moments in your recording and exports them as vertical 9:16 clips.</p>
+            <p><a href="/how-to-make-youtube-shorts-screen-recording-mac">Read the guide: make YouTube Shorts from one recording &rarr;</a></p>
           </div>
           <figure class="shot" style="margin:0">
             <img src="/images/sanevideo-shorts-800.webp"
                  srcset="/images/sanevideo-shorts-480.webp 480w, /images/sanevideo-shorts-800.webp 800w"
-                 sizes="(max-width: 900px) calc(100vw - 32px), 560px"
+                 sizes="(max-width: 900px) calc(100vw - 36px), 560px"
                  width="800" height="601" loading="lazy" decoding="async"
-                 alt="The SaneVideo Create Shorts window, with TikTok, Instagram Reels, YouTube Shorts and Custom to choose from.">
+                 alt="The SaneVideo Create Shorts window, with TikTok, Instagram Reels, YouTube Shorts and Custom presets.">
           </figure>
         </div>
 
         <div class="more">
           <div class="card">
             <h3>Captions you can fix</h3>
-            <p>Captions are made on your Mac by a speech model that hears the ums Apple's built-in engine skips. Fix any line before you export. Your YouTube export comes with a matching .srt file.</p>
+            <p>Captions run locally on your Mac with a speech model that catches filler words Apple's built-in engine skips. Edit any line before export, and get a matching .srt file for YouTube.</p>
           </div>
           <div class="card">
             <h3>Framing and looks</h3>
-            <p>Crop and zoom, blur or replace the background behind you, and add color effects. Trim and split clips on the timeline; Command-B splits at the playhead.</p>
+            <p>Crop and zoom, blur or replace your camera background, and tune color looks. Trim or split anywhere on the timeline with Command-B.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="private" aria-labelledby="private-title">
+    <section id="private" class="alt" aria-labelledby="private-title">
       <div class="wrap">
         <div class="section-head">
           <h2 id="private-title">Your videos stay on your Mac.</h2>
-          <p>Recording, Clean Up, captions and export all run on your Mac. Nothing is uploaded.</p>
+          <p>Recording, Clean Up, captions, and export all run on your Mac. Nothing is uploaded.</p>
         </div>
         <div class="private">
           <div>
             <h3>No account</h3>
-            <p>Open the app and record. There is nothing to sign up for.</p>
+            <p>Open the app and record. No sign-in wall, no workspace, no cloud project sync.</p>
           </div>
           <div>
             <h3>No uploads</h3>
-            <p>Files go to Movies/SaneVideo. They leave your Mac only when you share them.</p>
+            <p>Files save straight to Movies/SaneVideo. They leave your Mac only when you choose to share them.</p>
           </div>
           <div>
             <h3>What it does send</h3>
@@ -271,7 +299,7 @@
       </div>
     </section>
 
-    <section id="price" class="alt" aria-labelledby="price-title">
+    <section id="price" aria-labelledby="price-title">
       <div class="wrap">
         <div class="section-head">
           <h2 id="price-title">Free, with every feature.</h2>
@@ -280,7 +308,7 @@
         <div class="price">
           <div class="card main">
             <h3>Get SaneVideo</h3>
-            <p>Download it here or get it from the Mac App Store. Both are free and the same app.</p>
+            <p>Download it directly or install from the Mac App Store. Both are free and include every feature.</p>
             <div class="actions">
               <a class="button" href="/download">Download free</a>
               <a class="button ghost" href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>
@@ -288,7 +316,7 @@
           </div>
           <div class="card">
             <h3>Pay what you want</h3>
-            <p>If SaneVideo saves you time, you can pay what you think it is worth. It keeps the work going. The code is public on GitHub under the PolyForm Shield license.</p>
+            <p>If SaneVideo saves you editing hours, you can pay what you think it is worth. The code is public on GitHub under the PolyForm Shield license.</p>
             <div class="actions">
               <a class="button ghost" href="https://go.saneapps.com/buy/sanevideo?ref=sanevideo-home">Pay what you want</a>
               <a class="button ghost" href="https://github.com/sane-apps/SaneVideo">Read the code</a>
@@ -298,7 +326,7 @@
       </div>
     </section>
 
-    <section id="faq" aria-labelledby="faq-title">
+    <section id="faq" class="alt" aria-labelledby="faq-title">
       <div class="wrap">
         <h2 id="faq-title">Questions</h2>
         <div class="faq">
@@ -346,5 +374,35 @@
       <p>SaneVideo is made by SaneApps. 100% Transparent Code under the PolyForm Shield license.</p>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      var btnRaw = document.getElementById("btn-raw");
+      var btnClean = document.getElementById("btn-clean");
+      var img = document.getElementById("cleanup-img");
+      var pill = document.getElementById("cleanup-pill");
+      var cap = document.getElementById("cleanup-caption");
+      if (!btnRaw || !btnClean || !img) return;
+      function setMode(clean) {
+        btnClean.setAttribute("aria-pressed", String(clean));
+        btnRaw.setAttribute("aria-pressed", String(!clean));
+        if (clean) {
+          img.src = "/images/sanevideo-timeline-after.webp";
+          img.alt = "The SaneVideo timeline after Clean Up: pauses and filler words removed, tightening a 21-second take down to 13 seconds.";
+          pill.textContent = "13s · 38% dead air cut";
+          pill.classList.remove("is-raw");
+          cap.textContent = "Quiet stretches and filler sounds (\"um\", \"uh\") are trimmed automatically. Real words stay, and every cut can be undone.";
+        } else {
+          img.src = "/images/sanevideo-timeline-before.webp";
+          img.alt = "The SaneVideo timeline before Clean Up: one 21-second clip with visible silent gaps where nobody speaks.";
+          pill.textContent = "21s · raw recording";
+          pill.classList.add("is-raw");
+          cap.textContent = "The unedited take before Clean Up: long pauses between sentences and filler sounds break the pacing.";
+        }
+      }
+      btnRaw.addEventListener("click", function () { setMode(false); });
+      btnClean.addEventListener("click", function () { setMode(true); });
+    })();
+  </script>
 </body>
 </html>

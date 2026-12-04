@@ -1,8 +1,11 @@
-# Service Layer Rules
-
-> Pattern: `**/Services/**/*.swift`, `**/*Service.swift`, `**/*Manager.swift`
-
 ---
+paths:
+  - "**/Services/**/*.swift"
+  - "**/*Service.swift"
+  - "**/*Manager.swift"
+---
+
+# Service Layer Rules
 
 ## Requirements
 

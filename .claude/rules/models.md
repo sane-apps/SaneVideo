@@ -1,8 +1,11 @@
-# Model File Rules
-
-> Pattern: `**/Models/**/*.swift`, `**/*Model.swift`, `**/Core/**/*.swift`
-
 ---
+paths:
+  - "**/Models/**/*.swift"
+  - "**/*Model.swift"
+  - "**/Core/**/*.swift"
+---
+
+# Model File Rules
 
 ## Requirements
 

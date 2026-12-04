@@ -1,8 +1,12 @@
-# Test File Rules
-
-> Pattern: `**/Tests/**/*.swift`, `**/Specs/**/*.swift`, `**/*Tests.swift`, `**/*Spec.swift`
-
 ---
+paths:
+  - "**/Tests/**/*.swift"
+  - "**/Specs/**/*.swift"
+  - "**/*Tests.swift"
+  - "**/*Spec.swift"
+---
+
+# Test File Rules
 
 ## Requirements
 

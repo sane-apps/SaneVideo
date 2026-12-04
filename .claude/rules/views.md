@@ -1,8 +1,11 @@
-# SwiftUI View Rules
-
-> Pattern: `**/Views/**/*.swift`, `**/UI/**/*.swift`, `**/*View.swift`
-
 ---
+paths:
+  - "**/Views/**/*.swift"
+  - "**/UI/**/*.swift"
+  - "**/*View.swift"
+---
+
+# SwiftUI View Rules
 
 ## Requirements
 

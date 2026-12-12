@@ -87,7 +87,7 @@
           {
             "@type": "Question",
             "name": "Is SaneVideo free?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every feature is included, with no subscription, no account and no in-app purchase. If it saves you time, you can pay what you want." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every feature is included, with no subscription, no account and no in-app purchase." }
           },
           {
             "@type": "Question",
@@ -172,6 +172,19 @@ html {scroll-padding-bottom:110px}
 .brand-group .brand-family {margin-top:0;min-height:26px;display:inline-flex;align-items:center}
 details.menu:not([open]) .menu-panel {display:none}
 </style>
+<style>
+#how, #features, #faq { padding-block: 32px; }
+#how .section-head { margin-bottom: 22px; }
+#how .steps { margin-top: 18px; gap: 12px; }
+#how .steps li { padding: 16px; }
+#how .steps li::before { float: left; margin: 0 12px 8px 0; }
+#how .steps h3 { line-height: 36px; }
+#how .steps p { clear: both; }
+#faq .faq summary { padding: 12px 16px; }
+#faq .faq { gap: 6px; margin-top: 18px; }
+.site-footer { padding-block: 26px; }
+#faq h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); }
+</style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -185,7 +198,7 @@ details.menu:not([open]) .menu-panel {display:none}
         <a href="/#how">How it works</a>
         <a href="/#features">Features</a>
         <a href="/guides">Guides</a>
-        <a href="/support">Support</a>
+        <a href="/support">Help</a>
         <a class="button small" href="/download">Download Free</a>
       </nav>
       <details class="menu">
@@ -195,7 +208,7 @@ details.menu:not([open]) .menu-panel {display:none}
           <a href="/#features">Features</a>
           <a href="/#price">Price</a>
           <a href="/download">Download Free</a>
-          <a href="/support">Support</a>
+          <a href="/support">Help</a>
           <a href="/guides">Guides</a>
           <a href="/privacy">Privacy</a>
         </div>
@@ -214,6 +227,7 @@ details.menu:not([open]) .menu-panel {display:none}
             <a href="#cleanup" style="color:inherit;text-decoration:underline">See 21 seconds cut to 13</a>
           </div>
           <p class="hero-subcta">Requires Apple silicon and macOS 26 or later. Also on the <a href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>.</p>
+          <script defer src="https://saneapps.com/assets/download-email-v1.js" data-product="sanevideo" crossorigin="anonymous" integrity="sha384-6bez9qITCbJZddURGwgPyOWx8Pr7yRPHRVB/hhr8lsxDmOm0/5xvs4yd70+c004a"></script>
 
         </div>
 
@@ -222,9 +236,9 @@ details.menu:not([open]) .menu-panel {display:none}
     <source media="(max-width:600px) and (orientation:portrait)" src="/films/d1ff139f/9x16.mp4" type="video/mp4">
     <source src="/films/d1ff139f/16x9.mp4" type="video/mp4">
   </video>
-  <button hidden class="film-cover" type="button" aria-label="Play Dave vs. The Um · 48 seconds">
+  <button hidden class="film-cover" type="button" aria-label="Watch Dave cut the pauses">
     <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#071329" fill-opacity=".85" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M32 23L59 40L32 57Z"/></svg>
-    <strong>Does this seem familiar?<small>Watch · 48 sec</small></strong>
+    <strong>Watch Dave cut the pauses<small>Watch · 48 sec</small></strong>
   </button>
 </div>
 <script>
@@ -265,13 +279,6 @@ details.menu:not([open]) .menu-panel {display:none}
 </script><p class="facts">
             <span><a href="https://github.com/sane-apps/SaneVideo">100% Transparent Code</a></span>
           </p>
-<div class="hero-stage">
-          <figure class="shot" style="margin:0">
-            <img src="/images/sanevideo-editor-1398.webp"
-                 width="1398" height="898" fetchpriority="high"
-                 alt="The SaneVideo editor showing the video preview, audio waveform timeline, and one-click Clean Up controls.">
-          </figure>
-        </div>
       </div>
     </section>
 
@@ -280,20 +287,19 @@ details.menu:not([open]) .menu-panel {display:none}
       <div class="wrap">
         <div class="section-head center">
           <h2 id="how-title">Three steps from take to upload.</h2>
-          <p>Hunting down every pause and "um" by hand is slow, dull work. SaneVideo does it in one click. No tracks to manage, nothing to learn first.</p>
         </div>
         <ol class="steps">
           <li>
             <h3>Record</h3>
-            <p>Capture your screen with your camera in a movable bubble, or your camera alone. Switch mid-take, or press Option‑Command‑R from any app.</p>
+            <p>Record your screen, your camera or both.</p>
           </li>
           <li>
             <h3>Clean Up</h3>
-            <p>One click removes silent gaps and filler words ("um", "uh"), evens out your voice, and builds captions while it works. Every cut is undoable.</p>
+            <p>Cut pauses and filler words, level your voice and add captions in one click.</p>
           </li>
           <li>
             <h3>Export</h3>
-            <p>Export for YouTube with a matching .srt caption file, pull vertical 9:16 clips for Shorts and Reels, or save a crisp GIF or thumbnail.</p>
+            <p>Save a video with captions or make vertical clips for Shorts and Reels.</p>
           </li>
         </ol>
       </div>
@@ -305,20 +311,13 @@ details.menu:not([open]) .menu-panel {display:none}
           <div class="feature-text">
             <h2>Cut every pause and "um" in one click.</h2>
             <p>Choose what to fix, then press Clean Up. SaneVideo finds the quiet stretches and filler words and trims them right on the timeline.</p>
-            <ul class="ticks">
-              <li>Remove silences, and choose how quiet counts as silent</li>
-              <li>Cut filler sounds like "um" and "uh" while keeping real words</li>
-              <li>Generate editable captions on your Mac in the same pass</li>
-              <li>Level your voice and smooth the transition at every cut</li>
-            </ul>
-            <p><a href="/how-to-remove-um-uh-screen-recording-mac">Read the guide: cut um and uh from a screen recording &rarr;</a></p>
           </div>
           <section class="cleanup-bar" id="cleanup" aria-labelledby="dave-title">
             <div class="cleanup-top">
-              <h3 id="dave-title">Dave vs. The Um</h3>
+              <h3 id="dave-title">Before and after</h3>
               <span class="cleanup-pill" id="cleanup-pill">13s · 38% dead air cut</span>
             </div>
-            <p class="cleanup-hook">Dave talked for 13 seconds. The Um took the other eight.</p>
+            <p class="cleanup-hook">Dave spoke for 13 seconds. Pauses and filler words took the other eight.</p>
             <div class="toggle-group" role="group" aria-label="Compare raw take and cleaned timeline">
               <button type="button" class="toggle-btn" id="btn-raw" aria-pressed="false">Raw take: 21s</button>
               <button type="button" class="toggle-btn" id="btn-clean" aria-pressed="true">Clean Up: 13s</button>
@@ -334,80 +333,6 @@ details.menu:not([open]) .menu-panel {display:none}
           </section>
         </div>
 
-        <div class="feature flip">
-          <div class="feature-text">
-            <h2>Turn one take into Shorts.</h2>
-            <p>Pick TikTok, Instagram Reels, or YouTube Shorts and press Analyze. SaneVideo finds the strongest moments in your recording and exports them as vertical 9:16 clips.</p>
-            <p><a href="/how-to-make-youtube-shorts-screen-recording-mac">Read the guide: make YouTube Shorts from one recording &rarr;</a></p>
-          </div>
-          <figure class="shot" style="margin:0">
-            <img src="/images/sanevideo-shorts-800.webp"
-                 width="800" height="601" loading="lazy" decoding="async"
-                 alt="The SaneVideo Create Shorts window, with TikTok, Instagram Reels, YouTube Shorts and Custom presets.">
-          </figure>
-        </div>
-
-        <div class="more">
-          <div class="card">
-            <h3>Captions you can fix</h3>
-            <p>Captions run locally on your Mac with a speech model that catches filler words Apple's built-in engine skips. Edit any line before export, and get a matching .srt file for YouTube.</p>
-          </div>
-          <div class="card">
-            <h3>Look sharp on camera</h3>
-            <p>Crop and zoom, blur or replace your camera background, and tune color looks. Trim or split anywhere on the timeline with Command‑B.</p>
-          </div>
-        </div>
-        <p class="hero-subcta" style="margin-top:32px"><a href="/download">Download SaneVideo Free &rarr;</a></p>
-      </div>
-    </section>
-
-    <section id="private" class="alt" aria-labelledby="private-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="private-title">Your videos stay on your Mac.</h2>
-          <p>Recording, Clean Up, captions, and export all run on your Mac. Nothing is uploaded.</p>
-        </div>
-        <div class="private">
-          <div>
-            <h3>No account</h3>
-            <p>Open the app and record. No sign-in wall, no workspace, no cloud project sync.</p>
-          </div>
-          <div>
-            <h3>No uploads</h3>
-            <p>Files save straight to Movies/SaneVideo. They leave your Mac only when you choose to share them.</p>
-          </div>
-          <div>
-            <h3>The only things it sends</h3>
-            <p>Update checks and anonymous app counts. The first Clean Up downloads a speech model once. <a href="/privacy">Privacy policy</a></p>
-          </div>
-        </div>
-        <p class="hero-subcta" style="margin-top:32px"><a href="/download">Download SaneVideo Free &rarr;</a></p>
-      </div>
-    </section>
-
-    <section id="price" aria-labelledby="price-title">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="price-title">Choose where to download SaneVideo</h2>
-          <p>Both versions include every feature for free.</p>
-        </div>
-        <div class="price">
-          <div class="card main">
-            <h3>Install on your Mac</h3>
-            <div class="actions">
-              <a class="button" href="/download">Download SaneVideo Free</a>
-              <a class="button ghost" href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>
-            </div>
-          </div>
-          <div class="card">
-            <h3>Optional support</h3>
-            <p>If SaneVideo saves you time, you can help fund development.</p>
-            <div class="actions">
-              <a class="button ghost" href="https://go.saneapps.com/buy/sanevideo?ref=sanevideo-home">Pay what you want</a>
-              <a class="button ghost" href="https://github.com/sane-apps/SaneVideo">Read the code</a>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -417,7 +342,7 @@ details.menu:not([open]) .menu-panel {display:none}
         <div class="faq">
           <details>
             <summary>Is SaneVideo free?</summary>
-            <p>Yes. Every feature is included, with no subscription, no account and no in-app purchase. If it saves you time, you can pay what you want.</p>
+            <p>Yes. Every feature is included, with no subscription, no account and no in-app purchase.</p>
           </details>
           <details>
             <summary>Which Macs does it run on?</summary>
@@ -444,11 +369,11 @@ details.menu:not([open]) .menu-panel {display:none}
             <p>I do. I'm Mr. Sane, an independent developer, and I make SaneVideo under the SaneApps name. Email me at hi@saneapps.com, and the code is public on GitHub, so every change is in the open.</p>
           </details>
         </div>
-        <h2 id="get-started" style="margin-top:64px">Post clean videos without the editing grind.</h2>
-        <p style="margin-top:14px">Record, press Clean Up, post. Free with every feature, no subscription, no account.</p>
+        <h2 id="get-started" style="margin-top:36px">Record your screen</h2>
+        <p id="price">Free with every feature. Your recordings stay on your Mac.</p>
         <div class="actions" style="margin-top:18px">
-          <a class="button" href="/download">Download SaneVideo Free</a>
-          <a class="button ghost" href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>
+          <a class="button" href="/download">Download free for Mac</a>
+          <a style="color:inherit;text-decoration:underline;padding:12px" href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>
         </div>
       </div>
     </section>
@@ -461,11 +386,12 @@ details.menu:not([open]) .menu-panel {display:none}
         <nav class="footer-links" aria-label="Footer">
           <a href="/download">Download</a>
           <a href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>
-          <a href="/support">Support</a>
+          <a href="/support">Help</a>
           <a href="/guides">All Guides</a>
           <a href="/privacy">Privacy</a>
           <a href="https://github.com/sane-apps/SaneVideo">Source on GitHub</a>
-          <a href="https://github.com/sponsors/MrSaneApps">Sponsor on GitHub</a>
+          <a href="https://github.com/sponsors/MrSaneApps">Support development</a>
+          <a href="https://saneapps.com/license-kit/">Sell your own Mac app?</a>
           <a href="https://saneapps.com">SaneApps</a>
         </nav>
       </div>

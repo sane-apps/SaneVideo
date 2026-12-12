@@ -120,6 +120,7 @@
     ]
   }
   </script>
+  <link rel="stylesheet" href="/secondary.css?v=20261212">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -174,15 +175,13 @@
           <li>Check the speech engine. Open Settings, then Privacy &amp; AI. Under Captions &amp; Transcripts, set Speech engine to Parakeet. It is the default. Apple's built-in engine leaves "um" and "uh" out of its transcript, so Remove Fillers would find nothing to cut.</li>
           <li>In Edit, select your clip. The Clean Up panel is open on the right.</li>
           <li>Turn on Remove Fillers. Turn on Remove Silence too if you want the pauses gone. Its Quieter than slider sets how quiet counts as silent, from -60 dB to -20 dB. It starts at -45 dB; move it right to cut more.</li>
-          <li>Press Clean Up, or Shift-Command-M. SaneVideo transcribes the clip, finds the filler sounds and quiet stretches, and cuts them from the timeline.</li>
+          <li>Press Clean Up, or Shift‑Command‑M. SaneVideo transcribes the clip, finds the filler sounds and quiet stretches, and cuts them from the timeline.</li>
           <li>Play it back. If it cut too much, press Command-Z, change the settings and press Clean Up again.</li>
           <li>Press Command-E to export. If Generate Captions was on, your export comes with a matching .srt caption file.</li>
         </ol>
         <p class="note">The Presets menu has two shortcuts: Quick Fix only removes silence, and Full Cleanup turns on all five options.</p>
         <figure>
           <img class="shot" src="/images/sanevideo-editor-1398.webp"
-               srcset="/images/sanevideo-editor-800.webp 800w, /images/sanevideo-editor-1398.webp 1398w"
-               sizes="(max-width: 900px) calc(100vw - 32px), 812px"
                width="1398" height="898" loading="lazy" decoding="async"
                alt="The SaneVideo editor with the Clean Up panel on the right: Remove Silence with its Quieter than slider at -45 dB, Remove Fillers, Generate Captions, Enhance Speech and Smooth Cuts, above the Clean Up button.">
           <figcaption>The Clean Up panel in the SaneVideo editor.</figcaption>
@@ -209,7 +208,7 @@
       <section aria-labelledby="limits-title">
         <h2 id="limits-title">What it can't do</h2>
         <ul>
-          <li>It doesn't catch stutters or repeated words. Cut those by hand: put the playhead on the spot, press Command-B to split, and delete the piece.</li>
+          <li>It doesn't catch stutters or repeated words. Cut those by hand: put the playhead on the spot, press Command‑B to split, and delete the piece.</li>
           <li>It doesn't show you a list of cuts to approve first. Play the result back, and undo if it went too far.</li>
           <li>With the Apple (built in) speech engine, it can still cut silences but not filler sounds.</li>
         </ul>

@@ -1,0 +1,32 @@
+/* Navigation and article layouts for secondary pages. */
+/* Remain keyboard accessible without an offscreen focus target. */
+.skip:not(:focus) { left: 16px; opacity: 0; pointer-events: none; }
+#main { scroll-margin-top: 72px; }
+.site-header .brand { flex: none; }
+.menu:not([open]) .menu-panel { display: none; }
+.menu-panel { max-height: calc(100dvh - 84px); overflow-y: auto; }
+.crumbs { align-items: center; }
+.crumbs a, .footer-links a, .nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.footer-links { row-gap: 0; }
+.page .actions .button {
+  max-width: 100%;
+  padding-block: 10px;
+  text-align: center;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.35;
+}
+@media (max-width: 900px) {
+  .nav { display: none; }
+  .menu { display: block; }
+}
+@media (max-width: 480px) {
+  .page .actions .button { flex: 1 1 100%; padding-inline: 10px; }
+}
+@media (max-width: 360px) {
+  .page .actions .button { font-size: 15px; padding-inline: 6px; }
+}

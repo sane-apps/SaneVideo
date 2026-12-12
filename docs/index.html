@@ -159,6 +159,19 @@
 </style>
 <style>@media(max-width:375px){.price{grid-template-columns:minmax(0,1fr)}.price .card{padding:18px}.price .button{padding-inline:12px;white-space:normal}}</style>
 <style>@media(max-width:350px){.film-lead .story-demo,.film-lead .actions a:not(.button){display:none}.hero .film-lead h1{font-size:28px}.film-lead .film-tag,.film-lead .story-kicker{font-size:11px}}</style>
+<style id="viewport-adjustments">
+html {scroll-padding-bottom:110px}
+#sane-sticky-cta {bottom:calc(10px + env(safe-area-inset-bottom, 0px));box-sizing:border-box}
+#sane-sticky-cta[aria-hidden="true"] {visibility:hidden;pointer-events:none}
+#sane-sticky-cta a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box}
+#sane-sticky-cta .sane-sticky-cta__btn {background:#1755ae;color:white}
+#sane-sticky-cta .sane-sticky-cta__btn:hover {background:#0e468f}
+@media(max-width:440px){#sane-sticky-cta .sane-sticky-cta__text{display:none}#sane-sticky-cta .sane-sticky-cta__actions{flex:1;justify-content:space-evenly;font-size:14px}}
+@media(max-height:420px){#sane-sticky-cta{display:none}}
+
+.brand-group .brand-family {margin-top:0;min-height:26px;display:inline-flex;align-items:center}
+details.menu:not([open]) .menu-panel {display:none}
+</style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -279,7 +292,7 @@
         <ol class="steps">
           <li>
             <h3>Record</h3>
-            <p>Capture your screen with your camera in a movable bubble, or your camera alone. Switch mid-take, or press Option-Command-R from any app.</p>
+            <p>Capture your screen with your camera in a movable bubble, or your camera alone. Switch mid-take, or press Option‑Command‑R from any app.</p>
           </li>
           <li>
             <h3>Clean Up</h3>
@@ -350,7 +363,7 @@
           </div>
           <div class="card">
             <h3>Look sharp on camera</h3>
-            <p>Crop and zoom, blur or replace your camera background, and tune color looks. Trim or split anywhere on the timeline with Command-B.</p>
+            <p>Crop and zoom, blur or replace your camera background, and tune color looks. Trim or split anywhere on the timeline with Command‑B.</p>
           </div>
         </div>
         <p class="hero-subcta" style="margin-top:32px"><a href="/download">Download SaneVideo Free &rarr;</a></p>
@@ -520,7 +533,21 @@
 </style>
 <script>
 (function(){var b=document.getElementById("sane-sticky-cta");if(!b)return;var f=document.querySelector("footer");
-function u(){var y=window.scrollY||0,h=window.innerHeight;var nearEnd=f&&f.getBoundingClientRect().top<h;var show=y>h*0.9&&!nearEnd;b.classList.toggle("is-visible",show);b.setAttribute("aria-hidden",show?"false":"true");b.querySelectorAll("a").forEach(function(a){a.tabIndex=show?0:-1})}
+var blockers = Array.from(document.querySelectorAll('main video, .dave-film, #feed-film, .demo-link, main button, main summary, main input, main select, main a[href], .brew-install'));
+function u() {
+  var h = window.innerHeight, box = b.getBoundingClientRect();
+  var show = window.scrollY > h * .9 && h > 420 && !(f && f.getBoundingClientRect().top < h);
+  if (show) {
+    var top = h - box.height - (parseFloat(getComputedStyle(b).bottom) || 0);
+    show = !blockers.some(function(el) {
+      var r = el.getBoundingClientRect();
+      return r.width && r.bottom > top - 4 && r.top < h && r.right > box.left && r.left < box.right;
+    });
+  }
+  b.classList.toggle('is-visible', show);
+  b.setAttribute('aria-hidden', String(!show));
+  b.querySelectorAll('a').forEach(function(a){a.tabIndex=show?0:-1});
+}
 window.addEventListener("scroll",u,{passive:true});window.addEventListener("resize",u);u();})();
 </script>
 </body>

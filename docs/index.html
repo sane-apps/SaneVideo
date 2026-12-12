@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/site.css?v=20261127">
+  <link rel="stylesheet" href="/site.css?v=20261212">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -124,33 +124,6 @@
     ]
   }
   </script>
-<style>
-.episode, .episode * {box-sizing:border-box}
-section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c59;font:18px/28px system-ui,sans-serif;text-align:left;scroll-margin-top:76px}
-.episode .pages {max-width:1160px;margin:auto}
-.episode h2 {font:700 32px/38px system-ui,sans-serif;letter-spacing:-.03em;color:#1e2c59;margin:0 0 24px}
-.episode ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;list-style:none;margin:0;padding:0}
-.episode li {border-radius:16px;overflow:hidden;background:white;margin:0;padding:0}
-.episode figure {margin:0;display:block}
-.episode figcaption {padding:16px;color:#1e2c59;font:16px/24px system-ui,sans-serif;text-align:left;margin:0}
-.episode .scene {display:flex;align-items:end;justify-content:center;min-height:0;contain:size;aspect-ratio:4/3;background:linear-gradient(#eef2f8 74%,#dce5f0 74%);padding-bottom:7%;position:relative;border:1px solid #dce5f0;border-radius:16px}
-.episode .scene img {min-width:0;object-fit:contain;width:auto;height:88%;max-width:none;margin:0;border:0;box-shadow:none}
-.episode .scene .cat {height:38%}
-.episode .scene .prop {width:36%;height:auto;align-self:center;transform:rotate(7deg)}
-.episode li:nth-child(2) {background:#0c0d22}
-.episode li:nth-child(2) figcaption {color:#eef2f8}
-.episode li:nth-child(2) .scene {background:radial-gradient(ellipse at 63% 60%,#522764,#0c0d22 72%);border:0}
-.episode .scene .guest {width:54%;height:auto;align-self:center}
-.episode li:last-child .guest {width:18%;align-self:end}
-.episode .trail {display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:20px}
-.episode a {display:inline-flex;align-items:center;min-height:44px;color:#1e2c59;text-decoration:underline;text-underline-offset:4px;font:600 16px/22px system-ui,sans-serif}
-.episode a:focus-visible {outline:3px solid #1e2c59;outline-offset:3px}
-
-@media(max-width:799px){
- section.episode {padding:40px 16px}
- .episode ol {grid-template-columns:1fr}
-}
-</style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -192,7 +165,7 @@ section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c5
           <p class="lead">Record your Mac screen and camera. Clean Up removes long pauses and filler words. Add captions and export the finished video on your Mac.</p>
           <div class="actions">
             <a class="button" href="/download">Download free for Mac</a>
-            <a href="#features" style="color:inherit;text-decoration:underline">See 21 seconds cut to 13</a>
+            <a href="#dave" style="color:inherit;text-decoration:underline">See 21 seconds cut to 13</a>
           </div>
           <p class="hero-subcta">Free with every feature. No subscription, no account. Also on the <a href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>.</p>
           <p class="facts">
@@ -211,43 +184,9 @@ section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c5
                  width="1398" height="898" fetchpriority="high"
                  alt="The SaneVideo editor showing the video preview, audio waveform timeline, and one-click Clean Up controls.">
           </figure>
-
-          <div class="cleanup-bar" aria-label="Interactive Clean Up timeline comparison">
-            <div class="cleanup-top">
-              <div class="cleanup-meta">
-                <span class="cleanup-title">One-click Clean Up on a real take</span>
-                <span class="cleanup-pill" id="cleanup-pill">13s · 38% dead air cut</span>
-              </div>
-              <div class="toggle-group" role="group" aria-label="Compare raw take and cleaned timeline">
-                <button type="button" class="toggle-btn" id="btn-raw" aria-pressed="false">Raw take: 21s</button>
-                <button type="button" class="toggle-btn" id="btn-clean" aria-pressed="true">Clean Up: 13s</button>
-              </div>
-            </div>
-            <div class="cleanup-frame">
-              <img id="cleanup-img"
-                   src="/images/sanevideo-timeline-after.webp"
-                   width="790" height="170"
-                   alt="The SaneVideo timeline after Clean Up: pauses and filler words removed, tightening a 21-second take down to 13 seconds.">
-            </div>
-            <p class="cleanup-caption" id="cleanup-caption">Clean Up trims the quiet stretches and filler sounds ("um", "uh") for you. Real words stay, and every cut can be undone.</p>
-          </div>
         </div>
       </div>
     </section>
-
-    <section class="episode" id="dave" aria-labelledby="dave-title">
-    <div class="pages">
-      <h2 id="dave-title">Dave vs the Um</h2>
-      <ol role="list">
-        <li><figure><div class="scene" role="img" aria-label="Dave starts a recording."><img class="" src="assets/story/dave-keen.webp" width="258" height="524" alt="Dave, keen" loading="lazy" decoding="async"><svg class="prop" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="17" y="55" width="126" height="81" rx="8" fill="#1e2c59"/><path fill="white" d="M17 56L137 16l6 18L22 76Z"/><path d="M40 49l17 12m15-22 17 12m15-23 17 12"/><path fill="#ff7a66" d="M69 80l29 17-29 17Z"/></svg></div><figcaption>Dave records a short tutorial on boiling an egg.</figcaption></figure></li>
-        <li><figure><div class="scene" role="img" aria-label="A grey creature settles between two frames."><img class="" src="assets/story/dave-hypno.webp" width="219" height="524" alt="Dave, hypnotised" loading="lazy" decoding="async"><svg class="guest" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#703377" d="M5 23h30v110H5ZM125 23h30v110h-30Z"/><path stroke="#ff6fd8" stroke-width="6" fill="#9394a8" d="M31 88C6 48 54 13 94 40c40-12 49 43 32 54 47 53-33 40-51 36-43 14-76 3-44-42Z"/><g fill="#fff4ef"><ellipse cx="56" cy="76" rx="14" ry="11"/><ellipse cx="86" cy="72" rx="13" ry="10"/><circle cx="108" cy="85" r="9"/></g>
- <path d="M55 78v3m29-8v3m21 10v1M40 69l28 5m5-5 25-7M61 106q12-15 29-4" fill="none"/></svg></div><figcaption>He pauses to think. By the time he says “um”, someone has moved a sofa into the gap.</figcaption></figure></li>
-        <li><figure><div class="scene" role="img" aria-label="The Um shrinks to the size of a slipper."><img class="" src="assets/story/dave-calm.webp" width="219" height="524" alt="Dave, calm again" loading="lazy" decoding="async"><img class="cat" src="assets/story/mr-sane-paw.webp" width="364" height="381" alt="Mr. Sane in his gold monocle" loading="lazy" decoding="async"><svg class="guest" aria-hidden="true" viewBox="0 0 160 160" fill="#ab55cd" stroke="#301940" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#703377" d="M5 23h30v110H5ZM125 23h30v110h-30Z"/><path stroke="#ff6fd8" stroke-width="6" fill="#9394a8" d="M31 88C6 48 54 13 94 40c40-12 49 43 32 54 47 53-33 40-51 36-43 14-76 3-44-42Z"/><g fill="#fff4ef"><ellipse cx="56" cy="76" rx="14" ry="11"/><ellipse cx="86" cy="72" rx="13" ry="10"/><circle cx="108" cy="85" r="9"/></g>
- <path d="M55 78v3m29-8v3m21 10v1M40 69l28 5m5-5 25-7M61 106q12-15 29-4" fill="none"/></svg></div><figcaption>Dave uses Clean Up in SaneVideo on Mac to cut pauses and filler words. The tenant finds a smaller place.</figcaption></figure></li>
-      </ol>
-      <div class="trail"><a href="#features">Compare the two timelines</a><a href="https://saneapps.com/#episodes">All Dave stories</a></div>
-    </div>
-  </section>
 
     <section id="how" class="alt" aria-labelledby="how-title">
       <div class="wrap">
@@ -286,18 +225,25 @@ section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c5
             </ul>
             <p><a href="/how-to-remove-um-uh-screen-recording-mac">Read the guide: cut um and uh from a screen recording &rarr;</a></p>
           </div>
-          <div class="compare">
-            <figure>
-              <figcaption>Before Clean Up: 21 seconds (silent gaps visible)</figcaption>
-              <img class="shot" src="/images/sanevideo-timeline-before.webp" width="790" height="170" loading="lazy" decoding="async"
-                   alt="The SaneVideo timeline before Clean Up: one 21-second clip with gaps in the sound wave where nobody talks.">
-            </figure>
-            <figure>
-              <figcaption>After Clean Up: 13 seconds (pauses and fillers removed)</figcaption>
-              <img class="shot" src="/images/sanevideo-timeline-after.webp" width="790" height="170" loading="lazy" decoding="async"
-                   alt="The same timeline after Clean Up: the pauses and filler words are cut and the clip is 13 seconds long.">
-            </figure>
-          </div>
+          <section class="cleanup-bar" id="dave" aria-labelledby="dave-title">
+            <div class="cleanup-top">
+              <h3 id="dave-title">Dave vs. The Um</h3>
+              <span class="cleanup-pill" id="cleanup-pill">13s · 38% dead air cut</span>
+            </div>
+            <p class="cleanup-hook">Dave talked for 13 seconds. The Um took the other eight.</p>
+            <div class="toggle-group" role="group" aria-label="Compare raw take and cleaned timeline">
+              <button type="button" class="toggle-btn" id="btn-raw" aria-pressed="false">Raw take: 21s</button>
+              <button type="button" class="toggle-btn" id="btn-clean" aria-pressed="true">Clean Up: 13s</button>
+            </div>
+            <div class="cleanup-frame">
+              <img id="cleanup-img"
+                   src="/images/sanevideo-timeline-after.webp"
+                   width="790" height="170"
+                   alt="The SaneVideo timeline after Clean Up: pauses and filler words removed, tightening a 21-second take down to 13 seconds.">
+            </div>
+            <p class="cleanup-caption" id="cleanup-caption" aria-live="polite">Clean Up cut the pauses and filler words. You can undo every cut.</p>
+            <a href="https://saneapps.com/#episodes">All Dave stories &rarr;</a>
+          </section>
         </div>
 
         <div class="feature flip">
@@ -459,7 +405,7 @@ section.episode {padding:72px 24px;margin:0 auto;background:#eef2f8;color:#1e2c5
           img.alt = "The SaneVideo timeline after Clean Up: pauses and filler words removed, tightening a 21-second take down to 13 seconds.";
           pill.textContent = "13s · 38% dead air cut";
           pill.classList.remove("is-raw");
-          cap.textContent = "Clean Up trims the quiet stretches and filler sounds (\"um\", \"uh\") for you. Real words stay, and every cut can be undone.";
+          cap.textContent = "Clean Up cut the pauses and filler words. You can undo every cut.";
         } else {
           img.src = "/images/sanevideo-timeline-before.webp";
           img.alt = "The SaneVideo timeline before Clean Up: one 21-second clip with visible silent gaps where nobody speaks.";

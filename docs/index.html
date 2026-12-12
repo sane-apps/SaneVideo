@@ -124,6 +124,41 @@
     ]
   }
   </script>
+<style>
+.dave-film{position:relative;isolation:isolate;width:100%;max-width:860px;aspect-ratio:16/9;margin:24px auto;border-radius:18px;overflow:hidden;background:#071329;box-shadow:0 14px 44px #02061659;scroll-margin-top:96px}
+.dave-film video,.dave-film button.film-cover{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;display:block;border:0;border-radius:inherit;margin:0;padding:0}
+.dave-film button.film-cover{background:linear-gradient(transparent 42%,#020920b8 88%,#020920e6);color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;font:inherit}
+.dave-film button.film-cover[hidden]{display:none}
+.dave-film button:focus-visible{outline:4px solid #54efff;outline-offset:-6px}
+.film-cover svg{width:clamp(54px,7vw,76px);height:auto;filter:drop-shadow(0 3px 12px #0008)}
+.film-cover:hover svg{color:#74f6f3}
+.film-cover strong{position:absolute;bottom:6%;left:0;width:100%;text-align:center;color:white;font-size:clamp(17px,2vw,24px);line-height:1.25;text-shadow:0 1px 6px #000}
+.film-cover small{display:block;margin-top:4px;font:600 14px/1.3 system-ui;color:#9af7fa}
+@media(max-width:600px) and (orientation:portrait){.dave-film{aspect-ratio:9/16;max-width:min(375px,43svh)}}
+</style>
+<style>
+.film-lead{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0, 1.15fr);gap:clamp(20px,4vw,56px);align-items:center;margin:0 auto 34px;max-width:1220px}
+.hero .film-lead h1{font-size:clamp(36px,4vw,58px);line-height:1.06;letter-spacing:-.035em}
+.hero .film-lead .subtitle,.hero .film-lead .lead{font-size:18px;line-height:1.5;margin:16px auto}
+.film-lead .dave-film{margin:0 auto}
+.film-lead .film-tag{font:700 13px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#72e9ff;margin:0 0 12px}
+@media(max-width:900px){.film-lead{grid-template-columns:minmax(0,1fr);max-width:680px;gap:20px}.hero .film-lead .subtitle,.hero .film-lead .lead{font-size:17px;line-height:1.45}}
+</style>
+<style>
+.film-lead[id]{scroll-margin-top:104px}
+@media(max-width:600px) and (orientation:portrait){
+ .dave-film button.film-cover{align-items:flex-start;gap:12px;padding:16px 4px;background:linear-gradient(#030b22ec,transparent 25%)}
+ .dave-film .film-cover svg{width:46px;flex-shrink:0}
+ .dave-film .film-cover strong{position:static;width:auto;text-align:left;align-self:flex-start;font-size:clamp(14px,4.4vw,18px);padding-top:2px}
+ .dave-film .film-cover small{font-size:13px}
+ .hero .film-lead .subtitle,.hero .film-lead .lead,.hero.film-lead .lead{font-size:16px;line-height:1.42;margin:12px auto}
+ .film-lead .film-tag{margin:0 0 6px}
+ .hero .film-lead h1,.hero.film-lead h1{font-size:clamp(30px,9vw,38px)}
+ .film-lead .story-demo{margin-top:6px}
+}
+</style>
+<style>@media(max-width:375px){.price{grid-template-columns:minmax(0,1fr)}.price .card{padding:18px}.price .button{padding-inline:12px;white-space:normal}}</style>
+<style>@media(max-width:350px){.film-lead .story-demo,.film-lead .actions a:not(.button){display:none}.hero .film-lead h1{font-size:28px}.film-lead .film-tag,.film-lead .story-kicker{font-size:11px}}</style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -160,23 +195,69 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
-        <div class="hero-inner">
-          <h1 id="hero-title">Cut the pauses from <em>screen recordings</em></h1>
-          <p class="lead">Record your Mac screen and camera. Clean Up removes long pauses and filler words. Add captions and export the finished video on your Mac.</p>
+        <div class="film-lead" id="dave"><div class="hero-inner">
+          <p class="film-tag">Dave vs. The Um</p><h1 id="hero-title">Cut the pauses from <em>screen recordings</em></h1>
+          <p class="lead">Dave said “um” 61 times. Dave will never know. One click in SaneVideo trims filler words and silence on your Mac.</p>
           <div class="actions">
             <a class="button" href="/download">Download free for Mac</a>
-            <a href="#dave" style="color:inherit;text-decoration:underline">See 21 seconds cut to 13</a>
+            <a href="#cleanup" style="color:inherit;text-decoration:underline">See 21 seconds cut to 13</a>
           </div>
           <p class="hero-subcta">Free with every feature. No subscription, no account. Also on the <a href="https://apps.apple.com/us/app/sanevideo/id6770294375">Mac App Store</a>.</p>
-          <p class="facts">
+
+        </div>
+
+        <div class="dave-film">
+  <video controls playsinline preload="none" poster="/films/d1ff139f/16x9.jpg" aria-label="Dave vs. The Um. Dave records a tutorial on boiling an egg. Watch SaneVideo trim the pauses and filler words.">
+    <source media="(max-width:600px) and (orientation:portrait)" src="/films/d1ff139f/9x16.mp4" type="video/mp4">
+    <source src="/films/d1ff139f/16x9.mp4" type="video/mp4">
+  </video>
+  <button hidden class="film-cover" type="button" aria-label="Play Dave vs. The Um · 48 seconds">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#071329" fill-opacity=".85" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M32 23L59 40L32 57Z"/></svg>
+    <strong>Does this seem familiar?<small>Watch · 48 sec</small></strong>
+  </button>
+</div>
+<script>
+(() => {
+  const frame = document.currentScript.previousElementSibling;
+  const video = frame.querySelector('video');
+  const cover = frame.querySelector('button');
+  const portrait = matchMedia(video.querySelector('source').media);
+  function reset() {
+    video.controls = false;
+    video.poster = '/films/d1ff139f/' + (portrait.matches ? '9x16' : '16x9') + '.jpg';
+    cover.hidden = false;
+  }
+  reset();
+  portrait.addEventListener('change', () => {
+    if (!cover.hidden) { video.load(); reset(); }
+  });
+  cover.addEventListener('click', async () => {
+    cover.hidden = true;
+    video.controls = true;
+    video.muted = false;
+    video.focus({preventScroll:true});
+    try { await video.play(); } catch { video.controls = true; }
+  });
+  video.addEventListener('ended', () => { video.load(); reset(); });
+})();
+</script></div><script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Dave vs. The Um | SaneVideo",
+  "description": "Dave records a tutorial on boiling an egg. Watch SaneVideo trim the pauses and filler words.",
+  "thumbnailUrl": "https://sanevideo.com/films/d1ff139f/16x9.jpg",
+  "contentUrl": "https://sanevideo.com/films/d1ff139f/16x9.mp4",
+  "uploadDate": "2026-12-12",
+  "duration": "PT48S"
+}
+</script><p class="facts">
             <span>macOS 26 or later</span>
             <span>Apple silicon</span>
             <span>100% on your Mac</span>
             <span><a href="https://github.com/sane-apps/SaneVideo">100% Transparent Code</a></span>
           </p>
-        </div>
-
-        <div class="hero-stage">
+<div class="hero-stage">
           <figure class="shot" style="margin:0">
             <img src="/images/sanevideo-editor-1398.webp"
                  srcset="/images/sanevideo-editor-800.webp 800w, /images/sanevideo-editor-1398.webp 1398w"
@@ -187,6 +268,7 @@
         </div>
       </div>
     </section>
+
 
     <section id="how" class="alt" aria-labelledby="how-title">
       <div class="wrap">
@@ -225,7 +307,7 @@
             </ul>
             <p><a href="/how-to-remove-um-uh-screen-recording-mac">Read the guide: cut um and uh from a screen recording &rarr;</a></p>
           </div>
-          <section class="cleanup-bar" id="dave" aria-labelledby="dave-title">
+          <section class="cleanup-bar" id="cleanup" aria-labelledby="dave-title">
             <div class="cleanup-top">
               <h3 id="dave-title">Dave vs. The Um</h3>
               <span class="cleanup-pill" id="cleanup-pill">13s · 38% dead air cut</span>

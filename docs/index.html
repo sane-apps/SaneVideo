@@ -185,6 +185,7 @@ details.menu:not([open]) .menu-panel {display:none}
 .site-footer { padding-block: 26px; }
 #faq h2 { font-size: clamp(1.6rem, 4vw, 2.4rem); }
 </style>
+  <link rel="preload" as="image" href="/films/d1ff139f/9x16.webp" media="(max-width:600px) and (orientation:portrait)" fetchpriority="high">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -232,11 +233,11 @@ details.menu:not([open]) .menu-panel {display:none}
         </div>
 
         <div class="dave-film">
-  <video controls playsinline preload="none" poster="/films/d1ff139f/16x9.jpg" aria-label="Dave vs. The Um. Dave records a tutorial on boiling an egg. Watch SaneVideo trim the pauses and filler words.">
+  <video controls playsinline preload="none" aria-label="Dave vs. The Um. Dave records a tutorial on boiling an egg. Watch SaneVideo trim the pauses and filler words.">
     <source media="(max-width:600px) and (orientation:portrait)" src="/films/d1ff139f/9x16.mp4" type="video/mp4">
     <source src="/films/d1ff139f/16x9.mp4" type="video/mp4">
   </video>
-  <button hidden class="film-cover" type="button" aria-label="Watch Dave cut the pauses">
+  <button hidden class="film-cover" type="button">
     <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="#071329" fill-opacity=".85" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M32 23L59 40L32 57Z"/></svg>
     <strong>Watch Dave cut the pauses<small>Watch · 48 sec</small></strong>
   </button>
@@ -249,7 +250,7 @@ details.menu:not([open]) .menu-panel {display:none}
   const portrait = matchMedia(video.querySelector('source').media);
   function reset() {
     video.controls = false;
-    video.poster = '/films/d1ff139f/' + (portrait.matches ? '9x16' : '16x9') + '.jpg';
+    video.poster = '/films/d1ff139f/' + (portrait.matches ? '9x16.webp' : '16x9.jpg');
     cover.hidden = false;
   }
   reset();

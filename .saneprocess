@@ -149,10 +149,41 @@ appstore:
   privacy_policy_url: "https://sanevideo.com/privacy"
   support_url: "https://www.sanevideo.com/support"
   marketing_url: "https://sanevideo.com"
+  metadata_next:
+    note: Staged 16 Dec 2026 (App Store marketing pass, RELEASE_SOP 0f). Not used by
+      appstore_submit.rb. Review, then move into appstore.metadata for the next version.
+      Subtitle lives on App Information and is shared by every platform of the app.
+    subtitle: Screen Recorder & Auto Editor
+    platforms:
+      macos:
+        keywords: camera,silence,remover,filler,words,um,captions,subtitles,shorts,transcript,webcam,record,cut,gif
+        description: |-
+          Record your screen and camera, then let one click cut the silences and the um's.
+  
+          CLEAN UP: one click removes silences and filler words, evens out your voice and smooths each cut. Real words stay, and every cut can be undone.
+          RECORD: screen or window with your camera in a movable bubble, or camera alone. Switch mid-take. Option-Command-R starts and stops from any app. A teleprompter stays out of the video.
+          CAPTIONS: captions and a searchable transcript made on your Mac, with an SRT file beside every export.
+          EXPORT: full videos, vertical Shorts, GIFs, thumbnails and a transcript PDF.
+          PRIVATE: no account, no uploads. The speech model downloads once (about 600 MB).
+  
+          Free, every feature included.
+    screenshot_plan:
+    - shot: 1
+      screen: Timeline after Clean Up with removed silences highlighted
+      headline: Cut every um in one click
+      subline: Silences and fillers, gone
+    - shot: 2
+      screen: Recorder with screen and camera bubble
+      headline: Screen and camera together
+      subline: Switch mid-take
+    - shot: 3
+      screen: Captions/transcript panel
+      headline: Captions made on your Mac
+      subline: SRT ready for upload
   metadata:
     macos:
       subtitle: "Private Video Workflow"
-      promotional_text: "Record your screen and camera, then cut silences and filler words with one click. Captions too. Everything stays on your Mac. Free."
+      promotional_text: "Record your screen and camera, then cut silences and filler words in one click. Captions are made on your Mac too. No account, no uploads, every feature free."
       description: >-
         SaneVideo records your screen, camera, and microphone, then cleans up the take for you.
 

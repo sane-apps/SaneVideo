@@ -19,6 +19,15 @@
       }
     },
     {
+      "identity" : "setapp-framework",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MacPaw/Setapp-framework.git",
+      "state" : {
+        "revision" : "0eac0416f4fddf8cd8b879e0a432012886ac0eb8",
+        "version" : "5.6.0"
+      }
+    },
+    {
       "identity" : "sparkle",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",

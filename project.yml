@@ -8,6 +8,8 @@ configs:
   Debug: debug
   Release: release
   Release-AppStore: release
+  # Setapp build only (SaneVideoSetapp scheme). The direct and App Store targets never build in it.
+  Release-Setapp: release
 settings:
   # Recommended Xcode settings
   DEAD_CODE_STRIPPING: YES
@@ -52,6 +54,10 @@ packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.8.1
+  # Linked only by the SaneVideoSetapp target. Same version as SaneHosts and SaneBar.
+  Setapp:
+    url: https://github.com/MacPaw/Setapp-framework.git
+    exactVersion: 5.6.0
 schemes:
   SaneVideo:
     build:
@@ -81,6 +87,19 @@ schemes:
         SaneVideoAppStore: all
     archive:
       config: Release-AppStore
+  # Setapp (bundle ID com.sanevideo.app-setapp). Archive with SaneProcess setapp_package; see Setapp/README.md.
+  SaneVideoSetapp:
+    build:
+      targets:
+        SaneVideoSetapp: all
+    run:
+      config: Release-Setapp
+    profile:
+      config: Release-Setapp
+    analyze:
+      config: Release-Setapp
+    archive:
+      config: Release-Setapp
 targets:
   SaneVideo:
     type: application
@@ -94,6 +113,7 @@ targets:
           - "**/CLAUDE.md"
           - "Info.plist"
           - "Info-AppStore.plist"
+          - "Info-Setapp.plist"
     settings:
       base:
         INFOPLIST_FILE: SaneVideo/Info.plist
@@ -167,6 +187,7 @@ targets:
           - "**/CLAUDE.md"
           - "Info.plist"
           - "Info-AppStore.plist"
+          - "Info-Setapp.plist"
     settings:
       base:
         INFOPLIST_FILE: SaneVideo/Info-AppStore.plist
@@ -218,6 +239,56 @@ targets:
           fi
         name: Run SwiftLint
         basedOnDependencyAnalysis: false
+  # Setapp build. Same code as SaneVideo, built with the SETAPP flag: its own bundle ID, the
+  # Setapp framework, no Sparkle, no Donate, licence or price wording, and SaneUI's usage pings
+  # blocked. Apple silicon only, like every SaneVideo build (README, ARCHITECTURE.md).
+  SaneVideoSetapp:
+    type: application
+    platform: macOS
+    productName: SaneVideo
+    bundleId: com.sanevideo.app-setapp
+    deploymentTarget:
+      macOS: 26.0
+    sources:
+      - path: SaneVideo
+        excludes:
+          - "**/CLAUDE.md"
+          - "Info.plist"
+          - "Info-AppStore.plist"
+          - "Info-Setapp.plist"
+      - path: Setapp/setappPublicKey.pem
+        buildPhase: resources
+    settings:
+      base:
+        INFOPLIST_FILE: SaneVideo/Info-Setapp.plist
+        PRODUCT_NAME: SaneVideo
+        PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app-setapp
+        MARKETING_VERSION: 1.1.1
+        CURRENT_PROJECT_VERSION: 12
+        SWIFT_VERSION: 6.2
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SETAPP"
+        MACOSX_DEPLOYMENT_TARGET: 26.0
+        ARCHS: arm64
+        VALID_ARCHS: arm64
+        ONLY_ACTIVE_ARCH: NO
+        MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_INJECT_BASE_ENTITLEMENTS: YES
+        CODE_SIGN_ENTITLEMENTS: SaneVideo/SaneVideoSetapp.entitlements
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: M78L6FXD48
+        CODE_SIGN_IDENTITY: "Developer ID Application"
+        PROVISIONING_PROFILE_SPECIFIER: ""
+        DEAD_CODE_STRIPPING: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+        GCC_PREPROCESSOR_DEFINITIONS: CI_SILENCE_GL_DEPRECATION=1
+    dependencies:
+      - package: SaneUI
+      - package: FluidAudio
+      - package: Setapp
   SaneVideoTests:
     type: bundle.unit-test
     platform: macOS

@@ -129,6 +129,38 @@ mcps:
   - github
   - xcode
 
+setapp:
+  # Off until the portal draft exists: setapp_config aborts every Setapp tool for an
+  # enabled app without app_id and version_id. Set both (from the Setapp portal), add
+  # the listing screenshots, then switch enabled to true.
+  enabled: false
+  # app_id: Setapp portal app ID for com.sanevideo.app-setapp (slot created 17 Dec 2026)
+  # version_id: set when the first version draft is saved in the portal
+  scheme: SaneVideoSetapp
+  configuration: Release-Setapp
+  bundle_id: com.sanevideo.app-setapp
+  public_key_path: Setapp/setappPublicKey.pem
+  architectures: [arm64] # Apple silicon only, like every SaneVideo build
+  min_system_version: "26.0"
+  release_notes_public: true
+  review_comments_private: true
+  require_manual_release_confirmation: true
+  listing:
+    setapp_url: "https://setapp.com/apps/sanevideo"
+    privacy_policy_url: "https://sanevideo.com/privacy"
+    support_url: "https://sanevideo.com/support"
+    screenshot_source: "real SaneVideo app-in-use screenshots, Light appearance, demo content only"
+    screenshot_asset_root: docs/images/setapp
+    # screenshots / screenshot_roles: add the Setapp shots here before enabling.
+  restrictions:
+    no_sparkle: true
+    no_direct_checkout: true
+    no_license_keys: true
+    no_donation_ui: true
+    no_demo_or_trial_mode: true
+    no_free_wording: true # owner, 17 Dec 2026: sold on Setapp, so never "free"
+    no_unconsented_telemetry: true
+
 appstore:
   enabled: true
   app_id: "6770294375"

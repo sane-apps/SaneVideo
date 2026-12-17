@@ -1,9 +1,10 @@
-#if !APP_STORE
+#if !APP_STORE && !SETAPP
     import Foundation
     import SaneUI
 
     /// Donate copy for the direct download only. The App Store build never compiles it:
-    /// Apple does not allow links to outside payment pages (guideline 3.1.1).
+    /// Apple does not allow links to outside payment pages (guideline 3.1.1). Neither does
+    /// the Setapp build: Setapp bans donations and outside payments.
     enum SaneVideoDirectSupport {
         @MainActor
         static func install() {

@@ -1,4 +1,4 @@
-#if !APP_STORE
+#if !APP_STORE && !SETAPP
     import Combine
     import Sparkle
     import SaneUI
@@ -111,17 +111,19 @@
 #else
     import SwiftUI
 
-    /// No-op stub — App Store handles updates.
+    /// No-op stub — the App Store or Setapp handles updates.
     @MainActor
     @Observable
     final class UpdaterService {
         private(set) var canCheckForUpdates = true
         init() {}
         func checkForUpdates() {
-            ServiceContainer.shared.toastManager.show(
-                "Automatic updates are handled through the App Store for this build.",
-                type: .info
-            )
+            #if SETAPP
+                let message = "Setapp keeps SaneVideo up to date."
+            #else
+                let message = "Automatic updates are handled through the App Store for this build."
+            #endif
+            ServiceContainer.shared.toastManager.show(message, type: .info)
         }
         var automaticallyChecksForUpdates: Bool {
             get { false }

@@ -49,6 +49,7 @@ extension ExportView {
         }
 
         let outputURL = ExportDestination.url(for: project.name, ext: "gif")
+        SetappIntegration.reportUsage()
 
         isExporting = true
         exportProgress = 0.1
@@ -140,6 +141,7 @@ extension ExportView {
         }
 
         let outputURL = ExportDestination.url(for: project.name, ext: exportSettings.fileExtension)
+        SetappIntegration.reportUsage()
 
         Task {
             await startExportWithValidation(project: project, outputURL: outputURL)
@@ -323,6 +325,7 @@ extension ExportView {
         let outputURL = ExportDestination.url(
             for: project.name, ext: exportSettings.fileExtension, in: FileManager.default.temporaryDirectory
         )
+        SetappIntegration.reportUsage()
 
         isExporting = true
         exportProgress = 0

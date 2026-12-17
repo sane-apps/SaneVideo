@@ -183,6 +183,23 @@ struct EffectTile: View {
     @State private var isHovering = false
     @State private var filteredPreview: NSImage?
 
+    // Typed tile colours: inline ternaries here exceeded the Xcode 27.3 type-checker limit.
+    private var previewStroke: Color { isActive ? Theme.Colors.accent : Color.stone.opacity(0.3) }
+    private var placeholderFill: Color { isActive ? Theme.Colors.accent.opacity(0.2) : Color.stone.opacity(0.15) }
+    private var placeholderStroke: Color { isActive ? Theme.Colors.accent : Color.clear }
+    private var labelColor: Color { isActive ? Theme.Colors.accent : Color.stone }
+    private var labelWeight: Font.Weight { isActive ? .bold : .regular }
+    private var helpText: String {
+        let verb = isActive
+            ? String(localized: "effects.tile.remove", defaultValue: "Remove")
+            : String(localized: "effects.tile.apply", defaultValue: "Apply")
+        return verb + " \(effectType.displayName)"
+    }
+
+    private var accessibilityHintText: String {
+        isActive ? "Remove \(effectType.displayName) effect" : "Apply \(effectType.displayName) effect"
+    }
+
     var body: some View {
         Button(action: onTap, label: {
             VStack(spacing: 4) {
@@ -195,16 +212,16 @@ struct EffectTile: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .stroke(isActive ? Theme.Colors.accent : Color.stone.opacity(0.3), lineWidth: isActive ? 2 : 1)
+                                    .stroke(previewStroke, lineWidth: isActive ? 2 : 1)
                             )
                             .saturation(isActive ? 1.0 : 0.8)  // Slight desaturation when inactive
                     } else {
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(isActive ? Theme.Colors.accent.opacity(0.2) : Color.stone.opacity(0.15))
+                            .fill(placeholderFill)
                             .frame(width: 64, height: 64)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .stroke(isActive ? Theme.Colors.accent : Color.clear, lineWidth: 2)
+                                    .stroke(placeholderStroke, lineWidth: 2)
                             )
 
                         Image(systemName: effectType.icon)
@@ -230,20 +247,18 @@ struct EffectTile: View {
 
                 Text(effectType.displayName)
                     .font(.system(size: 10))
-                    .fontWeight(isActive ? .bold : .regular)
-                    .foregroundColor(isActive ? Theme.Colors.accent : Color.stone)
+                    .fontWeight(labelWeight)
+                    .foregroundColor(labelColor)
                     .lineLimit(1)
             }
         })
         .buttonStyle(.plain)
         // No hover/press scale or shadow: they caused a double yellow box and click target problems.
         .animation(.smoothUI, value: isActive)
-        .help(isActive ?
-            String(localized: "effects.tile.remove", defaultValue: "Remove") + " \(effectType.displayName)" :
-            String(localized: "effects.tile.apply", defaultValue: "Apply") + " \(effectType.displayName)")
+        .help(helpText)
         .accessibilityIdentifier(id)
         .accessibilityLabel(effectType.displayName)
-        .accessibilityHint(isActive ? "Remove \(effectType.displayName) effect" : "Apply \(effectType.displayName) effect")
+        .accessibilityHint(accessibilityHintText)
         .accessibilityValue(isActive ? "Active" : "Inactive")
         // No .focusable(): it adds a second yellow focus ring.
         .task(id: previewImage) {

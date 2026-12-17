@@ -18,6 +18,7 @@ extension MainContentView {
 
     ServiceContainer.shared.toastManager.show(
       String(localized: "toast.exporting_gif", defaultValue: "🎞️ Exporting GIF..."))
+    SetappIntegration.reportUsage()
 
     Task {
       do {

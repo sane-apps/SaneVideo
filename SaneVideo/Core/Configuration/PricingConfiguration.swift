@@ -6,11 +6,16 @@ enum PricingTier: String, Codable, Sendable {
     case premium     // Future, if needed
 
     var displayPrice: String {
-        switch self {
-        case .launch: return "Free"
-        case .regular: return "Free"
-        case .premium: return "Free"
-        }
+        #if SETAPP
+            // Setapp sells SaneVideo; this build never calls itself free.
+            return "Included with Setapp"
+        #else
+            switch self {
+            case .launch: return "Free"
+            case .regular: return "Free"
+            case .premium: return "Free"
+            }
+        #endif
     }
 
     var priceValue: Double {

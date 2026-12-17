@@ -22,6 +22,7 @@ extension AppState {
             isScreenSharing: windowManager.isScreenSharing,
             includeCameraOverlay: cameraEnabled || cameraState.isActive
         )
+        SetappIntegration.reportUsage()
 
         // Hide the app while screen sharing so its window is not recorded, but only once the start went
         // ahead: a refused start shows its error in this window.
@@ -42,6 +43,7 @@ extension AppState {
 
         AppLogger.recording.info("📹 AppState: Stopping recording...")
         NSLog("📹 AppState: Stopping recording...")
+        SetappIntegration.reportUsage()
 
         recordingState.stopRecording { [weak self] url in
             guard let self else { return }

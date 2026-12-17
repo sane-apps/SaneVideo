@@ -1,7 +1,7 @@
 import AppKit
 import AVFoundation
 import os
-#if !APP_STORE
+#if !APP_STORE && !SETAPP
     import Sparkle
 #endif
 import SaneUI
@@ -12,11 +12,16 @@ struct SaneVideoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var appState = ServiceContainer.shared.appState
     @State private var prefs = ServiceContainer.shared.userPreferences
-    @State private var licenseService = LicenseService(
-        appName: "SaneVideo",
-        checkoutURL: LicenseService.directCheckoutURL(appSlug: "sanevideo"),
-        proTrial: .init(storageKeyPrefix: "sanevideo.pro_trial")
-    )
+    #if SETAPP
+        /// Setapp handles payment: no checkout, licence key or trial in this build.
+        @State private var licenseService = LicenseService(appName: "SaneVideo", purchaseBackend: .setapp)
+    #else
+        @State private var licenseService = LicenseService(
+            appName: "SaneVideo",
+            checkoutURL: LicenseService.directCheckoutURL(appSlug: "sanevideo"),
+            proTrial: .init(storageKeyPrefix: "sanevideo.pro_trial")
+        )
+    #endif
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -24,7 +29,7 @@ struct SaneVideoApp: App {
         OpenSourceRelease.activate()
     }
 
-    #if !APP_STORE
+    #if !APP_STORE && !SETAPP
         @State private var updaterService = ServiceContainer.shared.updaterService
     #endif
 
@@ -42,8 +47,8 @@ struct SaneVideoApp: App {
                             (icon: "bolt", text: "Use every export preset, template, and polish tool")
                         ],
                         proFeatures: OpenSourceRelease.welcomeSupportFeatures,
-                        freeTierTitle: "Free",
-                        freeTierPrice: "All features included",
+                        freeTierTitle: OpenSourceRelease.welcomeIncludedTitle,
+                        freeTierPrice: OpenSourceRelease.welcomeIncludedPrice,
                         proTierTitleOverride: OpenSourceRelease.welcomeSupportTitle,
                         proTierPriceOverride: OpenSourceRelease.welcomeSupportPrice,
                         permissionConfig: welcomePermissionConfig,
@@ -114,7 +119,7 @@ struct SaneVideoApp: App {
         }
 
         .commands {
-            #if !APP_STORE
+            #if !APP_STORE && !SETAPP
                 CommandGroup(after: .appInfo) {
                     Button(String(localized: "menu.app.check_updates", defaultValue: "Check for Updates...")) {
                         updaterService.checkForUpdates()
@@ -782,6 +787,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // reference enhanced audio and small recordings, so startup preserves them.
 
         // Camera, microphone and speech models start only when the user asks for them.
+
+        SetappIntegration.showReleaseNotesIfNeeded()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {

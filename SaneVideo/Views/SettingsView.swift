@@ -4,8 +4,8 @@ import SwiftUI
 
 private enum VideoSettingsTab: String, SaneSettingsTab {
     case general, recording, export, privacy
-    // The App Store build is free with no purchase, so it has no License tab.
-    #if !APP_STORE
+    // The App Store build is free with no purchase and Setapp handles payment, so neither has a License tab.
+    #if !APP_STORE && !SETAPP
         case license
     #endif
     case about
@@ -19,7 +19,7 @@ private enum VideoSettingsTab: String, SaneSettingsTab {
         case .recording: "Recording"
         case .export: String(localized: "settings.tab.export", defaultValue: "Export")
         case .privacy: String(localized: "settings.tab.privacy", defaultValue: "Privacy & AI")
-        #if !APP_STORE
+        #if !APP_STORE && !SETAPP
             case .license: "License"
         #endif
         case .about: "About"
@@ -35,7 +35,7 @@ private enum VideoSettingsTab: String, SaneSettingsTab {
         case .recording: "record.circle"
         case .export: "square.and.arrow.up"
         case .privacy: "lock.shield"
-        #if !APP_STORE
+        #if !APP_STORE && !SETAPP
             case .license: "checkmark.seal.fill"
         #endif
         case .about: "info.circle"
@@ -51,7 +51,7 @@ private enum VideoSettingsTab: String, SaneSettingsTab {
         case .recording: .red
         case .export: .cyan
         case .privacy: .green
-        #if !APP_STORE
+        #if !APP_STORE && !SETAPP
             case .license: .mint
         #endif
         case .about: .cyan
@@ -80,7 +80,7 @@ struct SettingsView: View {
             case .recording: RecordingSettingsView()
             case .export: ExportSettingsView()
             case .privacy: PrivacySettingsView()
-            #if !APP_STORE
+            #if !APP_STORE && !SETAPP
                 case .license:
                     SaneSettingsPage {
                         LicenseSettingsView(
@@ -100,15 +100,24 @@ struct SettingsView: View {
     }
 }
 
+private enum SaneVideoAboutLicenses {
+    /// The Setapp build links no Sparkle, so it does not list it.
+    static var sparkle: [SaneAboutView.LicenseEntry] {
+        #if SETAPP
+            []
+        #else
+            [SaneAboutLicenseCatalog.sparkle]
+        #endif
+    }
+}
+
 private struct AboutSettingsView: View {
     var body: some View {
         SaneAboutView(
             appName: "SaneVideo",
             githubRepo: "SaneVideo",
             diagnosticsService: SaneDiagnosticsService.shared,
-            licenses: [
-                SaneAboutLicenseCatalog.saneUI,
-                SaneAboutLicenseCatalog.sparkle,
+            licenses: [SaneAboutLicenseCatalog.saneUI] + SaneVideoAboutLicenses.sparkle + [
                 SaneAboutView.LicenseEntry(
                     name: "FluidAudio",
                     url: "https://github.com/FluidInference/FluidAudio",
@@ -135,7 +144,7 @@ struct GeneralSettingsView: View {
     @Bindable var prefs = ServiceContainer.shared.userPreferences
     @State private var showingCacheAlert = false
     @State private var isClearingCache = false
-    #if !APP_STORE
+    #if !APP_STORE && !SETAPP
         @State private var automaticallyChecksForUpdates = false
         @State private var updateCheckFrequency = SaneVideoUpdateCheckFrequency.daily
     #endif
@@ -155,7 +164,7 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            #if !APP_STORE
+            #if !APP_STORE && !SETAPP
                 CompactSection("Software Updates", icon: "arrow.down.circle", iconColor: .blue) {
                     CompactToggle(
                         label: "Check automatically",
@@ -213,7 +222,7 @@ struct GeneralSettingsView: View {
                 .padding(12)
             }
         }
-        #if !APP_STORE
+        #if !APP_STORE && !SETAPP
             .onAppear {
                 automaticallyChecksForUpdates = ServiceContainer.shared.updaterService.automaticallyChecksForUpdates
                 updateCheckFrequency = ServiceContainer.shared.updaterService.updateCheckFrequency

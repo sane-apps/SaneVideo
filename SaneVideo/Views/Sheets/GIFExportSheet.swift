@@ -244,6 +244,7 @@ struct GIFExportSheet: View {
         guard !isExporting else { return }
         isExporting = true
         errorMessage = nil
+        SetappIntegration.reportUsage()
 
         exportTask?.cancel()
         exportTask = Task {

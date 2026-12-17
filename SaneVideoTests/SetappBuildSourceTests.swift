@@ -248,10 +248,11 @@ struct SetappBuildSourceTests {
         #expect(setappCopy.contains("Nothing locked. Every tool works from the start"))
     }
 
-    @Test("SaneUI pin carries the Setapp-neutral onboarding and the Setapp no-ping EventTracker")
+    @Test("SaneUI pin carries the Setapp-neutral onboarding and usage events off in every channel")
     func saneUIPinCarriesSetappFix() throws {
-        // 574baa3: Setapp welcome pages show no price/trial/subscription text and EventTracker sends nothing.
-        let pin = "574baa3d07c143de6cdf86067958c3e284ccf384"
+        // 574baa3: Setapp welcome pages show no price/trial/subscription text.
+        // 389ec1f/0ad8f60: EventTracker is a no-op in every channel (owner, 17 Dec 2026).
+        let pin = "0ad8f600d1c704d79787a909027680659e6c6be1"
         #expect(try Self.read("project.yml").contains("revision: \(pin)"))
         #expect(try Self.read("SaneVideo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").contains(pin))
     }

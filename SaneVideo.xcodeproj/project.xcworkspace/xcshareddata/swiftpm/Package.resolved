@@ -15,7 +15,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sane-apps/SaneUI.git",
       "state" : {
-        "revision" : "574baa3d07c143de6cdf86067958c3e284ccf384"
+        "revision" : "0ad8f600d1c704d79787a909027680659e6c6be1"
       }
     },
     {

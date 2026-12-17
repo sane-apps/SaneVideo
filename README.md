@@ -171,7 +171,7 @@ SaneVideo is designed with privacy first:
 - **Hardened Runtime** for security
 - **Local processing**: Recording, editing, speech recognition and export happen on your Mac
 - **No uploads**: Your recordings never leave your Mac unless you share a file yourself
-- **Network use**: update checks, anonymous aggregate app counts, and a one-time download of the speech model (about 600 MB)
+- **Network use**: update checks and a one-time download of the speech model (about 600 MB)
 
 ### Permissions Explained
 

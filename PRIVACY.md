@@ -23,7 +23,7 @@ SaneVideo is designed with privacy as a core principle. This document explains h
 ### Limited Network Uses
 - **Updates** - Sparkle checks whether a newer app build exists
 - **Licensing** - A license from an older paid version may be checked when you activate it
-- **Aggregate app counts** - SaneApps may receive privacy-safe aggregate counts that are not project content
+- **No usage counts** - The app sends no usage counts or analytics in any edition. Earlier versions sent a few anonymous counts; current versions send none
 - **Speech model download** - The first time you make captions or run Clean Up, SaneVideo downloads the Parakeet speech model (about 600 MB) from Hugging Face once. Your audio never leaves your Mac; the model runs locally. Apple's on-device engine (Settings > Privacy) needs no download.
 
 ## Permissions Used

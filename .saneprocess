@@ -134,8 +134,8 @@ setapp:
   # enabled app without app_id and version_id. Set both (from the Setapp portal), add
   # the listing screenshots, then switch enabled to true.
   enabled: false
-  # app_id: Setapp portal app ID for com.sanevideo.app-setapp (slot created 17 Dec 2026)
-  # version_id: set when the first version draft is saved in the portal
+  app_id: 2280
+  version_id: "01a28572-b68a-7e19-b563-ecdc7037031a"  # 1.1.1 (12), submitted 17 Dec 2026, In Review
   scheme: SaneVideoSetapp
   configuration: Release-Setapp
   bundle_id: com.sanevideo.app-setapp

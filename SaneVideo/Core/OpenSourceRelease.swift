@@ -32,7 +32,7 @@ enum OpenSourceRelease {
         static let welcomeIncludedPrice = "Every tool included"
         static let welcomeSupportFeatures: [(icon: String, text: String)] = [
             (icon: "checkmark.seal", text: "Every recording and edit tool is included"),
-            (icon: "lock.open", text: "No trials, no paywalls, no add-ons"),
+            (icon: "lock.open", text: "Nothing locked. Every tool works from the start"),
             (icon: "square.stack.3d.up", text: "Local export. Your videos stay on your Mac")
         ]
         static let welcomeSupportTitle: String? = nil // SaneUI shows "Included with Setapp"

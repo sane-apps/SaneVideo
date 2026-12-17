@@ -227,7 +227,10 @@ struct SetappBuildSourceTests {
 
         // The owner, 17 Dec 2026: on Setapp SaneVideo is sold, so its build never calls itself free.
         // Checked on the string literals each Setapp branch compiles (the text a person can see).
-        let banned = ["free", "donat", "sponsor", "$", "buy", "purchase", "price", "app store", "github.com/sponsors"]
+        let banned = [
+            "free", "donat", "sponsor", "$", "buy", "purchase", "price", "app store", "github.com/sponsors",
+            "trial", "paywall", "subscription", "pay once", "one-time"
+        ]
         var setappCopy = ""
         for path in Self.swiftFiles {
             for branch in Self.setappBranches(in: try Self.read(path)) {
@@ -242,6 +245,15 @@ struct SetappBuildSourceTests {
         }
         #expect(setappCopy.contains("Every recording and edit tool is included"))
         #expect(setappCopy.contains("Included with Setapp"))
+        #expect(setappCopy.contains("Nothing locked. Every tool works from the start"))
+    }
+
+    @Test("SaneUI pin carries the Setapp-neutral onboarding and the Setapp no-ping EventTracker")
+    func saneUIPinCarriesSetappFix() throws {
+        // 574baa3: Setapp welcome pages show no price/trial/subscription text and EventTracker sends nothing.
+        let pin = "574baa3d07c143de6cdf86067958c3e284ccf384"
+        #expect(try Self.read("project.yml").contains("revision: \(pin)"))
+        #expect(try Self.read("SaneVideo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").contains(pin))
     }
 
     @Test("The direct build keeps its wording (this bundle builds without SETAPP)")

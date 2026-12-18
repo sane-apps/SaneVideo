@@ -42,8 +42,8 @@ struct SaneVideoApp: App {
                         appName: "SaneVideo",
                         appIcon: "play.tv",
                         freeFeatures: [
-                            (icon: "film", text: "Record, edit, and trim local videos"),
-                            (icon: "wand.and.rays", text: "Use the complete local video workflow"),
+                            (icon: "film", text: "Record your screen or camera, then trim and edit"),
+                            (icon: "wand.and.rays", text: "Make captions, Shorts, and thumbnails on your Mac"),
                             (icon: "bolt", text: "Use every export preset, template, and polish tool")
                         ],
                         proFeatures: OpenSourceRelease.welcomeSupportFeatures,

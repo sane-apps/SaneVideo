@@ -295,7 +295,7 @@ struct AppIntegrationTests {
         #expect(sheet.preventsApplicationTerminationWhenModal, "macOS blocks Quit unless the sheet opts out")
         window.orderBack(nil)
         defer { window.close() }
-        window.beginSheet(sheet)
+        window.beginSheet(sheet, completionHandler: nil)
         #expect(try await eventually { !sheet.preventsApplicationTerminationWhenModal })
         window.endSheet(sheet)
     }

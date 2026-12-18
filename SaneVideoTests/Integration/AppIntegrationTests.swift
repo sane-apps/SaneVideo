@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 @testable import SaneVideo
+import SwiftUI
 import Testing
 
 @Suite("App Integration Tests")
@@ -67,6 +68,25 @@ struct AppIntegrationTests {
             on: nil
         )
         #expect(frame.size == welcome)
+    }
+
+    @Test("Toolbar Export label keeps its full width when the toolbar offers less")
+    @MainActor
+    func exportToolbarLabel_DoesNotTruncate() {
+        let host = NSHostingController(rootView: ExportToolbarLabel())
+        let full = host.sizeThatFits(in: CGSize(width: 1000, height: 100)).width
+        let squeezed = host.sizeThatFits(in: CGSize(width: 30, height: 100)).width
+        #expect(full > 40)
+        #expect(squeezed == full)
+    }
+
+    @Test("Toolbar project name is shown in full unless it is very long")
+    func toolbarProjectName_OnlyShortensVeryLongNames() {
+        #expect(EditorToolbarText.projectName(nil) == "Untitled Project")
+        #expect(EditorToolbarText.projectName("Quarterly Numbers") == "Quarterly Numbers")
+        let long = EditorToolbarText.projectName(String(repeating: "a", count: 80))
+        #expect(long.count == EditorToolbarText.maxProjectNameLength)
+        #expect(long.hasSuffix("…"))
     }
 
     @Test("Reopen without visible windows requests main window")

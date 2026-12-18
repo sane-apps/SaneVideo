@@ -285,7 +285,7 @@ struct MainContentView: View {
                             },
                             label: {
                                 HStack(spacing: 4) {
-                                    Text(appState.projectState.currentProject?.name ?? "Untitled Project")
+                                    Text(EditorToolbarText.projectName(appState.projectState.currentProject?.name))
                                         .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold))
                                         .foregroundStyle(Theme.Colors.textPrimary)
                                     Image(systemName: "pencil")
@@ -298,6 +298,7 @@ struct MainContentView: View {
                         .help("Rename Project")
                     }
                 }
+                .fixedSize()
                 .padding(.leading, 8)
             }
 
@@ -354,11 +355,11 @@ struct MainContentView: View {
                         Button("Thumbnail…") { post("GenerateThumbnail") }
                         Button("Voiceover…") { post("GenerateVoiceover") }
                     } label: {
-                        Label("Export", systemImage: "square.and.arrow.up")
-                            .labelStyle(.titleAndIcon)
+                        ExportToolbarLabel()
                     } primaryAction: {
                         appState.performProjectCommand { appState.showExportSheet = true }
                     }
+                    .fixedSize()
                     .disabled(!appState.projectCommandsEnabled || isEmpty)
                     .help(isEmpty ? "Add a clip first" : "Export the video (⌘E). Click the arrow for Shorts, Thumbnail and Voiceover.")
                     .accessibilityIdentifier(AccessibilityIdentifiers.exportButton)
@@ -371,5 +372,26 @@ struct MainContentView: View {
         appState.performProjectCommand {
             NotificationCenter.default.post(name: NSNotification.Name(name), object: nil)
         }
+    }
+}
+
+/// The toolbar offers its items less width than they ask for, even in a 1400-point window,
+/// so "Export" showed as "Ex...". Both toolbar texts keep their full width instead.
+struct ExportToolbarLabel: View {
+    var body: some View {
+        Label("Export", systemImage: "square.and.arrow.up")
+            .labelStyle(.titleAndIcon)
+            .fixedSize()
+    }
+}
+
+enum EditorToolbarText {
+    static let maxProjectNameLength = 32
+
+    /// Full-width toolbar text must stay bounded, so only very long names are shortened.
+    static func projectName(_ name: String?) -> String {
+        let name = name ?? "Untitled Project"
+        guard name.count > maxProjectNameLength else { return name }
+        return name.prefix(maxProjectNameLength - 1).trimmingCharacters(in: .whitespaces) + "…"
     }
 }

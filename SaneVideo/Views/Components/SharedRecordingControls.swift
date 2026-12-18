@@ -388,8 +388,8 @@ private struct RecordingPermissionChip: View {
                 }
             }
             .buttonStyle(.borderless)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Theme.Colors.accent)
+            .font(Theme.Typography.label)
+            .foregroundStyle(Theme.Colors.accentSoft)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

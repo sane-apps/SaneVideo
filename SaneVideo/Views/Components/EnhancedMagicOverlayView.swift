@@ -67,7 +67,7 @@ struct EnhancedMagicOverlayView: View {
                         .progressViewStyle(.linear)
                     
                     Text("\(Int(appState.projectState.processingProgress * 100))%")
-                        .font(.caption)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundColor(Color.stone)
                 } else {
                     ProgressView()
@@ -76,7 +76,7 @@ struct EnhancedMagicOverlayView: View {
                 
                 if appState.projectState.processingProgress > 0.1 {
                     Text("This may take a few minutes...")
-                        .font(.caption2)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundColor(Color.stone)
                 }
             }

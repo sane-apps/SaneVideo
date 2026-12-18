@@ -9,16 +9,16 @@ struct ThermalStatusIndicator: View {
         if ThermalManager.shared.isThermalPressureHigh {
             HStack(spacing: 8) {
                 Image(systemName: thermalIcon)
-                    .font(.caption)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .foregroundColor(thermalColor)
                     .symbolEffect(.pulse, options: .repeating)
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(thermalTitle)
-                        .font(.caption)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .fontWeight(.semibold)
                     Text(thermalMessage)
-                        .font(.caption2)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundColor(Color.stone)
                 }
                 
@@ -99,10 +99,10 @@ struct CompactThermalIndicator: View {
         if ThermalManager.shared.isThermalPressureHigh {
             HStack(spacing: 4) {
                 Image(systemName: "thermometer.medium")
-                    .font(.caption2)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .foregroundColor(.orange)
                 Text("Optimizing")
-                    .font(.caption2)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .foregroundColor(Color.stone)
             }
             .padding(.horizontal, 6)

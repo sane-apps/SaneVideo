@@ -2153,17 +2153,6 @@
         }
       }
     },
-    "export.ml.header" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Enhancement"
-          }
-        }
-      }
-    },
     "export.ml.interpolation" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

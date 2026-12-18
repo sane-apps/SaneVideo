@@ -46,10 +46,12 @@ struct TeleprompterScriptSheet: View {
 
             HStack {
                 Button("Cancel", role: .cancel) { dismiss() }
+                    .buttonStyle(SaneSheetButtonStyle())
                 Spacer()
                 Button("Save") { save(show: false) }
+                    .buttonStyle(SaneSheetButtonStyle())
                 Button("Save and Show") { save(show: true) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(SaneSheetButtonStyle(kind: .primary, isEnabled: notes.hasContent))
                     .disabled(!notes.hasContent)
             }
         }

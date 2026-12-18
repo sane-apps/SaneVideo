@@ -26,37 +26,20 @@ struct MLEffectsExportSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label(
-                    String(localized: "export.ml.header", defaultValue: "AI Enhancement"),
-                    systemImage: "cpu"
-                )
-                .saneReadableSectionTitle()
-
-                Spacer()
-
-                if mlEffects.hasAnyEnabled {
-                    Text(String(localized: "export.ml.warning", defaultValue: "Export will take longer"))
-                        .font(Theme.Typography.support)
-                        .foregroundStyle(.orange)
-                }
+            if mlEffects.hasAnyEnabled {
+                Text(String(localized: "export.ml.warning", defaultValue: "Export will take longer"))
+                    .font(Theme.Typography.support)
+                    .foregroundStyle(.orange)
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Toggle(isOn: $mlEffects.superResolutionEnabled) {
-                    HStack {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right")
-                            .foregroundStyle(Theme.Colors.accent)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "export.ml.superres", defaultValue: "Super Resolution"))
-                                .saneReadableBodyStrong()
-                            Text(String(localized: "export.ml.superres.desc", defaultValue: "ML upscaling for sharper video"))
-                                .saneReadableSupportText()
-                        }
-                    }
-                }
-                .toggleStyle(.switch)
-                .accessibilityIdentifier("export.ml.superres")
+                InspectorToggle(
+                    title: String(localized: "export.ml.superres", defaultValue: "Super Resolution"),
+                    subtitle: String(localized: "export.ml.superres.desc", defaultValue: "ML upscaling for sharper video"),
+                    isOn: $mlEffects.superResolutionEnabled,
+                    icon: "arrow.up.left.and.arrow.down.right",
+                    identifier: "export.ml.superres"
+                )
 
                 if mlEffects.superResolutionEnabled {
                     HStack {
@@ -69,28 +52,21 @@ struct MLEffectsExportSection: View {
                         .pickerStyle(.segmented)
                         .frame(width: 120)
                     }
-                    .padding(.leading, 24)
+                    .padding(.leading, 30)
                 }
             }
 
             Divider()
 
             VStack(alignment: .leading, spacing: 6) {
-                Toggle(isOn: $mlEffects.denoiseEnabled) {
-                    HStack {
-                        Image(systemName: "sparkles")
-                            .foregroundStyle(Theme.Colors.accent)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "export.ml.denoise", defaultValue: "Noise Reduction"))
-                                .saneReadableBodyStrong()
-                            Text(String(localized: "export.ml.denoise.desc", defaultValue: "Temporal noise filter for cleaner video"))
-                                .saneReadableSupportText()
-                        }
-                    }
-                }
-                .toggleStyle(.switch)
+                InspectorToggle(
+                    title: String(localized: "export.ml.denoise", defaultValue: "Noise Reduction"),
+                    subtitle: String(localized: "export.ml.denoise.desc", defaultValue: "Temporal noise filter for cleaner video"),
+                    isOn: $mlEffects.denoiseEnabled,
+                    icon: "sparkles",
+                    identifier: "export.ml.denoise"
+                )
                 .disabled(!MLEffectsService.isDenoiseSupported)
-                .accessibilityIdentifier("export.ml.denoise")
 
                 if mlEffects.denoiseEnabled {
                     HStack {
@@ -102,27 +78,20 @@ struct MLEffectsExportSection: View {
                             .saneReadableMeta(monospaced: true)
                             .frame(width: 40)
                     }
-                    .padding(.leading, 24)
+                    .padding(.leading, 30)
                 }
             }
 
             Divider()
 
             VStack(alignment: .leading, spacing: 6) {
-                Toggle(isOn: $mlEffects.frameInterpolationEnabled) {
-                    HStack {
-                        Image(systemName: "film.stack")
-                            .foregroundStyle(Theme.Colors.accent)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "export.ml.interpolation", defaultValue: "Frame Interpolation"))
-                                .saneReadableBodyStrong()
-                            Text(String(localized: "export.ml.interpolation.desc", defaultValue: "Smooth motion with ML-generated frames"))
-                                .saneReadableSupportText()
-                        }
-                    }
-                }
-                .toggleStyle(.switch)
-                .accessibilityIdentifier("export.ml.interpolation")
+                InspectorToggle(
+                    title: String(localized: "export.ml.interpolation", defaultValue: "Frame Interpolation"),
+                    subtitle: String(localized: "export.ml.interpolation.desc", defaultValue: "Smooth motion with ML-generated frames"),
+                    isOn: $mlEffects.frameInterpolationEnabled,
+                    icon: "film.stack",
+                    identifier: "export.ml.interpolation"
+                )
 
                 if mlEffects.frameInterpolationEnabled {
                     HStack {
@@ -136,7 +105,7 @@ struct MLEffectsExportSection: View {
                         .pickerStyle(.segmented)
                         .frame(width: 180)
                     }
-                    .padding(.leading, 24)
+                    .padding(.leading, 30)
                 }
             }
 

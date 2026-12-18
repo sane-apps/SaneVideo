@@ -53,8 +53,8 @@ enum Theme {
         static let editorStroke = Color.white.opacity(0.08)
         static let rowIdle = Color.white.opacity(0.04)
         static let rowSelected = accent.opacity(0.30)
-        static let disabledFill = Color.white.opacity(0.20)
-        static let disabledText = Color.white.opacity(0.88)
+        static let disabledFill = Color.white.opacity(0.06)
+        static let disabledText = Color.white.opacity(0.5)
 
     }
 
@@ -416,7 +416,7 @@ struct SaneSheetButtonStyle: ButtonStyle {
     }
 
     private var stroke: Color {
-        guard isEnabled else { return Color.white.opacity(0.28) }
+        guard isEnabled else { return Color.white.opacity(0.12) }
         switch kind {
         case .primary:
             return Theme.Colors.accentSoft.opacity(0.55)

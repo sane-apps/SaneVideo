@@ -222,6 +222,8 @@ struct RepurposingSheet: View {
             .padding(14)
             .foregroundStyle(.white)
         }
+        // More settings sit below the fold; the bar shows that there is more to scroll to.
+        .scrollIndicatorsFlash(onAppear: true)
         .background(Theme.Colors.editorBase.opacity(0.55))
     }
 

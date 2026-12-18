@@ -278,6 +278,34 @@ struct AppIntegrationTests {
         #expect(!LaunchRecordingPreviewPolicy.shouldScheduleRestore(appMode: .recording, isTesting: true))
     }
 
+    @Test("Rename Project opens with the project's name every time, not only the first")
+    @MainActor
+    func renameProject_KeepsNameWhenOpenedAgain() async throws {
+        let state = AppState()
+        state.projectState.currentProject = VideoProject(name: "Team Meeting")
+        let window = NSWindow(
+            contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 300),
+            styleMask: .borderless, backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: Color.clear.withGlobalSheets().environment(state))
+        window.orderBack(nil)
+        defer { window.close() }
+        func field(in view: NSView?) -> NSTextField? {
+            guard let view else { return nil }
+            if let field = view as? NSTextField, field.isEditable { return field }
+            return view.subviews.lazy.compactMap { field(in: $0) }.first
+        }
+        for attempt in 1 ... 3 {
+            try await Task.sleep(for: .milliseconds(800))
+            NotificationCenter.default.post(name: NSNotification.Name("ShowRenameProjectDialog"), object: nil)
+            try await Task.sleep(for: .milliseconds(1200))
+            let alert = try #require(window.attachedSheet, "Rename did not open, attempt \(attempt)")
+            #expect(field(in: alert.contentView)?.stringValue == "Team Meeting", "attempt \(attempt)")
+            window.endSheet(alert, returnCode: .alertSecondButtonReturn)
+        }
+    }
+
     /// These screens hide from screen capture or appear only mid-recording, so no photo tour can reach them.
     /// Each is drawn here and saved to the temporary folder for a person to look at.
     @Test("Screens hidden from screen capture still draw their content")

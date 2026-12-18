@@ -15,7 +15,7 @@ struct LogView: View {
                 Button(String(localized: "logs.action.clear", defaultValue: "Clear")) {
                     logManager.clearLogs()
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(SaneSheetButtonStyle())
                 .accessibilityIdentifier("logs.action.clear")
 
                 Button(String(localized: "logs.action.copy_all", defaultValue: "Copy All")) {
@@ -23,7 +23,7 @@ struct LogView: View {
                     pasteboard.clearContents()
                     pasteboard.setString(logManager.exportLogs(), forType: .string)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(SaneSheetButtonStyle())
                 .accessibilityIdentifier("logs.action.copy_all")
                 
                 Button(String(localized: "logs.action.export", defaultValue: "Export to File")) {
@@ -36,14 +36,14 @@ struct LogView: View {
                         }
                     }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(SaneSheetButtonStyle())
                 .accessibilityIdentifier("logs.action.export")
 
                 Button(String(localized: "logs.action.done", defaultValue: "Done")) {
                     dismiss()
                 }
                 .keyboardShortcut(.return)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SaneSheetButtonStyle(kind: .primary))
                 .accessibilityIdentifier("logs.action.done")
             }
             .padding()

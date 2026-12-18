@@ -192,7 +192,8 @@ struct TimelineClipView: View {
         }
         .overlay(alignment: .bottom) {
             if !clip.isMissing {
-                ZStack(alignment: .bottom) {
+                // Markers are offsets from the clip's left edge.
+                ZStack(alignment: .bottomLeading) {
                     smoothCutOverlay
                     stitchMarkerOverlay
                     durationLabel

@@ -132,6 +132,7 @@ struct AppIntegrationTests {
     }
 
     @Test("The preview clears the panel fold handles")
+    @MainActor
     func preview_ClearsFoldHandles() {
         let area = CGSize(width: EditorPanels.centerMinimumWidth, height: 300)
         for size in [area, CGSize(width: 790, height: 620)] {
@@ -162,12 +163,13 @@ struct AppIntegrationTests {
     @Test("Sliders without tick marks still land on whole steps")
     @MainActor
     func roundedBinding_SnapsToStep() {
-        var stored = -45.0
-        let binding = Binding(get: { stored }, set: { stored = $0 }).rounded(to: 1)
+        final class Box: @unchecked Sendable { var value = -45.0 }
+        let box = Box()
+        let binding = Binding(get: { box.value }, set: { box.value = $0 }).rounded(to: 1)
         binding.wrappedValue = -38.4
-        #expect(stored == -38)
+        #expect(box.value == -38)
         binding.wrappedValue = -20.6
-        #expect(stored == -21)
+        #expect(box.value == -21)
     }
 
     @Test("Toolbar project name is shown in full unless it is very long")

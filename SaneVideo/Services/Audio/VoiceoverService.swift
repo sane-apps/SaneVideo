@@ -37,28 +37,23 @@ class VoiceoverService: NSObject {
     // MARK: - Public API
 
     func loadAvailableVoices() {
-        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let locale = Locale(identifier: Locale.preferredLanguages.first ?? "en-US")
+        availableVoices = VoiceInfo.choices(
+            from: AVSpeechSynthesisVoice.speechVoices().map { voice in
+                VoiceInfo(
+                    identifier: voice.identifier,
+                    name: voice.name,
+                    language: voice.language,
+                    quality: voice.quality,
+                    gender: voice.gender,
+                    isNovelty: voice.voiceTraits.contains(.isNoveltyVoice)
+                )
+            },
+            for: locale
+        )
 
-        availableVoices = voices.compactMap { voice -> VoiceInfo? in
-            // Filter to English voices for now
-            guard voice.language.starts(with: "en") else { return nil }
-
-            return VoiceInfo(
-                identifier: voice.identifier,
-                name: voice.name,
-                language: voice.language,
-                quality: voice.quality,
-                gender: voice.gender
-            )
-        }.sorted { v1, v2 in
-            if v1.quality != v2.quality {
-                return v1.quality.rawValue > v2.quality.rawValue
-            }
-            return v1.name < v2.name
-        }
-
-        if selectedVoiceId.isEmpty, let first = availableVoices.first(where: { $0.quality == .premium }) ?? availableVoices.first {
-            selectedVoiceId = first.identifier
+        if !availableVoices.contains(where: { $0.identifier == selectedVoiceId }), let best = availableVoices.first {
+            selectedVoiceId = best.identifier
         }
     }
 
@@ -174,8 +169,38 @@ struct VoiceInfo: Identifiable {
     let language: String
     let quality: AVSpeechSynthesisVoiceQuality
     let gender: AVSpeechSynthesisVoiceGender
+    var isNovelty = false
 
     var id: String { identifier }
+
+    /// Apple's recorded human voices. The others (Eddy, Flo, Fred) are synthetic and sound like a machine.
+    private var isNatural: Bool { quality != .default || identifier.hasPrefix("com.apple.voice.") }
+
+    /// The voices to offer, best first: premium, enhanced, then standard, human voices before synthetic ones and
+    /// the person's own region before others. Their own language comes first, then English. Joke voices
+    /// (Bells, Bubbles) are left out.
+    static func choices(from voices: [VoiceInfo], for locale: Locale, perLanguage: Int = 8) -> [VoiceInfo] {
+        func code(_ identifier: String) -> String? { Locale(identifier: identifier).language.languageCode?.identifier }
+        let own = code(locale.identifier) ?? "en"
+        let region = locale.region?.identifier
+
+        func rank(_ voice: VoiceInfo) -> [Int] {
+            [
+                -voice.quality.rawValue,
+                voice.isNatural ? 0 : 1,
+                Locale(identifier: voice.language).region?.identifier == region ? 0 : 1
+            ]
+        }
+        return (own == "en" ? ["en"] : [own, "en"]).flatMap { language in
+            voices
+                .filter { !$0.isNovelty && code($0.language) == language }
+                .sorted { first, second in
+                    let (left, right) = (rank(first), rank(second))
+                    return left == right ? first.name < second.name : left.lexicographicallyPrecedes(right)
+                }
+                .prefix(perLanguage)
+        }
+    }
 
     var displayName: String {
         let qualityBadge = quality == .premium ? " ★" : ""

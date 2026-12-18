@@ -45,9 +45,6 @@
     "%lld" : {
 
     },
-    "%lld Candidates" : {
-
-    },
     "%lld clips" : {
 
     },
@@ -3215,9 +3212,6 @@
     "Next" : {
 
     },
-    "No candidates yet" : {
-
-    },
     "No projects synced yet" : {
 
     },
@@ -6078,17 +6072,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Male"
-          }
-        }
-      }
-    },
-    "voiceover.voice.gender.neutral" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Neutral"
           }
         }
       }

@@ -88,7 +88,7 @@ struct VoiceoverSettingsSheet: View {
                 GridItem(.flexible()),
                 GridItem(.flexible())
             ], spacing: 8) {
-                ForEach(voiceoverService.availableVoices.prefix(8)) { voice in
+                ForEach(voiceoverService.availableVoices) { voice in
                     VoiceButton(
                         voice: voice,
                         isSelected: voiceoverService.selectedVoiceId == voice.identifier,
@@ -309,8 +309,9 @@ private struct VoiceButton: View {
                                 .foregroundStyle(Theme.Colors.accent)
                         }
                     }
-                    Text(genderLabel)
+                    Text(detail)
                         .font(.system(size: Theme.Typography.fontSizeXS))
+                        .lineLimit(1)
                         .foregroundStyle(Color.stone)
                 }
                 Spacer()
@@ -328,13 +329,17 @@ private struct VoiceButton: View {
         .accessibilityIdentifier("voiceover.voice.\(voice.identifier).button")
     }
 
-    private var genderLabel: String {
-        switch voice.gender {
-        case .male: return String(localized: "voiceover.voice.gender.male", defaultValue: "Male")
-        case .female: return String(localized: "voiceover.voice.gender.female", defaultValue: "Female")
-        case .unspecified: return String(localized: "voiceover.voice.gender.neutral", defaultValue: "Neutral")
-        @unknown default: return ""
+    /// "Female · United Kingdom". Voices with no stated gender show only their region.
+    private var detail: String {
+        let gender: String? = switch voice.gender {
+        case .male: String(localized: "voiceover.voice.gender.male", defaultValue: "Male")
+        case .female: String(localized: "voiceover.voice.gender.female", defaultValue: "Female")
+        default: nil
         }
+        let region = Locale(identifier: voice.language).region.flatMap {
+            Locale.current.localizedString(forRegionCode: $0.identifier)
+        }
+        return [gender, region].compactMap(\.self).joined(separator: " · ")
     }
 }
 

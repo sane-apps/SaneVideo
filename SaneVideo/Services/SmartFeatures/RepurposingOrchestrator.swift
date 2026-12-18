@@ -9,7 +9,7 @@ enum RepurposingPhase: String, Sendable {
     case detectingHighlights = "Detecting highlights..."
     case detectingFaces = "Detecting faces..."
     case analyzingSaliency = "Finding key moments..."
-    case scoringCandidates = "Scoring candidates..."
+    case scoringCandidates = "Choosing the best clips..."
     case complete = "Complete"
 }
 

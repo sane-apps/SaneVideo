@@ -13,6 +13,7 @@ struct RepurposingSheet: View {
 
     @State private var settings = RepurposingSettings.default
     @State private var candidates: [ShortCandidate] = []
+    @State private var hasAnalyzed = false
     @State private var selectedCandidateIds: Set<UUID> = []
     @State private var isAnalyzing = false
     @State private var analysisPhase: RepurposingPhase = .loading
@@ -229,10 +230,18 @@ struct RepurposingSheet: View {
 
     // MARK: - Candidates Panel
 
+    static func foundLabel(count: Int) -> String {
+        switch count {
+        case 0: "Clips"
+        case 1: "1 clip found"
+        default: "\(count) clips found"
+        }
+    }
+
     private var candidatesPanel: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("\(candidates.count) Candidates")
+                Text(verbatim: Self.foundLabel(count: candidates.count))
                     .saneReadableSectionTitle()
 
                 Spacer()
@@ -260,12 +269,14 @@ struct RepurposingSheet: View {
                         .font(.system(size: 44, weight: .medium))
                         .foregroundStyle(.white)
 
-                    Text(isAnalyzing ? "Analyzing video..." : "No candidates yet")
+                    Text(isAnalyzing ? "Analyzing video..." : hasAnalyzed ? "No clips found" : "No clips yet")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.white)
 
                     if !isAnalyzing {
-                        Text("Choose a platform on the left, then click Analyze.")
+                        Text(hasAnalyzed
+                            ? "Try a different length on the left, then click Analyze again."
+                            : "Choose a platform on the left, then click Analyze.")
                             .font(Theme.Typography.support)
                             .foregroundStyle(.white)
                             .multilineTextAlignment(.center)
@@ -370,6 +381,7 @@ struct RepurposingSheet: View {
 
             await MainActor.run {
                 self.candidates = results
+                self.hasAnalyzed = true
                 self.selectedCandidateIds = Set(results.prefix(settings.maxShorts).map { $0.id })
                 self.isAnalyzing = false
             }

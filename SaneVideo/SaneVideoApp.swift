@@ -54,6 +54,8 @@ struct SaneVideoApp: App {
                         permissionConfig: welcomePermissionConfig,
                         licenseService: licenseService,
                         donationURL: OpenSourceRelease.donationURL,
+                        // Every tool unlocks at launch, so "just bought" must not close the welcome.
+                        autoDismissOnPro: false,
                         onComplete: { hasSeenWelcome = true }
                     )
                     .preferredColorScheme(.dark)

@@ -198,6 +198,8 @@ struct SetappBuildSourceTests {
         #expect(app.contains("#if !APP_STORE && !SETAPP\n                CommandGroup(after: .appInfo)"))
         #expect(app.contains("SetappIntegration.showReleaseNotesIfNeeded()"))
         #expect(app.contains("freeTierTitle: OpenSourceRelease.welcomeIncludedTitle"))
+        // The app unlocks every tool as the first window opens. Without this the welcome closes itself in half a second.
+        #expect(app.contains("autoDismissOnPro: false"))
 
         let release = try Self.read("SaneVideo/Core/OpenSourceRelease.swift")
         #expect(release.contains("SetappIntegration.activate()"))

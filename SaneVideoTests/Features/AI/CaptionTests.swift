@@ -155,6 +155,22 @@ struct CaptionTests {
         #expect(try silent.writeCaptionFile(beside: folder.appendingPathComponent("Quiet.mp4")) == nil)
         #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("Quiet.srt").path))
     }
+
+    @Test("Preview shows captions added after the clip was selected")
+    func previewCaptionReadsTheProjectNotTheSelectedCopy() {
+        func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
+        let selected = VideoClip(url: URL(fileURLWithPath: "/tmp/take.mov"), duration: time(10))
+        var captioned = selected
+        captioned.captions = [Caption(text: "Hello", startTime: time(0), endTime: time(2))]
+        var project = VideoProject(name: "Talk")
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [captioned], zIndex: 0)]
+
+        #expect(selected.captions.isEmpty)
+        #expect(project.previewCaption(at: .zero, preferring: selected.id)?.0.text == "Hello")
+        #expect(project.previewCaption(at: .zero, preferring: nil)?.0.text == "Hello")
+        #expect(project.previewCaption(at: time(3), preferring: selected.id) == nil)
+        #expect(project.previewCaption(at: time(10), preferring: selected.id) == nil)
+    }
 }
 
 @Suite("Caption preview placement")

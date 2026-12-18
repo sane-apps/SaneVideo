@@ -626,37 +626,6 @@ struct EditorLayoutView: View {
 
     /// Returns the caption and the corresponding media time that should be displayed at the given time for the selected clip
     private func currentCaption(for clip: VideoClip?, at time: CMTime) -> (Caption, CMTime)? {
-        guard let clip else {
-            // No clip selected - check all clips in timeline
-            guard let project = appState.projectState.currentProject else { return nil }
-            for track in project.timeline.tracks {
-                for trackClip in track.clips {
-                    let clipEnd = CMTimeAdd(trackClip.startTime, trackClip.effectiveDuration)
-                    if time >= trackClip.startTime, time < clipEnd {
-                        // Use the mapping helper to account for trimStart and removedRanges
-                        let timelineOffset = CMTimeSubtract(time, trackClip.startTime)
-                        let mediaTime = trackClip.originalTime(forEffectiveTime: timelineOffset)
-
-                        if let caption = trackClip.captions.first(where: { caption in
-                            mediaTime >= caption.startTime && mediaTime < caption.endTime
-                        })?.removingWords(in: trackClip.removedRanges) {
-                            return (caption, mediaTime)
-                        }
-                    }
-                }
-            }
-            return nil
-        }
-
-        let timelineOffset = CMTimeSubtract(time, clip.startTime)
-        let mediaTime = clip.originalTime(forEffectiveTime: timelineOffset)
-
-        if let caption = clip.captions.first(where: { caption in
-            mediaTime >= caption.startTime && mediaTime < caption.endTime
-        })?.removingWords(in: clip.removedRanges) {
-            return (caption, mediaTime)
-        }
-        return nil
+        appState.projectState.currentProject?.previewCaption(at: time, preferring: clip?.id)
     }
-
 }

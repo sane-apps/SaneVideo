@@ -252,7 +252,8 @@ struct SetappBuildSourceTests {
     func saneUIPinCarriesSetappFix() throws {
         // 574baa3: Setapp welcome pages show no price/trial/subscription text.
         // 389ec1f/0ad8f60: EventTracker is a no-op in every channel (owner, 17 Dec 2026).
-        let pin = "0ad8f600d1c704d79787a909027680659e6c6be1"
+        // e5d4767 contains both, plus the welcome wording for a free video app.
+        let pin = "e5d476741efedbf86d76f7df65970692cc96ff88"
         #expect(try Self.read("project.yml").contains("revision: \(pin)"))
         #expect(try Self.read("SaneVideo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").contains(pin))
     }

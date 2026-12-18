@@ -324,7 +324,7 @@ struct TimelineControls: View {
                     .font(.system(size: 9))
                     .foregroundColor(Color.stone)
 
-                Slider(value: $zoomLevel, in: TimelineZoomCalculator.minimumZoom ... TimelineZoomCalculator.maximumZoom, step: 0.01)
+                Slider(value: $zoomLevel, in: TimelineZoomCalculator.minimumZoom ... TimelineZoomCalculator.maximumZoom)
                     .frame(width: 60)
                     .tint(Theme.Colors.accent)
                     .accessibilityIdentifier("timeline.zoom_slider")

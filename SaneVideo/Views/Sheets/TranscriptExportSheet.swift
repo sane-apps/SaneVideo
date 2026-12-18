@@ -63,7 +63,9 @@ struct TranscriptExportSheet: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: String(localized: "transcript.header.title", defaultValue: "Export Transcript"),
-                subtitle: "\(captions.count) captions",
+                subtitle: captions.isEmpty
+                    ? "Generate captions first, then come back"
+                    : "\(captions.count) caption\(captions.count == 1 ? "" : "s")",
                 dismissAction: { dismiss() },
                 accessibilityID: "transcript.sheet.close"
             )

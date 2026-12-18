@@ -203,12 +203,7 @@ final class CameraManager: NSObject, CameraServiceProtocol {
   }
 
   private func internalStart() async throws {
-    guard !_isStoppingSession else {
-      AppLogger.camera.warning("Camera is stopping, deferring start request")
-      try await Task.sleep(nanoseconds: 300_000_000)
-      try await self.internalStart()
-      return
-    }
+    try await waitForPendingWork()
 
     if let existingSession = session {
       // Reconfigure if format preferences changed since the session was created.
@@ -220,11 +215,6 @@ final class CameraManager: NSObject, CameraServiceProtocol {
       return
     }
 
-    if _isSettingUpSession {
-      AppLogger.camera.warning("Session setup already in progress. Ignoring start request.")
-      return
-    }
-
     _isSettingUpSession = true
 
     // Fetch prefs on MainActor before entering nonisolated context
@@ -233,6 +223,8 @@ final class CameraManager: NSObject, CameraServiceProtocol {
 
     let newSession = await setupSession(resolution: resolution, fps: fps)
     _isSettingUpSession = false
+    // Turned off during setup: the session was never started, so drop it.
+    try Task.checkCancellation()
 
     guard let session = newSession else {
       AppLogger.camera.error("Failed to start: Session is nil after setup attempt")
@@ -241,6 +233,19 @@ final class CameraManager: NSObject, CameraServiceProtocol {
     }
 
     try await self.startSessionInternal(session)
+  }
+
+  /// A start that arrives during a stop or another start waits for it, then runs.
+  private func waitForPendingWork(timeout: TimeInterval = 10) async throws {
+    let startTime = Date()
+    while _isStoppingSession || _isSettingUpSession {
+      if Date().timeIntervalSince(startTime) > timeout {
+        throw AppError.cameraSetupFailed(NSError(
+          domain: "SaneVideo", code: -3,
+          userInfo: [NSLocalizedDescriptionKey: "The camera is still busy. Try again in a moment."]))
+      }
+      try await Task.sleep(nanoseconds: 50_000_000)
+    }
   }
 
   private func waitForSessionRunning(_ session: AVCaptureSession, timeout: TimeInterval = 2.0) async throws {
@@ -276,11 +281,14 @@ final class CameraManager: NSObject, CameraServiceProtocol {
       // tear down and rebuild the capture graph, which can leave users on a black
       // camera surface after granting permission.
       try? await Task.sleep(nanoseconds: 100_000_000)
+      if try await wasTurnedOff(session) { return }
 
       // Move startRunning to background to avoid blocking MainActor
       await Task.detached(priority: .userInitiated) {
         session.startRunning()
       }.value
+
+      if try await wasTurnedOff(session) { return }
 
       AppLogger.camera.info("Session .startRunning() returned. isRunning: \(session.isRunning)")
       // macOS camera effects (set per app in Control Center) run inside this process and cost CPU; log them once per start.
@@ -294,11 +302,13 @@ final class CameraManager: NSObject, CameraServiceProtocol {
         try await waitForSessionRunning(session, timeout: 2.0)
         AppLogger.camera.info("✅ Camera session IS running (KVO confirmed)")
       } catch {
+        if try await wasTurnedOff(session) { return }
         AppLogger.camera.warning("⚠️ Camera session not running after first attempt, retrying...")
 
         await Task.detached(priority: .userInitiated) {
           session.startRunning()
         }.value
+        if try await wasTurnedOff(session) { return }
 
         do {
           try await waitForSessionRunning(session, timeout: 2.0)
@@ -318,6 +328,18 @@ final class CameraManager: NSObject, CameraServiceProtocol {
     }
 
     AppLogger.camera.info("CameraManager set to active")
+  }
+
+  /// stop() can arrive while startRunning is still working and see nothing running yet. Without this check the
+  /// session would start anyway, with nothing left pointing at it to turn it off.
+  private func wasTurnedOff(_ startingSession: AVCaptureSession) async throws -> Bool {
+    guard session !== startingSession || _isStoppingSession else { return false }
+    await Task.detached(priority: .userInitiated) {
+      startingSession.stopRunning()
+    }.value
+    AppLogger.camera.info("Camera was turned off while it was starting")
+    try Task.checkCancellation()
+    return true
   }
 
   private func clearFailedSession(_ failedSession: AVCaptureSession) {

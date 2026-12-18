@@ -6,7 +6,6 @@ import SwiftUI
 private final class CameraStartAttempt: @unchecked Sendable {
     private let lock = NSLock()
     private var completed = false
-    private var timedOut = false
 
     func completeStart() -> Bool {
         lock.lock()
@@ -21,14 +20,7 @@ private final class CameraStartAttempt: @unchecked Sendable {
         defer { lock.unlock() }
         guard !completed else { return false }
         completed = true
-        timedOut = true
         return true
-    }
-
-    var didTimeOut: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return timedOut
     }
 }
 
@@ -44,12 +36,16 @@ class CameraState {
     private var currentHasVideoSignal = false
     private var currentLastError: AppError?
     private(set) var isPreviewWarmingUp = false
+    /// True from the moment the camera is told to stop until it reports that it has. Teardown takes a moment,
+    /// and a press during it must count as "on" again, not as a second "off".
+    private(set) var isStopping = false
 
     // MARK: - Computed Properties
 
     var session: AVCaptureSession? { currentSession }
     var hasVideoSignal: Bool { currentHasVideoSignal }
     var lastError: AppError? { currentLastError }
+    var isOn: Bool { isActive && !isStopping }
     var shouldShowCameraSurface: Bool { isActive || session != nil }
     var shouldMountLivePreview: Bool { session != nil && isActive }
     var shouldShowLivePreview: Bool { session != nil && hasVideoSignal }
@@ -70,6 +66,10 @@ class CameraState {
     private var cancellables = Set<AnyCancellable>()
     private var hasDiscoveredCameras = false
     private var previewWarmupTask: Task<Void, Never>?
+    /// The start still wanted. Stopping or starting again replaces it, so an older start can neither
+    /// leave the camera running nor report a failure over a newer one.
+    private var currentStart: CameraStartAttempt?
+    private var startTask: Task<Void, Never>?
 
     // MARK: - Initialization
 
@@ -129,6 +129,7 @@ class CameraState {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] active in
                 self?.isActive = active
+                if !active { self?.isStopping = false }
             }
             .store(in: &cancellables)
 
@@ -169,6 +170,7 @@ class CameraState {
         AppLogger.camera.info("Toggled camera (Active: \(cameraService.isActive))")
     }
 
+    /// `completion` is called once, unless the camera is turned off or started again first.
     func startCamera(completion: @escaping @Sendable (Bool) -> Void = { _ in }) {
         if usePermissionlessTestFastPath && TestEnvironment.suppressPermissionPrompts && !TestEnvironment.allowsHardwareIntegration {
             isActive = true
@@ -179,8 +181,11 @@ class CameraState {
         // Discover cameras here in case the user never opened the picker.
         ensureCamerasDiscovered()
         
-        if !cameraService.isActive {
+        abandonCurrentStart()
+
+        if !cameraService.isActive || isStopping {
             let attempt = CameraStartAttempt()
+            currentStart = attempt
             let shouldApplyStartTimeout = cameraAuthorizationStatus() == .authorized
             let timeoutNanoseconds = startTimeoutNanoseconds
 
@@ -188,6 +193,11 @@ class CameraState {
                 guard let self else { return }
                 do {
                     try await cameraService.start()
+                    guard currentStart === attempt else {
+                        // Turned off (or timed out) while it was starting.
+                        if currentStart == nil { cameraService.stop() }
+                        return
+                    }
 
                     if attempt.completeStart() {
                         let didStart = cameraService.isActive
@@ -195,6 +205,7 @@ class CameraState {
                             do {
                                 try await waitForVideoSignal(timeoutNanoseconds: signalTimeoutNanoseconds)
                             } catch {
+                                guard currentStart === attempt else { return }
                                 let appError = Self.normalizedCameraStartError(error)
                                 currentLastError = appError
                                 cameraService.stop()
@@ -202,6 +213,7 @@ class CameraState {
                                 completion(false)
                                 return
                             }
+                            guard currentStart === attempt else { return }
                             currentLastError = nil
                             AppLogger.camera.info("Started camera")
                         } else if currentLastError == nil {
@@ -209,11 +221,9 @@ class CameraState {
                             AppLogger.camera.error("Camera start returned without an active session")
                         }
                         completion(didStart)
-                    } else if attempt.didTimeOut {
-                        cameraService.stop()
                     }
                 } catch {
-                    if attempt.completeStart() {
+                    if currentStart === attempt, attempt.completeStart() {
                         let appError = Self.normalizedCameraStartError(error)
                         currentLastError = appError
                         cameraService.stop()
@@ -223,13 +233,14 @@ class CameraState {
                 }
             }
 
-            if shouldApplyStartTimeout {
-                Task { @MainActor [weak self, attempt, startTask, timeoutNanoseconds] in
-                    guard let self else { return }
-                    try? await Task.sleep(nanoseconds: timeoutNanoseconds)
-                    guard attempt.completeTimeout() else { return }
+            self.startTask = startTask
 
-                    startTask.cancel()
+            if shouldApplyStartTimeout {
+                Task { @MainActor [weak self, attempt, timeoutNanoseconds] in
+                    try? await Task.sleep(nanoseconds: timeoutNanoseconds)
+                    guard let self, currentStart === attempt, attempt.completeTimeout() else { return }
+
+                    abandonCurrentStart()
                     let timeoutError = Self.cameraStartTimeoutError()
                     currentLastError = timeoutError
                     cameraService.stop()
@@ -243,11 +254,21 @@ class CameraState {
     }
 
     func stopCamera() {
+        abandonCurrentStart()
         if cameraService.isActive || cameraService.session != nil {
+            isStopping = cameraService.isActive
             cameraService.stop()
             AppLogger.camera.info("Stopped camera")
+        } else {
+            isActive = false
         }
         cancelPreviewWarmup()
+    }
+
+    private func abandonCurrentStart() {
+        currentStart = nil
+        startTask?.cancel()
+        startTask = nil
     }
 
     // MARK: - Camera Switching

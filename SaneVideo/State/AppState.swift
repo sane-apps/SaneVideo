@@ -51,8 +51,7 @@ class AppState {
                 return
             }
             guard appMode == .editing, oldValue != .editing, !recordingState.isRecording else { return }
-            cameraEnabled = false
-            cameraState.stopCamera()
+            turnCameraOff()
             audioService.stop()
         }
     }
@@ -91,6 +90,18 @@ class AppState {
             } else {
                 cameraState.stopCamera()
             }
+        }
+    }
+
+    var isCameraOn: Bool { cameraEnabled || cameraState.isOn }
+
+    /// Stops the camera whoever started it. A recording starts the camera by itself, with `cameraEnabled` still
+    /// false, so setting `cameraEnabled` to false would change nothing and leave it running.
+    func turnCameraOff() {
+        if cameraEnabled {
+            cameraEnabled = false
+        } else {
+            cameraState.stopCamera()
         }
     }
 

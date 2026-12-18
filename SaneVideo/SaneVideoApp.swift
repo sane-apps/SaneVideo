@@ -764,11 +764,31 @@ enum AppLifecyclePolicy {
     }
 }
 
+/// macOS refuses Quit while a sheet is open unless the sheet says otherwise.
+@MainActor
+enum SheetQuitPolicy {
+    private static var observer: (any NSObjectProtocol)?
+
+    static func install() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(
+            forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main
+        ) { note in
+            nonisolated(unsafe) let window = note.object as? NSWindow
+            // The sheet is attached to its window just after this notification.
+            DispatchQueue.main.async {
+                window?.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
+            }
+        }
+    }
+}
+
 // MARK: - App Delegate
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
+        SheetQuitPolicy.install()
         WelcomeSheetResidue.purge()
         LegacyDataCleanup.runOnce()
 

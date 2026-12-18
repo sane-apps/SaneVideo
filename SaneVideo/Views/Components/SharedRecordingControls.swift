@@ -178,8 +178,8 @@ struct SharedRecordingControls: View {
 
                     if showDevicePickers {
                         IconCircleButton(
-                            systemName: appState.cameraEnabled || appState.cameraState.isActive ? "video.fill" : "video.slash.fill",
-                            isActive: appState.cameraEnabled || appState.cameraState.isActive,
+                            systemName: appState.isCameraOn ? "video.fill" : "video.slash.fill",
+                            isActive: appState.isCameraOn,
                             size: buttonSize,
                             activeColor: Theme.Colors.accent,
                             helpText: appState.isScreenSharing ? "Show or hide your camera bubble" : "Turn the camera on or off",

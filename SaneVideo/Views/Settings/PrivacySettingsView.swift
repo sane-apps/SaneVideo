@@ -30,6 +30,8 @@ struct PrivacySettingsView: View {
                     .buttonStyle(SaneActionButtonStyle())
                     .help("Open the full privacy policy.")
 
+                    // Setapp members get their licence from Setapp, so its build shows no link to our source page.
+                    #if !SETAPP
                     Button {
                         if let webURL = URL(string: "https://github.com/sane-apps/SaneVideo/blob/main/LICENSE") {
                             NSWorkspace.shared.open(webURL)
@@ -39,6 +41,7 @@ struct PrivacySettingsView: View {
                     }
                     .buttonStyle(SaneActionButtonStyle())
                     .help("Open SaneVideo’s PolyForm Shield license.")
+                    #endif
                 }
                 .padding(12)
             }

@@ -278,6 +278,28 @@ struct AppIntegrationTests {
         #expect(!LaunchRecordingPreviewPolicy.shouldScheduleRestore(appMode: .recording, isTesting: true))
     }
 
+    @Test("An open sheet does not block Quit")
+    @MainActor
+    func openSheet_AllowsQuit() async throws {
+        SheetQuitPolicy.install()
+        func makeWindow() -> NSWindow {
+            let window = NSWindow(
+                contentRect: NSRect(x: -4000, y: -4000, width: 300, height: 200),
+                styleMask: .titled, backing: .buffered, defer: false
+            )
+            window.isReleasedWhenClosed = false
+            return window
+        }
+        let window = makeWindow()
+        let sheet = makeWindow()
+        #expect(sheet.preventsApplicationTerminationWhenModal, "macOS blocks Quit unless the sheet opts out")
+        window.orderBack(nil)
+        defer { window.close() }
+        window.beginSheet(sheet)
+        #expect(try await eventually { !sheet.preventsApplicationTerminationWhenModal })
+        window.endSheet(sheet)
+    }
+
     @Test("Rename Project opens with the project's name every time, not only the first")
     @MainActor
     func renameProject_KeepsNameWhenOpenedAgain() async throws {

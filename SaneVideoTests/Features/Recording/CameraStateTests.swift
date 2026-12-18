@@ -240,3 +240,143 @@ struct CameraStateTests {
         #expect(cameraState.shouldShowLivePreview == true)
     }
 }
+
+/// Behaves like the real camera: starting and stopping both take time, a second stop during teardown is
+/// dropped, and a start already under way finishes even when its task is cancelled.
+@MainActor
+private final class SlowCamera {
+    let mock = CameraServiceProtocolMock()
+    private var isTearingDown = false
+
+    init(startDelay: Duration, stopDelay: Duration) {
+        mock.startHandler = { [weak self] in
+            await Task.detached { try? await Task.sleep(for: startDelay) }.value
+            await self?.waitForTeardown()
+            await self?.setRunning(true)
+        }
+        mock.stopHandler = { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, !self.isTearingDown else { return }
+                self.isTearingDown = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: stopDelay)
+                    self.isTearingDown = false
+                    self.setRunning(false)
+                }
+            }
+        }
+    }
+
+    private func waitForTeardown() async {
+        while isTearingDown { try? await Task.sleep(for: .milliseconds(2)) }
+    }
+
+    private func setRunning(_ running: Bool) {
+        mock.isActive = running
+        mock.session = running ? AVCaptureSession() : nil
+        mock.hasVideoSignal = running
+        mock.sessionPublisherSubject.send(mock.session)
+        mock.isActivePublisherSubject.send(running)
+    }
+}
+
+@Suite("Camera on and off", .serialized)
+@MainActor
+struct CameraOnOffTests {
+    private func makeApp(_ camera: SlowCamera) -> AppState {
+        let appState = AppState()
+        appState.cameraState = CameraState(
+            cameraService: camera.mock,
+            usePermissionlessTestFastPath: false,
+            cameraAuthorizationStatus: { .authorized }
+        )
+        return appState
+    }
+
+    private func keepingCameraChoice(_ body: () async throws -> Void) async rethrows {
+        let saved = UserDefaults.standard.object(forKey: AppState.cameraWantedKey)
+        defer { UserDefaults.standard.set(saved, forKey: AppState.cameraWantedKey) }
+        try await body()
+    }
+
+    @Test("On, off, on, record, stop, then the button turns the camera off")
+    func onOffOnRecordThenOff() async throws {
+        try await keepingCameraChoice {
+            let camera = SlowCamera(startDelay: .milliseconds(20), stopDelay: .milliseconds(60))
+            let appState = makeApp(camera)
+
+            appState.toggleCamera()
+            #expect(await waitUntil { appState.cameraState.isActive })
+            appState.toggleCamera()
+            // Pressed again while the camera is still shutting down.
+            appState.toggleCamera()
+            #expect(appState.cameraEnabled, "The third press means on")
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(camera.mock.isActive, "The camera should really be on again")
+            #expect(appState.isCameraOn)
+
+            try await camera.mock.start() // the recording engine starts the camera itself
+            appState.turnCameraOff() // what finishing a recording does
+            #expect(await waitUntil { !camera.mock.isActive }, "Finishing a recording releases the camera")
+
+            appState.toggleCamera()
+            #expect(await waitUntil { camera.mock.isActive && appState.cameraState.isActive })
+            appState.toggleCamera()
+            #expect(await waitUntil { !camera.mock.isActive && !appState.cameraState.isActive })
+            #expect(!appState.isCameraOn)
+        }
+    }
+
+    @Test("The button turns off a camera that a recording started by itself")
+    func buttonStopsCameraStartedByRecording() async throws {
+        try await keepingCameraChoice {
+            let camera = SlowCamera(startDelay: .milliseconds(5), stopDelay: .milliseconds(20))
+            let appState = makeApp(camera)
+
+            try await camera.mock.start()
+            #expect(await waitUntil { appState.cameraState.isActive })
+            #expect(!appState.cameraEnabled)
+            #expect(appState.isCameraOn)
+
+            appState.toggleCamera()
+            #expect(await waitUntil { !camera.mock.isActive && !appState.cameraState.isActive })
+            #expect(!appState.isCameraOn)
+        }
+    }
+
+    @Test("Off during a slow start leaves the camera off")
+    func quickOffDuringStart() async throws {
+        try await keepingCameraChoice {
+            let camera = SlowCamera(startDelay: .milliseconds(80), stopDelay: .milliseconds(10))
+            let appState = makeApp(camera)
+
+            appState.toggleCamera()
+            try await Task.sleep(for: .milliseconds(20))
+            appState.toggleCamera()
+            try await Task.sleep(for: .milliseconds(250))
+
+            #expect(camera.mock.startCallCount == 1)
+            #expect(!camera.mock.isActive, "The late start must not leave the camera running")
+            #expect(!appState.cameraState.isActive)
+            #expect(!appState.isCameraOn)
+        }
+    }
+
+    @Test("Off and on again during a slow start leaves the camera on")
+    func offAndOnDuringStart() async throws {
+        try await keepingCameraChoice {
+            let camera = SlowCamera(startDelay: .milliseconds(60), stopDelay: .milliseconds(10))
+            let appState = makeApp(camera)
+
+            appState.toggleCamera()
+            try await Task.sleep(for: .milliseconds(20))
+            appState.toggleCamera()
+            appState.toggleCamera()
+            try await Task.sleep(for: .milliseconds(300))
+
+            #expect(camera.mock.isActive)
+            #expect(appState.cameraEnabled)
+            #expect(appState.isCameraOn)
+        }
+    }
+}

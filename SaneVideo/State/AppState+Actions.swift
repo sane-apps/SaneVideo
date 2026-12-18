@@ -62,8 +62,7 @@ extension AppState {
                     self.windowManager.hideTeleprompter()
                 }
 
-                // The cameraEnabled setter stops the camera.
-                self.cameraEnabled = false
+                self.turnCameraOff()
 
                 self.windowManager.restoreMainWindow()
 
@@ -94,8 +93,7 @@ extension AppState {
     func handleRecordingFinished(url: URL) {
         AppLogger.recording.info("📹 handleRecordingFinished called with: \(url.lastPathComponent)")
 
-        // The cameraEnabled setter stops the camera.
-        cameraEnabled = false
+        turnCameraOff()
         windowManager.updatePiPState(isCameraActive: false, isRecording: false)
         ServiceContainer.shared.transcriptionCoordinator.warmUp()
 
@@ -289,7 +287,11 @@ extension AppState {
     }
 
     func toggleCamera() {
-        cameraEnabled = !(cameraEnabled || cameraState.isActive)
+        if isCameraOn {
+            turnCameraOff()
+        } else {
+            cameraEnabled = true
+        }
         UserDefaults.standard.set(cameraEnabled, forKey: AppState.cameraWantedKey)
     }
 

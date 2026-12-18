@@ -256,3 +256,83 @@ struct CaptionPreviewPlacementTests {
         return pixels
     }
 }
+
+/// Transcript panel in Light appearance (17 Dec 2026): the list turned white under white text, and every
+/// caption row was cut to its first line. Both are checked here in a Light-appearance window.
+@Suite("Transcript Panel Tests")
+@MainActor
+struct TranscriptPanelTests {
+    private let panelWidth: CGFloat = 290
+
+    private func caption(_ text: String) -> Caption {
+        Caption(text: text, startTime: .zero, endTime: CMTime(seconds: 2, preferredTimescale: 600))
+    }
+
+    private func lightWindow(hosting view: NSView, size: CGSize) -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = view
+        view.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        view.layoutSubtreeIfNeeded()
+        return window
+    }
+
+    private func rowHeight(_ text: String) -> CGFloat {
+        let row = CaptionEditorRow(caption: caption(text), isCurrent: false, onSelect: {}, onTextChange: { _ in }, onDelete: {})
+        let hosting = NSHostingView(rootView: row.frame(width: panelWidth))
+        let window = lightWindow(hosting: hosting, size: CGSize(width: panelWidth, height: 400))
+        defer { window.close() }
+        return hosting.fittingSize.height
+    }
+
+    @Test("A caption that wraps to three lines gets a row tall enough for all three")
+    func wrappedCaptionIsNotClippedToOneLine() {
+        let lineHeight = NSLayoutManager().defaultLineHeight(for: .systemFont(ofSize: 13))
+        let oneLine = rowHeight("That's what we fix next.")
+        let threeLines = rowHeight(
+            "Here are this quarter's numbers, and sign-ups grew faster than we planned for this year."
+        )
+        #expect(
+            threeLines - oneLine >= lineHeight * 1.8,
+            "three-line row \(threeLines) pt vs one-line row \(oneLine) pt; a line is \(lineHeight) pt"
+        )
+    }
+
+    @Test("The caption list stays dark with readable text in Light appearance")
+    func captionListStaysDarkInLightAppearance() throws {
+        let size = CGSize(width: panelWidth, height: 240)
+        let list = TranscriptCaptionList(
+            captions: [caption("Here are this quarter's numbers."), caption("That's what we fix next.")],
+            isCurrent: { _ in false }, onSelect: { _ in }, onTextChange: { _, _ in }, onDelete: { _ in }
+        )
+        // Same stack as the editor: the sidebar's scheme over the panel background.
+        let panel = list
+            .saneVideoEditorPanelColorScheme()
+            .frame(width: size.width, height: size.height)
+            .background(SaneVideoEditorPanelBackground())
+        let hosting = NSHostingView(rootView: panel)
+        hosting.frame = NSRect(origin: .zero, size: size)
+        let window = lightWindow(hosting: hosting, size: size)
+        defer { window.close() }
+
+        let rep = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        var lumas: [Double] = []
+        for y in stride(from: 0, to: rep.pixelsHigh, by: 2) {
+            for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
+                guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                lumas.append(0.2126 * color.redComponent + 0.7152 * color.greenComponent + 0.0722 * color.blueComponent)
+            }
+        }
+        lumas.sort()
+        let median = try #require(lumas.isEmpty ? nil : lumas[lumas.count / 2])
+        let brightest = try #require(lumas.last)
+        #expect(median < 0.25, "panel background must stay dark, median luminance \(median)")
+        #expect(brightest > 0.7, "caption text must be light on the dark panel, brightest luminance \(brightest)")
+    }
+}

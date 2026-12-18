@@ -67,24 +67,19 @@ struct TranscriptionEditorView: View {
                 if clip.captions.isEmpty {
                     emptyStateView(for: clip)
                 } else {
-                    List {
-                        ForEach(filteredCaptions) { caption in
-                            CaptionEditorRow(
-                                caption: caption,
-                                isCurrent: isPlayheadAt(caption, in: clip),
-                                onSelect: {
-                                    appState.playbackState.seek(to: CMTimeAdd(clip.startTime, caption.startTime))
-                                },
-                                onTextChange: { newText in
-                                    updateCaptionText(caption, newText)
-                                },
-                                onDelete: {
-                                    deleteCaptionSegment(caption, in: clip)
-                                }
-                            )
+                    TranscriptCaptionList(
+                        captions: filteredCaptions,
+                        isCurrent: { isPlayheadAt($0, in: clip) },
+                        onSelect: { caption in
+                            appState.playbackState.seek(to: CMTimeAdd(clip.startTime, caption.startTime))
+                        },
+                        onTextChange: { caption, newText in
+                            updateCaptionText(caption, newText)
+                        },
+                        onDelete: { caption in
+                            deleteCaptionSegment(caption, in: clip)
                         }
-                    }
-                    .listStyle(.plain)
+                    )
                 }
             } else {
                 VStack {
@@ -308,6 +303,33 @@ struct TranscriptionEditorView: View {
     }
 }
 
+/// The caption rows of the Transcript panel. Holds no app state, so its look can be tested on its own.
+struct TranscriptCaptionList: View {
+    let captions: [Caption]
+    let isCurrent: (Caption) -> Bool
+    let onSelect: (Caption) -> Void
+    let onTextChange: (Caption, String) -> Void
+    let onDelete: (Caption) -> Void
+
+    var body: some View {
+        List {
+            ForEach(captions) { caption in
+                CaptionEditorRow(
+                    caption: caption,
+                    isCurrent: isCurrent(caption),
+                    onSelect: { onSelect(caption) },
+                    onTextChange: { onTextChange(caption, $0) },
+                    onDelete: { onDelete(caption) }
+                )
+                .listRowBackground(Color.clear)
+            }
+        }
+        .listStyle(.plain)
+        // Show the dark editor panel behind the rows, not the system list background.
+        .scrollContentBackground(.hidden)
+    }
+}
+
 struct CaptionEditorRow: View {
     let caption: Caption
     let isCurrent: Bool
@@ -316,7 +338,11 @@ struct CaptionEditorRow: View {
     let onDelete: () -> Void
     
     @State private var text: String
-    
+
+    private static let editorFont = Font.system(size: 13)
+    /// NSTextView default lineFragmentPadding on each side of a line.
+    private static let editorLinePadding: CGFloat = 5
+
     init(caption: Caption, isCurrent: Bool, onSelect: @escaping () -> Void, onTextChange: @escaping (String) -> Void, onDelete: @escaping () -> Void) {
         self.caption = caption
         self.isCurrent = isCurrent
@@ -333,20 +359,31 @@ struct CaptionEditorRow: View {
                 .foregroundColor(isCurrent ? Theme.Colors.accent : Color.stone)
                 .frame(width: 45, alignment: .leading)
             
-            TextEditor(text: $text)
-                .font(.system(size: 13))
-                .frame(minHeight: 20)
+            // TextEditor reports a one-line ideal height, so sizing it with fixedSize cut every wrapped
+            // caption to its first line. A hidden Text in the same font, with the editor's line padding,
+            // wraps the same way and sets the row height; the editor fills that space.
+            Text(text.isEmpty ? " " : text)
+                .font(Self.editorFont)
+                .padding(.horizontal, Self.editorLinePadding)
+                .padding(.vertical, 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .scrollDisabled(true)
-                .ifAvailable {
-                    if #available(macOS 15.0, *) {
-                        $0.writingToolsBehavior(.complete)
-                    } else {
-                        $0
-                    }
-                }
-                .onChange(of: text) { _, newValue in
-                    onTextChange(newValue)
+                .hidden()
+                .overlay {
+                    TextEditor(text: $text)
+                        .font(Self.editorFont)
+                        .scrollContentBackground(.hidden)
+                        .scrollDisabled(true)
+                        .ifAvailable {
+                            if #available(macOS 15.0, *) {
+                                $0.writingToolsBehavior(.complete)
+                            } else {
+                                $0
+                            }
+                        }
+                        .onChange(of: text) { _, newValue in
+                            onTextChange(newValue)
+                        }
                 }
             
             if isCurrent {

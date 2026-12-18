@@ -44,6 +44,10 @@ struct RecordingModeView: View {
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 520)
                     }
+                    // macOS draws its "Share This Window" button across the middle of the window while you pick.
+                    .padding(.bottom, 56)
+                    .frame(height: geo.size.height / 2, alignment: .bottom)
+                    .frame(maxHeight: .infinity, alignment: .top)
                 } else {
                     if appState.cameraState.shouldMountLivePreview, let session = appState.cameraState.session {
                         ZStack {

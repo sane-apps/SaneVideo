@@ -19,7 +19,9 @@ struct VoiceoverSettingsSheet: View {
         return VStack(spacing: 0) {
             SheetHeader(
                 title: String(localized: "voiceover.header.title", defaultValue: "Generate Voiceover"),
-                subtitle: "\(captions.count) caption\(captions.count == 1 ? "" : "s") · about \(formattedDuration)",
+                subtitle: captions.isEmpty
+                    ? "Generate captions first, then come back"
+                    : "\(captions.count) caption\(captions.count == 1 ? "" : "s") · about \(formattedDuration)",
                 dismissAction: { dismiss() },
                 accessibilityID: "voiceover.sheet.close"
             )

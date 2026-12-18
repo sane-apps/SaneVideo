@@ -160,7 +160,7 @@ struct TimelineKeyboardModifier: ViewModifier {
     }
 }
 
-/// Which side panels are folded. Both need 1290 points beside the timeline controls; in a narrower
+/// Which side panels are folded. Both need 1370 points beside the timeline controls; in a narrower
 /// window the controls used to run off the right edge, so only one panel stays open there.
 struct EditorPanels: Equatable {
     enum Panel { case sidebar, inspector }
@@ -168,7 +168,7 @@ struct EditorPanels: Equatable {
     static let sidebarWidth: CGFloat = 290
     static let inspectorWidth: CGFloat = 320
     static let collapsedWidth: CGFloat = 20 // Room for the toggle button
-    static let centerMinimumWidth: CGFloat = 680 // Timeline controls at their tightest
+    static let centerMinimumWidth: CGFloat = 760 // Timeline controls at their tightest
     static let minimumEditorWidth = collapsedWidth + centerMinimumWidth + inspectorWidth
 
     var sidebarCollapsed = false

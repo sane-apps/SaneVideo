@@ -98,7 +98,7 @@ struct AppIntegrationTests {
 
         // A panel the user folded stays folded in a wide window.
         panels.inspectorCollapsed = true
-        panels.fit(width: 1000)
+        panels.fit(width: EditorPanels.minimumEditorWidth)
         panels.fit(width: 1400)
         #expect(panels.inspectorCollapsed && !panels.sidebarCollapsed)
     }
@@ -117,7 +117,8 @@ struct AppIntegrationTests {
         )
         let needed = NSHostingController(rootView: controls).sizeThatFits(in: CGSize(width: 1, height: 100)).width
         #expect(needed > 400)
-        #expect(needed <= EditorPanels.centerMinimumWidth)
+        #expect(needed <= EditorPanels.centerMinimumWidth, "controls need \(needed) points")
+        #expect(EditorPanels.bothFit(width: MainWindowLayoutPolicy.editorSize.width))
     }
 
     @Test("Toolbar project name is shown in full unless it is very long")

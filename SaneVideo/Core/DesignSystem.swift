@@ -202,6 +202,22 @@ extension View {
     func saneReadableLabel() -> some View {
         font(Theme.Typography.label)
             .foregroundStyle(Theme.Colors.textSecondary)
+            .labelStyle(SaneIconColumnLabelStyle())
+    }
+
+    /// One look for every "pick one of these" tile: white text, and an accent fill and border when chosen.
+    func saneChoiceTile(isSelected: Bool, radius: CGFloat = 8) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(isSelected ? Theme.Colors.accent.opacity(0.22) : Color.white.opacity(0.07))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(isSelected ? Theme.Colors.accent : Color.clear, lineWidth: 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .foregroundStyle(Theme.Colors.textPrimary)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     func saneReadableBody() -> some View {
@@ -316,6 +332,16 @@ struct FeatureCallout: View {
         )
         // The coloured bar stretches to any height it is offered; the text decides.
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Symbols differ in width. A fixed column keeps a heading in line with the HelperText under it.
+private struct SaneIconColumnLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon.frame(width: 20)
+            configuration.title
+        }
     }
 }
 

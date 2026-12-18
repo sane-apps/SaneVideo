@@ -232,6 +232,7 @@ struct EmptySelectionView: View {
 struct InfoRow: View {
     let label: String
     let value: String
+    var truncation: Text.TruncationMode = .middle
 
     var body: some View {
         HStack {
@@ -241,7 +242,7 @@ struct InfoRow: View {
             Text(value)
                 .saneReadableMeta()
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(truncation)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(label): \(value)")

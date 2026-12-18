@@ -178,6 +178,17 @@ struct AppIntegrationTests {
         #expect(checked > 100)
     }
 
+    @Test("Every export choice shows at the smallest window without scrolling")
+    @MainActor
+    func exportChoices_FitSmallestWindow() {
+        let view = ExportConfigurationView(
+            exportSettings: .constant(SaneExportSettings()), selectedPreset: .constant(.youtube1080),
+            mlEffects: .constant(MLExportEffects()), estimateFileSize: { "34.9 MB" }
+        )
+        // A 600 point window leaves 519 for the sheet; its title, buttons and margins take 185.
+        #expect(NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 520, height: 900)).height <= 334)
+    }
+
     @Test("Trim handles fit the room the clip leaves at each end")
     @MainActor
     func trimHandle_FitsItsSlot() {

@@ -278,14 +278,18 @@ struct BackgroundEffectsView: View {
             (35, String(localized: "background.blur.heavy", defaultValue: "Heavy"))
           ], id: \.0
         ) { preset in
-          Button(preset.1) {
+          Button {
             blurRadius = Float(preset.0)
             selectedEffect = .blur(radius: blurRadius)
             saveEffect()
+          } label: {
+            Text(preset.1)
+              .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
+              .frame(maxWidth: .infinity)
+              .padding(.vertical, 5)
+              .saneChoiceTile(isSelected: Int(blurRadius) == preset.0, radius: 6)
           }
-          .buttonStyle(.bordered)
-          .controlSize(.small)
-          .tint(Int(blurRadius) == preset.0 ? Theme.Colors.accent : nil)
+          .buttonStyle(.plain)
           .accessibilityIdentifier("background.blur_preset.\(preset.0)")
         }
       }
@@ -298,21 +302,21 @@ struct BackgroundEffectsView: View {
         .font(.system(size: Theme.Typography.fontSizeXS))
         .foregroundColor(Color.stone)
 
-      ColorPicker("", selection: $selectedColor, supportsOpacity: false)
-        .labelsHidden()
-        .accessibilityIdentifier("background.color_picker")
-        .onChange(of: selectedColor) { _, newColor in
-          let components = newColor.cgColor?.components ?? [0, 1, 0, 1]
-          selectedEffect = .solidColor(
-            red: CGFloat(components[0]),
-            green: CGFloat(components[1]),
-            blue: CGFloat(components[2]),
-            alpha: 1
-          )
-          saveEffect()
-        }
+      HStack {
+        ColorPicker("", selection: $selectedColor, supportsOpacity: false)
+          .labelsHidden()
+          .accessibilityIdentifier("background.color_picker")
+          .onChange(of: selectedColor) { _, newColor in
+            let components = newColor.cgColor?.components ?? [0, 1, 0, 1]
+            selectedEffect = .solidColor(
+              red: CGFloat(components[0]),
+              green: CGFloat(components[1]),
+              blue: CGFloat(components[2]),
+              alpha: 1
+            )
+            saveEffect()
+          }
 
-      HStack(spacing: 6) {
         ForEach(colorPresets, id: \.name) { preset in
           Circle()
             .fill(preset.color)

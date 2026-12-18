@@ -224,7 +224,7 @@ struct ImportButtonGroup: View {
             Label("Video", systemImage: "video.badge.plus")
         })
         .buttonStyle(.bordered)
-        .tint(Theme.Colors.accent)
+        .tint(.white)
         .help("Import Video (Cmd+I)")
     }
 
@@ -233,7 +233,7 @@ struct ImportButtonGroup: View {
             Label("Audio", systemImage: "waveform.badge.plus")
         })
         .buttonStyle(.bordered)
-        .tint(Theme.Colors.accent)
+        .tint(.white)
         .help("Import Audio File")
     }
 }

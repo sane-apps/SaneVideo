@@ -10,7 +10,7 @@ struct ExportConfigurationView: View {
 
     var body: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(String(localized: "export.preset.label", defaultValue: "Preset"))
@@ -44,7 +44,7 @@ struct ExportConfigurationView: View {
                 }
                 .padding(.horizontal, 4)
 
-                Divider()
+                Divider().padding(.horizontal, 4)
 
                 HStack(alignment: .top, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -84,7 +84,7 @@ struct ExportConfigurationView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Label(String(localized: "export.size.label", defaultValue: "Est. Size"), systemImage: "externaldrive")
                             .saneReadableLabel()
 
@@ -95,9 +95,9 @@ struct ExportConfigurationView: View {
                     }
                     .frame(width: 96, alignment: .leading)
                 }
-                .padding(4)
+                .padding(.horizontal, 4)
 
-                Divider()
+                Divider().padding(.horizontal, 4)
 
                 DisclosureGroup(isExpanded: $showAdvancedEffects) {
                     MLEffectsExportSection(mlEffects: $mlEffects)
@@ -182,14 +182,14 @@ struct ExportPresetButton: View {
             VStack(spacing: 4) {
                 Image(systemName: icon)
                     .font(.system(size: 18))
-                    .frame(height: 22) // Symbols differ in height; the tiles must not.
+                    .frame(height: 20) // Symbols differ in height; the tiles must not.
                 Text(title)
                     .font(.system(size: Theme.Typography.fontSizeSM, weight: selected ? .semibold : .regular))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .padding(.vertical, 6)
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(

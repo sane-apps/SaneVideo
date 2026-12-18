@@ -147,10 +147,6 @@ struct GIFExportSheet: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-
-            Text(String(localized: "gif.fps.footer.low", defaultValue: "Lower = smaller file"))
-                .font(.system(size: Theme.Typography.fontSizeXS))
-                .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
         }
     }
 
@@ -311,9 +307,10 @@ private struct PresetButton: View {
             }
             .font(.system(size: Theme.Typography.fontSizeXS))
             .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .saneChoiceTile(isSelected: isSelected)
         }
-        .buttonStyle(.bordered)
-        .tint(isSelected ? Theme.Colors.accent : Color.stone)
+        .buttonStyle(.plain)
         .accessibilityIdentifier(id)
     }
 }

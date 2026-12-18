@@ -52,6 +52,7 @@ struct SmartToolsSection: View {
       }
       .menuStyle(.borderlessButton)
       .fixedSize()
+      .padding(.trailing, -6) // The menu keeps 6 points after its arrow; line it up with the arrows below.
       .accessibilityIdentifier(AccessibilityIdentifiers.presetsMenu)
   }
 

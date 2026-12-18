@@ -48,7 +48,7 @@ struct ExportView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             HStack(spacing: 12) {
                 if isExporting {
                     LoadingIndicator(
@@ -94,7 +94,7 @@ struct ExportView: View {
                         systemImage: hasMultipleClipsSelected ? "square.stack.3d.up.fill" : "square.and.arrow.up.fill"
                     )
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 5)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -111,7 +111,7 @@ struct ExportView: View {
                     Image(systemName: "link")
                         .font(.system(size: 16))
                         .frame(width: 18, height: 16) // Same height as Export File.
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 5)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -134,6 +134,7 @@ struct ExportView: View {
             }
             .scrollIndicators(.visible)
             .frame(maxHeight: 560)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     
             HStack {
                 Menu {
@@ -160,7 +161,8 @@ struct ExportView: View {
                 .controlSize(.regular)
             }
         }
-        .padding(20)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
         .frame(width: 560)
         .task { await matchSourceFootage() }
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)

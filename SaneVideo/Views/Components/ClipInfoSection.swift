@@ -21,9 +21,9 @@ struct ClipInfoSection: View {
             InfoRow(label: "Duration", value: String(format: "%.2fs", clip.duration.seconds))
             InfoRow(label: "Resolution", value: resolution)
             
-            if let filePath = filePathDisplay {
-                InfoRow(label: "Location", value: filePath)
-            }
+            // Cut from the front, so the file name always shows.
+            InfoRow(label: "Location", value: clip.url.path, truncation: .head)
+                .help(clip.url.path)
             
             if let fileSize = fileSizeDisplay {
                 InfoRow(label: "Size", value: fileSize)
@@ -66,17 +66,6 @@ struct ClipInfoSection: View {
             await loadResolution()
             await loadFileInfo()
         }
-    }
-    
-    private var filePathDisplay: String? {
-        let path = clip.url.path
-        if path.count > 50 {
-            let components = path.components(separatedBy: "/")
-            if components.count > 3 {
-                return ".../\(components.suffix(3).joined(separator: "/"))"
-            }
-        }
-        return path
     }
     
     @State private var fileSizeDisplay: String?

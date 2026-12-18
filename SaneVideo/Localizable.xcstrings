@@ -2577,17 +2577,6 @@
         }
       }
     },
-    "gif.fps.footer.low" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Lower = smaller file"
-          }
-        }
-      }
-    },
     "gif.fps.header" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

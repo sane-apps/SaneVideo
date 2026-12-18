@@ -453,15 +453,12 @@ private struct DeviceSelectionMenu: View {
             }
         } label: {
             Image(systemName: "gearshape.fill")
-                .font(.system(size: size.iconSize, weight: .medium))
-                .foregroundColor(.white.opacity(0.9))
-                .frame(width: size.diameter * 0.7, height: size.diameter * 0.7)
-                .background(
-                    Circle()
-                        .fill(Color.white.opacity(0.18))
-                )
+                .font(.system(size: size.iconSize, weight: .bold))
+                .foregroundColor(.white)
         }
-        .menuStyle(.borderlessButton)
+        // .borderlessButton redraws the label as a tiny blue symbol; .button keeps the round look of its neighbours.
+        .menuStyle(.button)
+        .buttonStyle(IconCircleButtonStyle(size: size, isActive: false, activeColor: Theme.Colors.accent))
         .menuIndicator(.hidden)
         .help("Choose a camera and microphone")
         .onAppear {

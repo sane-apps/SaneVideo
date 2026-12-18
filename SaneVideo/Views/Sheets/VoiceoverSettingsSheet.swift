@@ -19,7 +19,7 @@ struct VoiceoverSettingsSheet: View {
         return VStack(spacing: 0) {
             SheetHeader(
                 title: String(localized: "voiceover.header.title", defaultValue: "Generate Voiceover"),
-                subtitle: "\(captions.count) captions - ~\(formattedDuration)",
+                subtitle: "\(captions.count) caption\(captions.count == 1 ? "" : "s") · about \(formattedDuration)",
                 dismissAction: { dismiss() },
                 accessibilityID: "voiceover.sheet.close"
             )
@@ -320,10 +320,11 @@ private struct VoiceButton: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(8)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .saneChoiceTile(isSelected: isSelected)
         }
-        .buttonStyle(.bordered)
-        .tint(isSelected ? Theme.Colors.accent : Color.stone)
+        .buttonStyle(.plain)
         .accessibilityIdentifier("voiceover.voice.\(voice.identifier).button")
     }
 

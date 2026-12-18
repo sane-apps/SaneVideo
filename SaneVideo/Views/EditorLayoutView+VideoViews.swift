@@ -17,6 +17,7 @@ struct EditorEmptyStateView: View {
             VStack(spacing: 12) {
                 Text("Record or Drop a Video")
                     .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(Theme.Colors.textPrimary)
 
                 Text(String(localized: "editor.empty.subtitle", defaultValue: "Drop a video here, or press Record to start."))
                     .font(.system(size: 15))
@@ -49,6 +50,7 @@ struct EditorEmptyStateView: View {
                     }
                 )
                 .buttonStyle(.bordered)
+                .tint(.white)
                 .controlSize(.large)
                 .help("Open SaneVideo's recorder to capture a screen demo or camera recording.")
             }

@@ -10,6 +10,15 @@ struct GlobalSheetModifier: ViewModifier {
     @State private var showingRenameAlert = false
     @State private var newProjectName = ""
 
+    /// The alert fills its field only when the text changes, so asking twice about the same name opened it empty.
+    private func askForNewName(current: String) {
+        newProjectName = ""
+        Task { @MainActor in
+            newProjectName = current
+            showingRenameAlert = true
+        }
+    }
+
     func body(content: Content) -> some View {
         @Bindable var appState = appState
         return content
@@ -48,8 +57,7 @@ struct GlobalSheetModifier: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ShowRenameProjectDialog"))) { _ in
                 appState.performProjectCommand {
                     if let currentName = appState.projectState.currentProject?.name {
-                        newProjectName = currentName
-                        showingRenameAlert = true
+                        askForNewName(current: currentName)
                     }
                 }
             }
@@ -83,8 +91,7 @@ struct GlobalSheetModifier: ViewModifier {
                        let project = appState.projectState.projects.first(where: { $0.id == projectId }) {
                         // Switch to this project first, then show rename dialog
                         appState.projectState.openProject(project)
-                        newProjectName = project.name
-                        showingRenameAlert = true
+                        askForNewName(current: project.name)
                     }
                 }
             }

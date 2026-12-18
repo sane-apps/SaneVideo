@@ -198,6 +198,17 @@ class SaneVideoCustomerUIActionSweep
     'export-templates-browser' => 'outputs/customer-ui/shots-20261017/export-templates-browser.png'
   }.freeze
 
+  # SaneProcess customer_ui_sweep launches one SaneVideo ("Ensuring single SaneVideo
+  # instance") and takes its visual precheck from it before this runner starts, so one
+  # running copy is the expected state. Two or more means a stray copy.
+  MAX_RUNNING_INSTANCES = 1
+
+  def self.competing_instance_issue(count)
+    return nil if count <= MAX_RUNNING_INSTANCES
+
+    "SaneVideo already running (#{count}); stop the extra copies before customer UI sweep"
+  end
+
   def initialize
     @started_at = Time.now.utc
     @run_id = @started_at.strftime('%Y%m%dT%H%M%SZ')
@@ -245,7 +256,8 @@ class SaneVideoCustomerUIActionSweep
 
   def refuse_competing_instances!
     count = `pgrep -x SaneVideo 2>/dev/null`.lines.map(&:strip).reject(&:empty?).length
-    raise "SaneVideo already running (#{count}); stop it before customer UI sweep" if count.positive?
+    issue = self.class.competing_instance_issue(count)
+    raise issue if issue
   end
 
   def read_manifest

@@ -202,6 +202,7 @@ struct TimelineControls: View {
             }
         )
         .menuStyle(.borderlessButton)
+        .fixedSize()
         .help("Playback Speed")
         .accessibilityIdentifier("player.speed")
     }

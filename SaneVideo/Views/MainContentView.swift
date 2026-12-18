@@ -299,7 +299,7 @@ struct MainContentView: View {
                     }
                 }
                 .fixedSize()
-                .padding(.leading, 8)
+                .padding(.horizontal, 8)
             }
 
             ToolbarItem(placement: .principal) {

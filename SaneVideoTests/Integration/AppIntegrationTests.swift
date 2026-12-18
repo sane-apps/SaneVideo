@@ -80,6 +80,46 @@ struct AppIntegrationTests {
         #expect(squeezed == full)
     }
 
+    @Test("Only one side panel stays open when both do not fit, and it comes back when they do")
+    func editorPanels_FoldToFit() {
+        var panels = EditorPanels()
+        panels.fit(width: 1400)
+        #expect(!panels.sidebarCollapsed && !panels.inspectorCollapsed)
+        panels.fit(width: EditorPanels.minimumEditorWidth)
+        #expect(panels.sidebarCollapsed && !panels.inspectorCollapsed)
+
+        // Opening the folded list folds the other panel instead of pushing it off the window.
+        panels.sidebarCollapsed = false
+        panels.opened(.sidebar, width: EditorPanels.minimumEditorWidth)
+        #expect(!panels.sidebarCollapsed && panels.inspectorCollapsed)
+
+        panels.fit(width: 1400)
+        #expect(!panels.sidebarCollapsed && !panels.inspectorCollapsed)
+
+        // A panel the user folded stays folded in a wide window.
+        panels.inspectorCollapsed = true
+        panels.fit(width: 1000)
+        panels.fit(width: 1400)
+        #expect(panels.inspectorCollapsed && !panels.sidebarCollapsed)
+    }
+
+    @Test("Timeline controls fit the width the editor keeps for them")
+    @MainActor
+    func timelineControls_FitCenterMinimum() {
+        let controls = TimelineControls(
+            zoomLevel: .constant(1),
+            showLogs: .constant(false),
+            magicOptions: .constant(MagicFixOptions()),
+            selectedClip: VideoClip(url: URL(fileURLWithPath: "/dev/null"), duration: CMTime(seconds: 5, preferredTimescale: 600)),
+            playbackState: PlaybackState(),
+            projectState: ProjectState(projectStore: MockProjectStore()),
+            onSplit: {}
+        )
+        let needed = NSHostingController(rootView: controls).sizeThatFits(in: CGSize(width: 1, height: 100)).width
+        #expect(needed > 400)
+        #expect(needed <= EditorPanels.centerMinimumWidth)
+    }
+
     @Test("Toolbar project name is shown in full unless it is very long")
     func toolbarProjectName_OnlyShortensVeryLongNames() {
         #expect(EditorToolbarText.projectName(nil) == "Untitled Project")

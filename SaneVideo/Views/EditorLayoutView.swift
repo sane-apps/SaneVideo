@@ -8,8 +8,8 @@ struct EditorLayoutView: View {
     @Binding var selectedClip: VideoClip?
     @Binding var selectedClipIds: Set<UUID>
 
-    @State private var isSidebarCollapsed = false
-    @State private var isInspectorCollapsed = false
+    @State private var panels = EditorPanels()
+    @State private var editorWidth: CGFloat = MainWindowLayoutPolicy.editorSize.width
     @State private var lastLoadedProjectId: UUID? // For playhead restoration
     @State private var arrowKeyMonitor: Any?
 
@@ -20,29 +20,35 @@ struct EditorLayoutView: View {
     @State private var captionTask: Task<Void, Never>?
     @State private var audioCleanTask: Task<Void, Never>?
 
-    private let sidebarExpandedWidth: CGFloat = 290
-    private let inspectorExpandedWidth: CGFloat = 320
-    private let collapsedWidth: CGFloat = 20 // Collapsed width for sidebar toggle button
 
     var body: some View {
         VStack(spacing: 0) {
             Divider()
 
             // HStack with explicit widths instead of HSplitView, which handles collapsing panels poorly.
-            GeometryReader { _ in
+            GeometryReader { proxy in
                 HStack(spacing: 0) {
                     sidebarPane
-                        .frame(width: isSidebarCollapsed ? collapsedWidth : sidebarExpandedWidth)
+                        .frame(width: panels.sidebarCollapsed ? EditorPanels.collapsedWidth : EditorPanels.sidebarWidth)
 
                     centerPane
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     inspectorPane
-                        .frame(width: isInspectorCollapsed ? collapsedWidth : inspectorExpandedWidth)
+                        .frame(width: panels.inspectorCollapsed ? EditorPanels.collapsedWidth : EditorPanels.inspectorWidth)
+                }
+                .onChange(of: proxy.size.width, initial: true) { _, width in
+                    editorWidth = width
+                    panels.fit(width: width)
                 }
             }
-            .animation(.easeInOut(duration: 0.25), value: isSidebarCollapsed)
-            .animation(.easeInOut(duration: 0.25), value: isInspectorCollapsed)
+            .animation(.easeInOut(duration: 0.25), value: panels)
+            .onChange(of: panels.sidebarCollapsed) { _, collapsed in
+                if !collapsed { panels.opened(.sidebar, width: editorWidth) }
+            }
+            .onChange(of: panels.inspectorCollapsed) { _, collapsed in
+                if !collapsed { panels.opened(.inspector, width: editorWidth) }
+            }
         }
 
         // MARK: - Timeline Navigation Keyboard Shortcuts
@@ -82,7 +88,7 @@ struct EditorLayoutView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerMagicFix"))) { _ in
             withAnimation {
-                isInspectorCollapsed = false
+                panels.inspectorCollapsed = false
             }
             if let clip = selectedClip {
                 magicFixTask?.cancel()
@@ -110,21 +116,21 @@ struct EditorLayoutView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ToggleSidebar"))) { _ in
-            withAnimation { isSidebarCollapsed.toggle() }
+            withAnimation { panels.sidebarCollapsed.toggle() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ToggleInspector"))) { _ in
-            withAnimation { isInspectorCollapsed.toggle() }
+            withAnimation { panels.inspectorCollapsed.toggle() }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ShowSidebarProjects"))) { _ in
             // Expand sidebar if collapsed, then SidebarView will select Projects tab
-            if isSidebarCollapsed {
-                withAnimation { isSidebarCollapsed = false }
+            if panels.sidebarCollapsed {
+                withAnimation { panels.sidebarCollapsed = false }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ShowSidebarTranscript"))) { _ in
             // Expand sidebar if collapsed, then SidebarView will select Transcript tab
-            if isSidebarCollapsed {
-                withAnimation { isSidebarCollapsed = false }
+            if panels.sidebarCollapsed {
+                withAnimation { panels.sidebarCollapsed = false }
             }
         }
         .background(SaneVideoEditorChromeBackground())
@@ -263,14 +269,14 @@ struct EditorLayoutView: View {
 
     private var sidebarPane: some View {
         ZStack(alignment: .trailing) {
-            if !isSidebarCollapsed {
+            if !panels.sidebarCollapsed {
                 SidebarView(selectedClip: $selectedClip)
-                    .frame(width: sidebarExpandedWidth, alignment: .leading)
+                    .frame(width: EditorPanels.sidebarWidth, alignment: .leading)
                     .clipped()
                     .transition(.opacity)
             }
 
-            CollapseButton(isCollapsed: $isSidebarCollapsed, edge: .leading)
+            CollapseButton(isCollapsed: $panels.sidebarCollapsed, edge: .leading)
                 .accessibilityIdentifier(AccessibilityIdentifiers.sidebarToggle)
                 .offset(x: 8)
                 .zIndex(1)
@@ -331,12 +337,12 @@ struct EditorLayoutView: View {
 
     private var inspectorPane: some View {
         ZStack(alignment: .leading) {
-            CollapseButton(isCollapsed: $isInspectorCollapsed, edge: .trailing)
+            CollapseButton(isCollapsed: $panels.inspectorCollapsed, edge: .trailing)
                 .accessibilityIdentifier(AccessibilityIdentifiers.inspectorToggle)
                 .offset(x: -8)
                 .zIndex(1)
 
-            if !isInspectorCollapsed {
+            if !panels.inspectorCollapsed {
                 StylesInspectorView(selectedClip: $selectedClip)
                     // Force re-render when selectedClip changes
                     .id(selectedClip?.id)
@@ -567,7 +573,7 @@ struct EditorLayoutView: View {
         }
 
         withAnimation {
-            isInspectorCollapsed = false
+            panels.inspectorCollapsed = false
         }
 
         Task {

@@ -159,3 +159,46 @@ struct TimelineKeyboardModifier: ViewModifier {
             }
     }
 }
+
+/// Which side panels are folded. Both need 1290 points beside the timeline controls; in a narrower
+/// window the controls used to run off the right edge, so only one panel stays open there.
+struct EditorPanels: Equatable {
+    enum Panel { case sidebar, inspector }
+
+    static let sidebarWidth: CGFloat = 290
+    static let inspectorWidth: CGFloat = 320
+    static let collapsedWidth: CGFloat = 20 // Room for the toggle button
+    static let centerMinimumWidth: CGFloat = 680 // Timeline controls at their tightest
+    static let minimumEditorWidth = collapsedWidth + centerMinimumWidth + inspectorWidth
+
+    var sidebarCollapsed = false
+    var inspectorCollapsed = false
+    private(set) var foldedToFit: Panel?
+
+    static func bothFit(width: CGFloat) -> Bool {
+        width >= sidebarWidth + centerMinimumWidth + inspectorWidth
+    }
+
+    mutating func fit(width: CGFloat) {
+        if Self.bothFit(width: width) {
+            switch foldedToFit {
+            case .sidebar: sidebarCollapsed = false
+            case .inspector: inspectorCollapsed = false
+            case nil: break
+            }
+            foldedToFit = nil
+        } else if !sidebarCollapsed, !inspectorCollapsed {
+            sidebarCollapsed = true
+            foldedToFit = .sidebar
+        }
+    }
+
+    /// Call after a panel was opened; folds the other one when both do not fit.
+    mutating func opened(_ panel: Panel, width: CGFloat) {
+        guard !Self.bothFit(width: width), !sidebarCollapsed, !inspectorCollapsed else { return }
+        switch panel {
+        case .sidebar: inspectorCollapsed = true; foldedToFit = .inspector
+        case .inspector: sidebarCollapsed = true; foldedToFit = .sidebar
+        }
+    }
+}

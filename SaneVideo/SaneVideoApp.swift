@@ -505,13 +505,13 @@ enum MainWindowChrome {
 
         guard showingWelcome || showingLicenseGate else {
             window.isRestorable = true
-            window.minSize = NSSize(width: 900, height: 600)
+            window.minSize = NSSize(width: EditorPanels.minimumEditorWidth, height: 600)
             window.maxSize = NSSize(
                 width: CGFloat.greatestFiniteMagnitude,
                 height: CGFloat.greatestFiniteMagnitude
             )
             let editor = MainWindowLayoutPolicy.editorSize
-            if window.frame.width < 1000 || window.frame.height < 800 {
+            if window.frame.width < EditorPanels.minimumEditorWidth || window.frame.height < 800 {
                 let frame = MainWindowLayoutPolicy.centeredFrame(
                     size: editor,
                     on: window.screen ?? NSScreen.main

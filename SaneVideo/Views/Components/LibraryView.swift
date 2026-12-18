@@ -15,15 +15,15 @@ struct LibraryView: View {
 
             HStack {
                 Text(String(localized: "sidebar.clips.header", defaultValue: "Project Clips"))
-                    .font(.caption)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .foregroundColor(Color.stone)
                 Spacer()
-                Text("\(clipCount) clips")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                Text(clipCount == 1 ? "1 clip" : "\(clipCount) clips")
+                    .font(.system(size: Theme.Typography.fontSizeXS))
+                    .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
 
             Divider()
 
@@ -37,9 +37,8 @@ struct LibraryView: View {
             ImportButtonGroup()
             Spacer()
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(.ultraThinMaterial)
     }
 
     @ViewBuilder
@@ -66,12 +65,12 @@ struct LibraryView: View {
             Spacer()
             Image(systemName: "film.stack")
                 .font(.system(size: 40))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
             Text(String(localized: "sidebar.empty.title", defaultValue: "No clips yet"))
                 .font(.headline)
                 .foregroundColor(Color.stone)
             Text(String(localized: "sidebar.empty.message", defaultValue: "Import video or record to get started"))
-                .font(.caption)
+                .font(.system(size: Theme.Typography.fontSizeXS))
                 .foregroundColor(Color.stone)
             Spacer()
         }
@@ -108,7 +107,7 @@ struct LibraryClipRowWrapper: View {
                 showDeleteConfirmation = true
             }
         }
-        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
+        .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .confirmationDialog(

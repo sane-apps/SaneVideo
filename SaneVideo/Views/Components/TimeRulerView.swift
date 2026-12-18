@@ -8,7 +8,7 @@ struct TimeRulerView: View {
 
     private let majorTickHeight: CGFloat = 20
     private let minorTickHeight: CGFloat = 10
-    private let labelFontSize: CGFloat = 10
+    private let labelFontSize: CGFloat = 11
 
     var body: some View {
         Canvas { context, size in
@@ -52,10 +52,12 @@ struct TimeRulerView: View {
                         .font(.system(size: labelFontSize))
                         .foregroundColor(Color.stone)
 
-                    // Position labels at y=12 (from top) - gives 12px for text, 8px gap, then 20px for ticks
-                    // First label (00:00) starts exactly at x=0 (left edge); others offset from tick
-                    let labelX = second == 0 ? x : x + 4
-                    context.draw(text, at: CGPoint(x: labelX, y: 12), anchor: .leading)
+                    // Every label sits just right of its tick, in the 20 points above the ticks.
+                    // One that would run off the end is left out instead of being cut.
+                    let label = context.resolve(text)
+                    if x + 4 + label.measure(in: size).width <= width {
+                        context.draw(label, at: CGPoint(x: x + 4, y: 10), anchor: .leading)
+                    }
                 }
 
                 for i in 1 ... 4 {

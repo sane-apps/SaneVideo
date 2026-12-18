@@ -115,10 +115,59 @@ struct AppIntegrationTests {
             projectState: ProjectState(projectStore: MockProjectStore()),
             onSplit: {}
         )
+        .environment(AppState())
         let needed = NSHostingController(rootView: controls).sizeThatFits(in: CGSize(width: 1, height: 100)).width
         #expect(needed > 400)
         #expect(needed <= EditorPanels.centerMinimumWidth, "controls need \(needed) points")
         #expect(EditorPanels.bothFit(width: MainWindowLayoutPolicy.editorSize.width))
+    }
+
+    @Test("Project name and Export keep their full width when the toolbar squeezes them")
+    @MainActor
+    func toolbarProjectTitle_DoesNotTruncate() {
+        let host = NSHostingController(rootView: ProjectTitleButton(name: "Quarterly Numbers"))
+        let full = host.sizeThatFits(in: CGSize(width: 1000, height: 100)).width
+        #expect(full > 100)
+        #expect(host.sizeThatFits(in: CGSize(width: 30, height: 100)).width == full)
+    }
+
+    @Test("The preview clears the panel fold handles")
+    func preview_ClearsFoldHandles() {
+        let area = CGSize(width: EditorPanels.centerMinimumWidth, height: 300)
+        for size in [area, CGSize(width: 790, height: 620)] {
+            let video = VideoSizeCalculator.calculateVideoSize(availableSize: size)
+            #expect((size.width - video.width) / 2 > CollapseButton.width)
+            #expect(video.height < size.height)
+        }
+    }
+
+    @Test("Undo and redo show once, in the timeline bar, and drive the window's undo manager")
+    @MainActor
+    func undoRedo_OneSetThatWorks() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0 ..< 3 { root.deleteLastPathComponent() }
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent("SaneVideo/Views/\(path)"), encoding: .utf8)
+        }
+        let window = try source("MainContentView.swift")
+        let bar = try source("TimelineControls.swift")
+        #expect(!window.contains("arrow.uturn"))
+        for needle in ["toolbar.undo", "toolbar.redo", "undoManager?.undo()", "undoManager?.redo()",
+                       ".keyboardShortcut(\"z\", modifiers: [.command])",
+                       ".keyboardShortcut(\"z\", modifiers: [.command, .shift])"] {
+            #expect(bar.components(separatedBy: needle).count == 2, "\(needle) should appear once")
+        }
+    }
+
+    @Test("Sliders without tick marks still land on whole steps")
+    @MainActor
+    func roundedBinding_SnapsToStep() {
+        var stored = -45.0
+        let binding = Binding(get: { stored }, set: { stored = $0 }).rounded(to: 1)
+        binding.wrappedValue = -38.4
+        #expect(stored == -38)
+        binding.wrappedValue = -20.6
+        #expect(stored == -21)
     }
 
     @Test("Toolbar project name is shown in full unless it is very long")

@@ -55,7 +55,7 @@ struct TrackHeaderView: View {
         .padding(.vertical, 8)
         .frame(width: 100, alignment: .topLeading)
         .frame(height: AppConstants.timelineHeight, alignment: .top)
-        // Header and track row share the same height (120pt) and VStack spacing (8pt) to stay aligned.
+        // Header and track row share the same height (AppConstants.timelineHeight) and VStack spacing (8pt) to stay aligned.
         .background(
             RoundedRectangle(cornerRadius: 4)
                 .fill(Theme.Colors.editorPanelElevated)

@@ -341,6 +341,8 @@ struct ThumbnailPickerSheet: View {
             } label: {
                 Label(String(localized: "thumbnail.footer.options", defaultValue: "Options"), systemImage: "ellipsis.circle")
             }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
             .accessibilityIdentifier("thumbnail.action.options")
 
             Spacer()
@@ -348,6 +350,7 @@ struct ThumbnailPickerSheet: View {
             Button(String(localized: "thumbnail.action.cancel", defaultValue: "Cancel")) {
                 dismiss()
             }
+            .buttonStyle(SaneSheetButtonStyle(kind: .secondary, isEnabled: true))
             .keyboardShortcut(.cancelAction)
             .accessibilityIdentifier("thumbnail.action.cancel")
 
@@ -357,7 +360,7 @@ struct ThumbnailPickerSheet: View {
                     systemImage: "checkmark.circle.fill"
                 )
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(SaneSheetButtonStyle(kind: .primary, isEnabled: true))
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("thumbnail.action.use")
         }

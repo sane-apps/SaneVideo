@@ -1,5 +1,15 @@
 import SwiftUI
 
+extension Binding where Value: BinaryFloatingPoint & Sendable {
+    /// Snaps to whole steps. `Slider(step:)` does too, but draws a smear of tick dots under the track.
+    func rounded(to step: Value) -> Binding<Value> {
+        Binding(
+            get: { wrappedValue },
+            set: { wrappedValue = ($0 / step).rounded() * step }
+        )
+    }
+}
+
 /// A slider with header label, current value display, and optional range hints
 struct LabeledSliderControl: View {
     let label: String
@@ -35,28 +45,28 @@ struct LabeledSliderControl: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(label)
-                    .font(.caption)
+                    .font(Theme.Typography.support)
                 Spacer()
                 Text(valueFormatter(value))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(Color.stone)
+                    .font(Theme.Typography.support.monospacedDigit())
+                    .foregroundStyle(Theme.Colors.textPrimary)
             }
 
-            Slider(value: $value, in: range, step: step)
+            Slider(value: $value.rounded(to: step), in: range)
                 .accessibilityIdentifier(accessibilityID)
 
             if minLabel != nil || maxLabel != nil {
                 HStack {
                     if let minLabel = minLabel {
                         Text(minLabel)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
+                            .foregroundStyle(Theme.Colors.textPrimary.opacity(0.8))
                     }
                     Spacer()
                     if let maxLabel = maxLabel {
                         Text(maxLabel)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
+                            .foregroundStyle(Theme.Colors.textPrimary.opacity(0.8))
                     }
                 }
             }
@@ -98,20 +108,19 @@ struct LabeledIntSliderControl: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(label)
-                    .font(.caption)
+                    .font(Theme.Typography.support)
                 Spacer()
                 Text(valueFormatter(value))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(Color.stone)
+                    .font(Theme.Typography.support.monospacedDigit())
+                    .foregroundStyle(Theme.Colors.textPrimary)
             }
 
             Slider(
                 value: Binding(
                     get: { Double(value) },
-                    set: { value = Int($0) }
+                    set: { value = Int($0.rounded()) }
                 ),
-                in: Double(range.lowerBound)...Double(range.upperBound),
-                step: 1
+                in: Double(range.lowerBound)...Double(range.upperBound)
             )
             .accessibilityIdentifier(accessibilityID)
 
@@ -119,14 +128,14 @@ struct LabeledIntSliderControl: View {
                 HStack {
                     if let minLabel = minLabel {
                         Text(minLabel)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
+                            .foregroundStyle(Theme.Colors.textPrimary.opacity(0.8))
                     }
                     Spacer()
                     if let maxLabel = maxLabel {
                         Text(maxLabel)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
+                            .foregroundStyle(Theme.Colors.textPrimary.opacity(0.8))
                     }
                 }
             }

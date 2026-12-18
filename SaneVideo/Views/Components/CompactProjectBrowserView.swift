@@ -78,10 +78,11 @@ struct CompactProjectBrowserView: View {
             appState.projectState.startNewProject()
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .frame(width: 20, height: 20)
         .help("New Project")
     }
 

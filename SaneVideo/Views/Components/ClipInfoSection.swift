@@ -16,7 +16,7 @@ struct ClipInfoSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             InfoRow(label: "Name", value: displayName)
             InfoRow(label: "Duration", value: String(format: "%.2fs", clip.duration.seconds))
             InfoRow(label: "Resolution", value: resolution)
@@ -35,7 +35,7 @@ struct ClipInfoSection: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundColor(.orange)
                         Text("File Missing")
-                            .font(.caption.bold())
+                            .font(.system(size: Theme.Typography.fontSizeXS, weight: .semibold))
                             .foregroundColor(.orange)
                     }
                     
@@ -43,7 +43,7 @@ struct ClipInfoSection: View {
                         locateMissingFile()
                     } label: {
                         Label("Locate File", systemImage: "magnifyingglass")
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)

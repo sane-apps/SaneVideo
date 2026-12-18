@@ -42,7 +42,7 @@ struct VoiceoverSettingsSheet: View {
                     if let error = errorMessage {
                         Text(error)
                             .foregroundStyle(.red)
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                     }
                 }
                 .padding(20)
@@ -301,16 +301,16 @@ private struct VoiceButton: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Text(voice.name)
-                            .font(.caption.weight(.medium))
+                            .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
                             .lineLimit(1)
                         if voice.quality == .premium {
                             Image(systemName: "star.fill")
-                                .font(.caption2)
+                                .font(.system(size: Theme.Typography.fontSizeXS))
                                 .foregroundStyle(Theme.Colors.accent)
                         }
                     }
                     Text(genderLabel)
-                        .font(.caption2)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundStyle(Color.stone)
                 }
                 Spacer()

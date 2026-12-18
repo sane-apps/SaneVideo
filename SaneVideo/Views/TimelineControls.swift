@@ -14,6 +14,7 @@ struct TimelineControls: View {
     var projectState: ProjectState
     let onSplit: () -> Void
 
+    @Environment(AppState.self) private var appState
     @Environment(\.undoManager) private var undoManager
 
     @AppStorage("snapEnabled") private var snapEnabled = true
@@ -26,37 +27,30 @@ struct TimelineControls: View {
     @State private var isMuted: Bool = false
 
 
+    /// One size and one rhythm for the whole bar: 2 points inside a group, 12 between groups.
+    enum Metrics {
+        static let button: CGFloat = 24
+        static let icon: CGFloat = 12
+        static let inGroup: CGFloat = 2
+        static let betweenGroups: CGFloat = 12
+        static let edge: CGFloat = 12
+        static let height: CGFloat = 40
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 12) {
-                undoRedoSection
-                timecodeSection
-            }
-            .frame(minWidth: 220, alignment: .leading)
-            .padding(.leading, 12)
-
-            Spacer()
-
-            HStack(spacing: 8) {
-                playbackSection
-                speedControl
-            }
-
-            Spacer()
-
-            HStack(spacing: 12) {
-                volumeControl
-                editingSection
-            }
-
-            Spacer()
-
+        HStack(spacing: Metrics.betweenGroups) {
+            undoRedoSection
+            timecodeSection
+            Spacer(minLength: 0)
+            playbackSection
+            Spacer(minLength: 0)
+            volumeControl
+            editingSection
             timelineSection
-
             displayModeToggle
-                .padding(.trailing, 12)
         }
-        .frame(height: 42)
+        .padding(.horizontal, Metrics.edge)
+        .frame(height: Metrics.height)
         .background(SaneVideoEditorPanelBackground(emphasized: true))
         .overlay(Divider(), alignment: .bottom)
         .zIndex(100)
@@ -70,32 +64,23 @@ struct TimelineControls: View {
 
     // MARK: - Undo/Redo Section
 
+    /// The window's only undo and redo buttons; they own the shortcuts too.
     private var undoRedoSection: some View {
-        HStack(spacing: 4) {
-            Button(
-                action: { undoManager?.undo() },
-                label: {
-                    Image(systemName: "arrow.uturn.backward")
-                        .font(.system(size: 12))
-                        .foregroundColor(undoManager?.canUndo == true ? Theme.Colors.accent : Color.stone.opacity(0.5))
-                }
-            )
-            .buttonStyle(.plain)
-            .disabled(!(undoManager?.canUndo ?? false))
+        HStack(spacing: Metrics.inGroup) {
+            BarButton(icon: "arrow.uturn.backward", tint: Theme.Colors.accent) {
+                appState.performProjectCommand { undoManager?.undo() }
+            }
+            .keyboardShortcut("z", modifiers: [.command])
+            .disabled(!appState.projectCommandsEnabled || !(undoManager?.canUndo ?? false))
             .help("Undo (⌘Z)")
             .accessibilityIdentifier("toolbar.undo")
             .accessibilityLabel("Undo")
 
-            Button(
-                action: { undoManager?.redo() },
-                label: {
-                    Image(systemName: "arrow.uturn.forward")
-                        .font(.system(size: 12))
-                        .foregroundColor(undoManager?.canRedo == true ? Theme.Colors.accent : Color.stone.opacity(0.5))
-                }
-            )
-            .buttonStyle(.plain)
-            .disabled(!(undoManager?.canRedo ?? false))
+            BarButton(icon: "arrow.uturn.forward", tint: Theme.Colors.accent) {
+                appState.performProjectCommand { undoManager?.redo() }
+            }
+            .keyboardShortcut("z", modifiers: [.command, .shift])
+            .disabled(!appState.projectCommandsEnabled || !(undoManager?.canRedo ?? false))
             .help("Redo (⌘⇧Z)")
             .accessibilityIdentifier("toolbar.redo")
             .accessibilityLabel("Redo")
@@ -114,61 +99,38 @@ struct TimelineControls: View {
             Text(timecodeString(from: projectState.currentProject?.timeline.duration ?? .zero))
                 .foregroundColor(Color.stone)
         }
-        .font(.system(size: 11, design: .monospaced))
+        .font(.system(size: 11).monospacedDigit())
+        .lineLimit(1)
+        .fixedSize()
     }
 
     // MARK: - Playback Section
 
     private var playbackSection: some View {
-        HStack(spacing: 10) {
-            Button(
-                action: { playbackState.stepBackward() },
-                label: {
-                    Image(systemName: "backward.frame.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.Colors.accent)
-                }
-            )
-            .buttonStyle(.plain)
-            .hoverScale(1.15)
-            .pressScale()
-            .help("Previous frame (←)")
-            .accessibilityIdentifier("player.step_backward")
-            .accessibilityLabel("Previous frame")
+        HStack(spacing: Metrics.inGroup) {
+            BarButton(icon: "backward.frame.fill", tint: Theme.Colors.accent) { playbackState.stepBackward() }
+                .help("Previous frame (←)")
+                .accessibilityIdentifier("player.step_backward")
+                .accessibilityLabel("Previous frame")
 
-            Button(
-                action: { playbackState.togglePlayPause() },
-                label: {
-                    Image(systemName: playbackState.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 14))
-                        .foregroundColor(Theme.Colors.accent)
-                        .frame(width: 28, height: 28)
-                        .background(Theme.Colors.accent.opacity(0.15), in: Circle())
-                }
-            )
-            .buttonStyle(.plain)
-            .hoverScale(1.15)
-            .pressScale()
-            .animation(.smoothUI, value: playbackState.isPlaying)
-            .disabled(projectState.currentProject?.timeline.tracks.allSatisfy(\.clips.isEmpty) ?? true)
-            .help("Play/Pause (Space)")
-            .accessibilityIdentifier("player.toggle_play_pause")
-            .accessibilityLabel(playbackState.isPlaying ? "Pause" : "Play")
+            BarButton(
+                icon: playbackState.isPlaying ? "pause.fill" : "play.fill",
+                tint: Theme.Colors.accent,
+                filled: true
+            ) { playbackState.togglePlayPause() }
+                .padding(.horizontal, 4)
+                .disabled(projectState.currentProject?.timeline.tracks.allSatisfy(\.clips.isEmpty) ?? true)
+                .help("Play/Pause (Space)")
+                .accessibilityIdentifier("player.toggle_play_pause")
+                .accessibilityLabel(playbackState.isPlaying ? "Pause" : "Play")
 
-            Button(
-                action: { playbackState.stepForward() },
-                label: {
-                    Image(systemName: "forward.frame.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.Colors.accent)
-                }
-            )
-            .buttonStyle(.plain)
-            .hoverScale(1.15)
-            .pressScale()
-            .help("Next frame (→)")
-            .accessibilityIdentifier("player.step_forward")
-            .accessibilityLabel("Next frame")
+            BarButton(icon: "forward.frame.fill", tint: Theme.Colors.accent) { playbackState.stepForward() }
+                .help("Next frame (→)")
+                .accessibilityIdentifier("player.step_forward")
+                .accessibilityLabel("Next frame")
+
+            speedControl
+                .padding(.leading, 4)
         }
     }
 
@@ -185,7 +147,7 @@ struct TimelineControls: View {
                         },
                         label: {
                             HStack {
-                                Text("\(speed, specifier: speed == 1.0 ? "%.0f" : "%.2f")x")
+                                Text("\(speed, specifier: "%g")x")
                                 if playbackSpeed == speed {
                                     Image(systemName: "checkmark")
                                 }
@@ -195,10 +157,9 @@ struct TimelineControls: View {
                 }
             },
             label: {
-                Text("\(playbackSpeed, specifier: playbackSpeed == 1.0 ? "%.0f" : "%.1f")x")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                Text("\(playbackSpeed, specifier: "%g")x")
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .foregroundColor(Color.stone)
-                    .frame(width: 32)
             }
         )
         .menuStyle(.borderlessButton)
@@ -210,20 +171,14 @@ struct TimelineControls: View {
     // MARK: - Volume Control
 
     private var volumeControl: some View {
-        HStack(spacing: 4) {
-            Button(
-                action: {
-                    isMuted.toggle()
-                    playbackState.player?.isMuted = isMuted
-                },
-                label: {
-                    Image(systemName: isMuted || volume == 0 ? "speaker.slash.fill" : volumeIcon)
-                        .font(.system(size: 11))
-                        .foregroundColor(isMuted ? Color.stone : Theme.Colors.accent)
-                        .frame(width: 20)
-                }
-            )
-            .buttonStyle(.plain)
+        HStack(spacing: Metrics.inGroup) {
+            BarButton(
+                icon: isMuted || volume == 0 ? "speaker.slash.fill" : volumeIcon,
+                tint: isMuted ? Color.stone : Theme.Colors.accent
+            ) {
+                isMuted.toggle()
+                playbackState.player?.isMuted = isMuted
+            }
             .help(isMuted ? "Unmute" : "Mute")
             .accessibilityIdentifier("player.mute")
             .accessibilityLabel(isMuted ? "Unmute audio" : "Mute audio")
@@ -235,7 +190,8 @@ struct TimelineControls: View {
                     playbackState.player?.isMuted = false
                 }
             }
-            .frame(width: 50)
+            .controlSize(.mini)
+            .frame(width: 56)
             .tint(Theme.Colors.accent)
             .accessibilityIdentifier("player.volume")
             .accessibilityLabel("Volume")
@@ -257,7 +213,7 @@ struct TimelineControls: View {
     // MARK: - Editing Section
 
     private var editingSection: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Metrics.inGroup) {
             if let clip = selectedClip, !clip.isMissing {
                 ToolButton(icon: "arrow.triangle.2.circlepath", isSelected: false, id: "player.rotate") {
                     projectState.rotateClip(clip)
@@ -287,81 +243,52 @@ struct TimelineControls: View {
     // MARK: - Timeline Section
 
     private var timelineSection: some View {
-        HStack(spacing: 14) {
-            Button(
-                action: { snapEnabled.toggle() },
-                label: {
-                    Image(systemName: "bolt.fill")
-                        .foregroundColor(snapEnabled ? Theme.Colors.accent : Color.stone)
-                        .font(.system(size: 11))
-                        .opacity(snapEnabled ? 1.0 : 0.6)
+        HStack(spacing: Metrics.betweenGroups) {
+            HStack(spacing: Metrics.inGroup) {
+                BarButton(icon: "bolt.fill", tint: snapEnabled ? Theme.Colors.accent : Color.stone.opacity(0.6)) {
+                    snapEnabled.toggle()
                 }
-            )
-            .buttonStyle(.plain)
-            .hoverScale(1.15)
-            .animation(.smoothUI, value: snapEnabled)
-            .help("Snap (N): \(snapEnabled ? "On" : "Off")")
-            .accessibilityIdentifier("timeline.toggle_snap")
-            .accessibilityLabel("Snap to edges, \(snapEnabled ? "on" : "off")")
+                .help("Snap (N): \(snapEnabled ? "On" : "Off")")
+                .accessibilityIdentifier("timeline.toggle_snap")
+                .accessibilityLabel("Snap to edges, \(snapEnabled ? "on" : "off")")
 
-            Button(
-                action: { magneticTimeline.toggle() },
-                label: {
-                    Image(systemName: magneticTimeline ? "arrow.left.to.line.compact" : "arrow.left.to.line")
-                        .foregroundColor(magneticTimeline ? Theme.Colors.accent : Color.stone)
-                        .font(.system(size: 11))
-                }
-            )
-            .buttonStyle(.plain)
-            .hoverScale(1.15)
-            .animation(.smoothUI, value: magneticTimeline)
-            .help("Magnetic (M): \(magneticTimeline ? "On" : "Off")")
-            .accessibilityIdentifier("timeline.toggle_magnetic")
-            .accessibilityLabel("Magnetic timeline, \(magneticTimeline ? "on" : "off")")
+                BarButton(
+                    icon: magneticTimeline ? "arrow.left.to.line.compact" : "arrow.left.to.line",
+                    tint: magneticTimeline ? Theme.Colors.accent : Color.stone.opacity(0.6)
+                ) { magneticTimeline.toggle() }
+                    .help("Magnetic (M): \(magneticTimeline ? "On" : "Off")")
+                    .accessibilityIdentifier("timeline.toggle_magnetic")
+                    .accessibilityLabel("Magnetic timeline, \(magneticTimeline ? "on" : "off")")
+            }
 
             HStack(spacing: 4) {
                 Image(systemName: "minus.magnifyingglass")
-                    .font(.system(size: 9))
-                    .foregroundColor(Color.stone)
-
                 Slider(value: $zoomLevel, in: TimelineZoomCalculator.minimumZoom ... TimelineZoomCalculator.maximumZoom)
-                    .frame(width: 60)
+                    .controlSize(.mini)
+                    .frame(width: 64)
                     .tint(Theme.Colors.accent)
                     .accessibilityIdentifier("timeline.zoom_slider")
                     .accessibilityLabel("Timeline zoom")
-
                 Image(systemName: "plus.magnifyingglass")
-                    .font(.system(size: 9))
-                    .foregroundColor(Color.stone)
             }
+            .font(.system(size: Metrics.icon))
+            .foregroundColor(Color.stone)
         }
     }
 
     // MARK: - Display Mode Toggle
 
     private var displayModeToggle: some View {
-        Button(
-            action: {
-                // Cycle through modes: Fit → Fill → Actual → Fit
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    switch displayMode {
-                    case .fit: displayMode = .fill
-                    case .fill: displayMode = .actual
-                    case .actual: displayMode = .fit
-                    }
+        BarButton(icon: displayMode.icon, tint: Theme.Colors.accent) {
+            // Cycle through modes: Fit → Fill → Actual → Fit
+            withAnimation(.easeInOut(duration: 0.15)) {
+                switch displayMode {
+                case .fit: displayMode = .fill
+                case .fill: displayMode = .actual
+                case .actual: displayMode = .fit
                 }
-            },
-            label: {
-                Image(systemName: displayMode.icon)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(Theme.Colors.accent)
-                    .frame(width: 26, height: 26)
-                    .background(Theme.Colors.accent.opacity(0.1))
-                    .cornerRadius(6)
             }
-        )
-        .buttonStyle(.plain)
-        .hoverScale(1.1)
+        }
         .help("Display: \(displayMode.label) (click to cycle)")
         .accessibilityIdentifier("player.displayMode.toggle")
         .accessibilityLabel("Display mode: \(displayMode.label)")
@@ -379,7 +306,31 @@ struct TimelineControls: View {
     }
 }
 
-// MARK: - Tool Button
+// MARK: - Bar Buttons
+
+/// Every icon button in the timeline bar: same icon size, same hit area, same press feedback.
+struct BarButton: View {
+    let icon: String
+    var tint: Color = .white
+    var filled = false
+    let action: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: TimelineControls.Metrics.icon, weight: .medium))
+                .foregroundStyle(isEnabled ? tint : Color.white.opacity(0.4))
+                .frame(width: TimelineControls.Metrics.button, height: TimelineControls.Metrics.button)
+                .background(filled ? tint.opacity(0.18) : .clear, in: Circle())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverScale(1.1)
+        .pressScale()
+    }
+}
 
 struct ToolButton: View {
     let icon: String
@@ -387,32 +338,13 @@ struct ToolButton: View {
     let id: String
     let action: () -> Void
 
-    init(icon: String, isSelected: Bool, id: String, action: @escaping () -> Void) {
-        self.icon = icon
-        self.isSelected = isSelected
-        self.id = id
-        self.action = action
-    }
-
     var body: some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 11, weight: .medium))
-                .frame(width: 26, height: 26)
-                .background(isSelected ? Theme.Colors.accent.opacity(0.15) : Color.clear)
-                .foregroundColor(isSelected ? Theme.Colors.accent : .primary)
-                .cornerRadius(6)
-        }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
-        .hoverScale(1.1)
-        .pressScale()
-        .simultaneousGesture(
-            TapGesture().onEnded {
-                ServiceContainer.shared.hapticsManager.selection()
-            }
-        )
-        .animation(.smoothUI, value: isSelected)
-        .accessibilityIdentifier(id)
+        BarButton(icon: icon, tint: isSelected ? Theme.Colors.accent : .white, action: action)
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    ServiceContainer.shared.hapticsManager.selection()
+                }
+            )
+            .accessibilityIdentifier(id)
     }
 }

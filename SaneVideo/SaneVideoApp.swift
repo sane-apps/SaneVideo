@@ -112,6 +112,7 @@ struct SaneVideoApp: App {
             ).height
         )
         .windowResizability(.automatic)
+        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
 
         Settings {
             SettingsView()

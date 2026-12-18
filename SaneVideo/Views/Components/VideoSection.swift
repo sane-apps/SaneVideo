@@ -120,7 +120,7 @@ struct VideoSection: View {
                     Text("These ratio buttons only choose the destination format. They do not crop the clip until you run the action below.")
                         .saneReadableSupportText()
 
-                    HStack(spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                         ForEach(AspectRatioOption.allCases) { option in
                             AspectRatioButton(
                                 option: option,
@@ -287,9 +287,9 @@ struct AspectRatioButton: View {
                 Image(systemName: option.icon)
                     .font(.system(size: 15, weight: .semibold))
                 Text(option.localizedLabel)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold))
                 Text(option.localizedPlatform)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)

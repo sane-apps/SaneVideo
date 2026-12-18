@@ -12,21 +12,10 @@ struct LogView: View {
                     .font(.headline)
                 Spacer()
 
-                Button(String(localized: "logs.action.done", defaultValue: "Done")) {
-                    dismiss()
-                }
-                .keyboardShortcut(.return)
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("logs.action.done")
-
                 Button(String(localized: "logs.action.clear", defaultValue: "Clear")) {
                     logManager.clearLogs()
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.white.opacity(0.1))
-                .cornerRadius(6)
+                .buttonStyle(.bordered)
                 .accessibilityIdentifier("logs.action.clear")
 
                 Button(String(localized: "logs.action.copy_all", defaultValue: "Copy All")) {
@@ -34,11 +23,7 @@ struct LogView: View {
                     pasteboard.clearContents()
                     pasteboard.setString(logManager.exportLogs(), forType: .string)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Theme.Colors.accent)
-                .cornerRadius(6)
+                .buttonStyle(.bordered)
                 .accessibilityIdentifier("logs.action.copy_all")
                 
                 Button(String(localized: "logs.action.export", defaultValue: "Export to File")) {
@@ -51,15 +36,18 @@ struct LogView: View {
                         }
                     }
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.green)
-                .cornerRadius(6)
+                .buttonStyle(.bordered)
                 .accessibilityIdentifier("logs.action.export")
+
+                Button(String(localized: "logs.action.done", defaultValue: "Done")) {
+                    dismiss()
+                }
+                .keyboardShortcut(.return)
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("logs.action.done")
             }
             .padding()
-            .background(Color.black.opacity(0.2))
+            .background(Theme.Colors.editorPanelElevated)
 
             ScrollViewReader { proxy in
                 List {
@@ -77,7 +65,8 @@ struct LogView: View {
             }
         }
         .frame(minWidth: 600, minHeight: 400)
-        .background(Color(NSColor.windowBackgroundColor))
+        .background(Theme.Colors.editorPanel)
+        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -96,16 +85,16 @@ struct LogEntryRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Text(entry.levelEmoji)
-                .font(.caption)
+                .font(.system(size: Theme.Typography.fontSizeXS))
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(entry.date, style: .time)
-                        .font(.caption2)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundColor(Color.stone)
 
                     Text(entry.category)
-                        .font(.caption2.bold())
+                        .font(.system(size: Theme.Typography.fontSizeXS, weight: .semibold))
                         .foregroundColor(Color.stone)
                         .padding(.horizontal, 4)
                         .background(Color.white.opacity(0.1))

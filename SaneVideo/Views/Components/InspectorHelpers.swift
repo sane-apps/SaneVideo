@@ -107,7 +107,7 @@ struct SmartToolButton: View {
                 } else {
                     Image(systemName: "chevron.right")
                         .font(.system(size: Theme.Typography.fontSizeXS))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
                 }
             }
             .padding(Theme.Dimensions.paddingSM)
@@ -163,7 +163,7 @@ struct AIToolButton: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: Theme.Typography.fontSizeXS))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
             }
             .padding(.horizontal, Theme.Dimensions.paddingMD)
             .padding(.vertical, Theme.Dimensions.paddingSM)

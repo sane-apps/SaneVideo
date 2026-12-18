@@ -105,7 +105,7 @@ struct MainContentView: View {
                                 // Retry only dismisses for now; no error type has its own retry yet.
                             }
                     )
-                    .frame(width: 500, height: 400)
+                    .frame(width: 480)
                 }
                 .withFileDropHandling(isTargeted: $isDraggingFile)
                 .withGlobalSheets()
@@ -262,44 +262,17 @@ struct MainContentView: View {
         .navigationTitle("")
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: appState.appMode)
         .toolbar {
-            ToolbarItem(placement: .navigation) {
-                HStack(spacing: 12) {
-                    HStack(spacing: 0) {
-                        Text("SANE")
-                            .font(.system(size: 15, weight: .bold))
-                            .tracking(1.5)
-                        Text("VIDEO")
-                            .font(.system(size: 15, weight: .thin))
-                            .tracking(1.5)
-                    }
-                    .foregroundStyle(.primary)
-
-                    if appState.appMode == .editing {
-                        Divider().frame(height: 16)
-
-                        Button(
-                            action: {
-                                NotificationCenter.default.post(
-                                    name: NSNotification.Name("ShowRenameProjectDialog"), object: nil
-                                )
-                            },
-                            label: {
-                                HStack(spacing: 4) {
-                                    Text(EditorToolbarText.projectName(appState.projectState.currentProject?.name))
-                                        .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold))
-                                        .foregroundStyle(Theme.Colors.textPrimary)
-                                    Image(systemName: "pencil")
-                                        .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
-                                        .foregroundStyle(Theme.Colors.textSecondary)
-                                }
-                            }
-                        )
-                        .buttonStyle(.plain)
-                        .help("Rename Project")
-                    }
+            // Plain titles, not controls: no glass bubble behind them.
+            if appState.appMode == .editing {
+                ToolbarItem(placement: .navigation) {
+                    ProjectTitleButton(name: appState.projectState.currentProject?.name)
                 }
-                .fixedSize()
-                .padding(.horizontal, 8)
+                .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .navigation) {
+                    SaneVideoWordmark()
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
 
             ToolbarItem(placement: .principal) {
@@ -320,32 +293,9 @@ struct MainContentView: View {
                 .accessibilityIdentifier(AccessibilityIdentifiers.modeSwitcher)
             }
 
-            ToolbarItem(placement: .automatic) {
-                if appState.appMode == .editing {
-                    ControlGroup {
-                        Button(
-                            action: { appState.performProjectCommand { undoManager?.undo() } },
-                            label: {
-                                Label("Undo", systemImage: "arrow.uturn.backward")
-                            }
-                        )
-                        .disabled(!appState.projectCommandsEnabled || !(undoManager?.canUndo ?? false))
-                        .keyboardShortcut("z", modifiers: [.command])
-
-                        Button(
-                            action: { appState.performProjectCommand { undoManager?.redo() } },
-                            label: {
-                                Label("Redo", systemImage: "arrow.uturn.forward")
-                            }
-                        )
-                        .disabled(!appState.projectCommandsEnabled || !(undoManager?.canRedo ?? false))
-                        .keyboardShortcut("z", modifiers: [.command, .shift])
-                    }
-                }
-            }
-
-            ToolbarItem(placement: .primaryAction) {
-                if appState.appMode == .editing {
+            // The whole item goes away in the recorder, so it leaves no empty bubble.
+            if appState.appMode == .editing {
+                ToolbarItem(placement: .primaryAction) {
                     let isEmpty = appState.currentProject?.timeline.tracks.allSatisfy(\.clips.isEmpty) ?? true
                     Menu {
                         Button("Export Video…") { appState.performProjectCommand { appState.showExportSheet = true } }
@@ -372,6 +322,47 @@ struct MainContentView: View {
         appState.performProjectCommand {
             NotificationCenter.default.post(name: NSNotification.Name(name), object: nil)
         }
+    }
+}
+
+/// The project name in the toolbar. Reads as the window's title; a click renames the project.
+struct ProjectTitleButton: View {
+    let name: String?
+
+    var body: some View {
+        Button {
+            NotificationCenter.default.post(name: NSNotification.Name("ShowRenameProjectDialog"), object: nil)
+        } label: {
+            HStack(spacing: 6) {
+                Text(EditorToolbarText.projectName(name))
+                    .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold))
+                Image(systemName: "pencil")
+                    .font(.system(size: Theme.Typography.iconSizeXS, weight: .medium))
+                    .opacity(0.75)
+            }
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .help("Rename Project")
+        .accessibilityIdentifier("toolbar.project_name")
+    }
+}
+
+struct SaneVideoWordmark: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Text("SANE").font(.system(size: 14, weight: .bold))
+            Text("VIDEO").font(.system(size: 14, weight: .light))
+        }
+        .tracking(1.5)
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 8)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("SaneVideo")
     }
 }
 

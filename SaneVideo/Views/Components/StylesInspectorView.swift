@@ -43,11 +43,7 @@ struct StylesInspectorView: View {
         @Bindable var projectState = appState.projectState
 
         VStack(spacing: 0) {
-            HStack {
-                InspectorHeader()
-                Spacer()
-            }
-            .padding(.trailing, 16)
+            InspectorHeader()
 
             if let clip = validatedClip {
                 ScrollView {

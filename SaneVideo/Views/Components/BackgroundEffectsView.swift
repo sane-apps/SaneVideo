@@ -41,7 +41,7 @@ struct BackgroundEffectsView: View {
           Image(systemName: "exclamationmark.triangle.fill")
             .foregroundColor(.orange)
           Text("Clip file is missing. Background effects require the video file.")
-            .font(.caption2)
+            .font(.system(size: Theme.Typography.fontSizeXS))
             .foregroundColor(Color.stone)
         }
         .padding(8)
@@ -54,11 +54,8 @@ struct BackgroundEffectsView: View {
       }
       
       HStack {
-        Label(
-          String(localized: "background.header", defaultValue: "Background"),
-          systemImage: "person.crop.rectangle"
-        )
-        .font(.caption.bold())
+        Text(String(localized: "background.toggle.label", defaultValue: "Replace background"))
+          .saneReadableSupportText()
 
         Spacer()
 
@@ -255,13 +252,13 @@ struct BackgroundEffectsView: View {
   // MARK: - Effect Subviews
 
   private var blurControls: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(String(localized: "background.blur.intensity", defaultValue: "Blur Intensity"))
-        .font(.caption2)
+        .font(.system(size: Theme.Typography.fontSizeXS))
         .foregroundColor(Color.stone)
 
       HStack {
-        Slider(value: $blurRadius, in: 5...50, step: 1)
+        Slider(value: $blurRadius.rounded(to: 1), in: 5...50)
           .accessibilityIdentifier("background.blur_slider")
           .onChange(of: blurRadius) { _, newValue in
             selectedEffect = .blur(radius: newValue)
@@ -269,11 +266,11 @@ struct BackgroundEffectsView: View {
           }
 
         Text("\(Int(blurRadius))")
-          .font(.caption.monospacedDigit())
-          .frame(width: 25)
+          .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
+          .frame(width: 36, alignment: .trailing)
       }
 
-      HStack(spacing: 4) {
+      HStack(spacing: 8) {
         ForEach(
           [
             (10, String(localized: "background.blur.light", defaultValue: "Light")),
@@ -296,9 +293,9 @@ struct BackgroundEffectsView: View {
   }
 
   private var solidColorControls: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(String(localized: "background.color.label", defaultValue: "Background Color"))
-        .font(.caption2)
+        .font(.system(size: Theme.Typography.fontSizeXS))
         .foregroundColor(Color.stone)
 
       ColorPicker("", selection: $selectedColor, supportsOpacity: false)
@@ -342,9 +339,9 @@ struct BackgroundEffectsView: View {
   }
 
   private var chromaKeyControls: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(String(localized: "background.chroma.key_color", defaultValue: "Key Color"))
-        .font(.caption2)
+        .font(.system(size: Theme.Typography.fontSizeXS))
         .foregroundColor(Color.stone)
 
       HStack {
@@ -359,7 +356,8 @@ struct BackgroundEffectsView: View {
         ForEach([Theme.Colors.accent, Color.navy, Color.black, .white], id: \.self) { color in
           Circle()
             .fill(color)
-            .frame(width: 20, height: 20)
+            .frame(width: 24, height: 24)
+            .overlay(Circle().stroke(Color.white.opacity(0.5), lineWidth: 1))
             .onTapGesture {
               selectedColor = color
               updateChromaKey()
@@ -370,7 +368,7 @@ struct BackgroundEffectsView: View {
       Divider().padding(.vertical, 4)
 
       Text(String(localized: "background.chroma.sensitivity", defaultValue: "Sensitivity"))
-        .font(.caption2)
+        .font(.system(size: Theme.Typography.fontSizeXS))
         .foregroundColor(Color.stone)
 
       HStack {
@@ -385,18 +383,18 @@ struct BackgroundEffectsView: View {
         .accessibilityIdentifier("background.chroma_sensitivity_slider")
 
         Text(String(format: "%.2f", chromaSensitivity))
-          .font(.caption.monospacedDigit())
-          .frame(width: 35)
+          .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
+          .frame(width: 36, alignment: .trailing)
       }
     }
   }
 
   private var imageControls: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(
         String(localized: "background.image.virtual", defaultValue: "Virtual Background")
       )
-      .font(.caption2)
+      .font(.system(size: Theme.Typography.fontSizeXS))
       .foregroundColor(Color.stone)
 
       if let url = selectedImageURL {
@@ -411,7 +409,7 @@ struct BackgroundEffectsView: View {
           .cornerRadius(4)
 
           Text(url.lastPathComponent)
-            .font(.caption2)
+            .font(.system(size: Theme.Typography.fontSizeXS))
             .lineLimit(1)
 
           Spacer()
@@ -420,7 +418,7 @@ struct BackgroundEffectsView: View {
             isPickingImage = true
           } label: {
             Image(systemName: "arrow.triangle.2.circlepath")
-              .font(.caption)
+              .font(.system(size: Theme.Typography.fontSizeXS))
           }
           .buttonStyle(.plain)
           .accessibilityIdentifier("background.change_image")
@@ -433,7 +431,7 @@ struct BackgroundEffectsView: View {
             String(localized: "background.image.choose", defaultValue: "Choose Image"),
             systemImage: "photo.badge.plus"
           )
-          .font(.caption)
+          .font(.system(size: Theme.Typography.fontSizeXS))
           .frame(maxWidth: .infinity)
           .padding(8)
           .background(Color.stone.opacity(0.15))
@@ -468,16 +466,17 @@ private struct EffectTypeButton: View {
 
   var body: some View {
     Button(action: action) {
-      VStack(spacing: 2) {
+      HStack(spacing: 6) {
         Image(systemName: icon)
-          .font(.system(size: 16))
+          .font(.system(size: Theme.Typography.iconSizeSM))
+          .frame(width: 18)
         Text(title)
-          .font(.system(size: 9))
+          .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
       }
       .frame(maxWidth: .infinity)
       .padding(.vertical, 8)
       .background(isSelected ? Theme.Colors.accent.opacity(0.2) : Color.stone.opacity(0.1))
-      .foregroundColor(isSelected ? Theme.Colors.accent : Color.stone)
+      .foregroundColor(Theme.Colors.textPrimary)
       .cornerRadius(6)
       .overlay(
         RoundedRectangle(cornerRadius: 6)

@@ -49,8 +49,18 @@ struct GridPattern: Shape {
 // MARK: - Collapse Button
 
 struct CollapseButton: View {
+    static let width: CGFloat = 16
+
     @Binding var isCollapsed: Bool
     let edge: HorizontalEdge
+
+    /// A tab on the outside edge of an open panel; a plain bar button once the panel is folded.
+    private var tabShape: UnevenRoundedRectangle {
+        let outer: CGFloat = isCollapsed ? 0 : 6
+        return edge == .leading
+            ? UnevenRoundedRectangle(bottomTrailingRadius: outer, topTrailingRadius: outer)
+            : UnevenRoundedRectangle(topLeadingRadius: outer, bottomLeadingRadius: outer)
+    }
 
     var body: some View {
         Button {
@@ -61,8 +71,8 @@ struct CollapseButton: View {
             Image(systemName: chevronName)
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(Theme.Colors.textSecondary)
-                .frame(width: 16, height: 44)
-                .background(Theme.Colors.editorPanelElevated)
+                .frame(width: Self.width, height: 44)
+                .background(isCollapsed ? Color.clear : Theme.Colors.editorPanelElevated, in: tabShape)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

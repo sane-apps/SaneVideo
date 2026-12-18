@@ -64,7 +64,7 @@ enum VideoSizeCalculator {
         let videoAspect: CGFloat = 16.0 / 9.0
         let containerAspect = availableSize.width / availableSize.height
 
-        let padding: CGFloat = 16 // Total padding (8 per side)
+        let padding: CGFloat = 48 // 24 per side: clears the panel fold handles and the window edge
         let usableWidth = availableSize.width - padding
         let usableHeight = availableSize.height - padding
 
@@ -127,7 +127,7 @@ struct EditorThumbnailPreviewView: View {
                             .scaleEffect(0.7)
                             .tint(.white)
                         Text("Preparing preview...")
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                             .foregroundColor(.white)
                     }
                     .padding(8)

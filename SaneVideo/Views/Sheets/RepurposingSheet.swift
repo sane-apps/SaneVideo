@@ -57,7 +57,7 @@ struct RepurposingSheet: View {
 
             footerView
         }
-        .frame(width: 800, height: 600)
+        .frame(width: 800, height: 560)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .accessibilityIdentifier("repurposing.sheet")
         .alert("Analysis Error", isPresented: $showingError, actions: {
@@ -177,6 +177,7 @@ struct RepurposingSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .accessibilityIdentifier("repurposing.duration")
 
                     Text(settings.targetDuration.description)
@@ -193,6 +194,7 @@ struct RepurposingSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .accessibilityIdentifier("repurposing.aspect")
 
                     Text(settings.aspectRatio.description)
@@ -210,8 +212,8 @@ struct RepurposingSheet: View {
 
                     Slider(value: Binding(
                         get: { Double(settings.maxShorts) },
-                        set: { settings.maxShorts = Int($0) }
-                    ), in: 1...10, step: 1)
+                        set: { settings.maxShorts = Int($0.rounded()) }
+                    ), in: 1...10)
                     .accessibilityIdentifier("repurposing.max_shorts")
                     .help("Raise for more options; lower for a tighter shortlist.")
                 }

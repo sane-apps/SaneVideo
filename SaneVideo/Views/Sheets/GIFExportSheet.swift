@@ -58,7 +58,7 @@ struct GIFExportSheet: View {
                     if let error = errorMessage {
                         Text(error)
                             .foregroundStyle(.red)
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                     }
                 }
                 .padding(20)
@@ -133,7 +133,7 @@ struct GIFExportSheet: View {
     private var fpsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "gif.fps.header", defaultValue: "Frame Rate"))
-                .font(.caption)
+                .font(.system(size: Theme.Typography.fontSizeXS))
 
             HelperText(
                 text: "Lower frame rates keep the file small. Higher frame rates look smoother but grow fast.",
@@ -149,15 +149,15 @@ struct GIFExportSheet: View {
             .labelsHidden()
 
             Text(String(localized: "gif.fps.footer.low", defaultValue: "Lower = smaller file"))
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .font(.system(size: Theme.Typography.fontSizeXS))
+                .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
         }
     }
 
     private var widthSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "gif.width.header", defaultValue: "Width"))
-                .font(.caption)
+                .font(.system(size: Theme.Typography.fontSizeXS))
 
             HelperText(
                 text: "Width controls sharpness and file size together. Social previews usually look fine at 320px or 480px.",
@@ -197,14 +197,14 @@ struct GIFExportSheet: View {
                 VStack(spacing: 8) {
                     HStack {
                         Text("Start: \(formatTime(startTime))")
-                            .font(.caption.monospacedDigit())
+                            .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
                         Slider(value: $startTime, in: 0...max(0.1, endTime - 0.5))
                             .accessibilityIdentifier("gif.duration.start")
                     }
 
                     HStack {
                         Text("End: \(formatTime(endTime))")
-                            .font(.caption.monospacedDigit())
+                            .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
                         Slider(value: $endTime, in: startTime + 0.5...clipDuration)
                             .accessibilityIdentifier("gif.duration.end")
                     }
@@ -212,7 +212,7 @@ struct GIFExportSheet: View {
             }
 
             Text("Duration: \(formatTime(useFullVideo ? clipDuration : endTime - startTime))")
-                .font(.caption)
+                .font(.system(size: Theme.Typography.fontSizeXS))
                 .foregroundStyle(Color.stone)
         }
     }
@@ -310,7 +310,7 @@ private struct PresetButton: View {
                 Text(subtitle)
                     .foregroundStyle(Color.stone)
             }
-            .font(.caption2)
+            .font(.system(size: Theme.Typography.fontSizeXS))
         }
         .buttonStyle(.bordered)
         .tint(isSelected ? .blue : Color.stone)

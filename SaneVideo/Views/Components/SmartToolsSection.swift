@@ -95,10 +95,10 @@ struct SmartToolsSection: View {
                 .foregroundColor(.white)
               Spacer()
               Text("\(Int(options.silenceThreshold)) dB")
-                .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold, design: .monospaced))
+                .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold).monospacedDigit())
                 .foregroundColor(.white)
             }
-            Slider(value: $options.silenceThreshold, in: -60 ... -20, step: 1)
+            Slider(value: $options.silenceThreshold.rounded(to: 1), in: -60 ... -20)
               .controlSize(.small)
               .tint(Theme.Colors.accent)
           }

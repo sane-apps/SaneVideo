@@ -71,7 +71,7 @@ struct TimelineTracksView: View {
         // LazyHStack with spacers instead of ZStack+offset, so large projects don't load every clip at once.
         let sortedClips = track.clips.sorted { $0.startTime < $1.startTime }
 
-        return LazyHStack(alignment: .top, spacing: 0) {
+        return LazyHStack(alignment: .center, spacing: 0) {
             Rectangle().fill(Color.clear).frame(width: leadingPadding)
 
             ForEach(Array(sortedClips.enumerated()), id: \.element.id) { index, clip in
@@ -189,15 +189,15 @@ struct TimelineTracksView: View {
                 )
                 .frame(width: 16, height: 16)
                 .blur(radius: 2)
-                .offset(y: 2)
+                .offset(y: -3)
 
             Circle()
                 .fill(Color.red)
                 .frame(width: 10, height: 10)
-                .offset(y: 4)
                 .scaleEffect(isScrubbing ? 1.3 : 1.0)
                 .shadow(color: .red.opacity(0.6), radius: isScrubbing ? 8 : 4)
         }
+        .frame(width: Self.playheadWidth)
         .contentShape(Rectangle())
         // Only activate scrubbing if drag starts near playhead AND in ruler area
         // This prevents interference with clip selection and trim handles
@@ -234,11 +234,14 @@ struct TimelineTracksView: View {
                     ServiceContainer.shared.hapticsManager.selection()
                 }
         )
-        // Account for leading padding so playhead aligns with content
-        .offset(x: (isScrubbing ? scrubTime : appState.playbackState.currentTime).seconds * pixelsPerSecond + 10)
+        // Line centered on the time it marks, which starts after the leading padding.
+        .offset(x: (isScrubbing ? scrubTime : appState.playbackState.currentTime).seconds * pixelsPerSecond + 10 - Self.playheadWidth / 2)
         .animation(isScrubbing ? nil : .linear(duration: 0.1), value: appState.playbackState.currentTime)
-        .padding(.top, 4)
+        // The head sits on the ticks, below the time labels, so it never covers "00:00".
+        .padding(.top, 20)
     }
+
+    private static let playheadWidth: CGFloat = 16
 
     // MARK: - Selection Handling
 

@@ -4,7 +4,7 @@ import Foundation
 enum AppConstants {
     // MARK: - Timeline
 
-    static let timelineHeight: CGFloat = 120
+    static let timelineHeight: CGFloat = 96 // 80-point clip with 8 points above and below
     static let pixelsPerSecond: CGFloat = 50.0
 
     // MARK: - UI

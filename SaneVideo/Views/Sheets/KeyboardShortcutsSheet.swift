@@ -21,8 +21,7 @@ struct KeyboardShortcutsSheet: View {
                 .help("Close")
             }
             .padding()
-            .background(Color(NSColor.controlBackgroundColor))
-
+            
             Divider()
 
             ScrollView {
@@ -91,7 +90,7 @@ struct KeyboardShortcutsSheet: View {
                 .padding()
             }
         }
-        .frame(width: 500, height: 800)
+        .frame(width: 500, height: 560) // Fits the smallest window
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
     }
@@ -112,7 +111,8 @@ struct ShortcutSection: View {
                         .saneReadableBody()
                     Spacer()
                     Text(key)
-                        .font(.system(size: Theme.Typography.fontSizeSM, weight: .medium, design: .monospaced))
+                        .font(.system(size: Theme.Typography.fontSizeSM, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.Colors.textPrimary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Theme.Colors.editorPanelElevated)

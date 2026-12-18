@@ -45,20 +45,21 @@ struct AudioSection: View {
 
             if let result = analysisResult {
                 Text(result)
-                    .font(.caption2)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .foregroundColor(Color.stone)
-                    .padding(6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
                     .background(Color.stone.opacity(0.1))
-                    .cornerRadius(4)
+                    .cornerRadius(6)
                     .transition(.smoothScale)
                     .smoothAppear()
             }
 
             HStack(spacing: 4) {
                 Image(systemName: "info.circle")
-                    .font(.caption2)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                 Text("Volume control in toolbar below video")
-                    .font(.caption2)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
             }
             .foregroundColor(Color.stone)
             .padding(.top, 4)

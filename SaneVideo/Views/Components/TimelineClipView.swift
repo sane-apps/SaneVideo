@@ -48,6 +48,13 @@ struct TimelineClipView: View {
         return ClipWaveformCalculator.computeStitchedSamples(originalSamples: originalSamples, clip: clip)
     }
 
+    /// Silent clips get the full height for pictures instead of an empty band.
+    private var hasWaveform: Bool {
+        waveformSamples?.contains { $0 > 0.001 } ?? false
+    }
+
+    private var pictureHeight: CGFloat { hasWaveform ? clipHeight * 0.55 : clipHeight }
+
     var stitchMarkers: [Double] {
         ClipWaveformCalculator.computeStitchMarkers(clip: clip)
     }
@@ -160,7 +167,7 @@ struct TimelineClipView: View {
                             .font(.system(size: 16))
                             .foregroundColor(.white)
                         Text("MEDIA OFFLINE")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 11, weight: .bold))
                             .foregroundColor(.white)
                     }
                 }
@@ -170,12 +177,22 @@ struct TimelineClipView: View {
                     thumbnailStrip
                     clipLabel
                 }
-                .frame(height: clipHeight * 0.55)
+                .frame(height: pictureHeight)
                 .clipped()
 
+                if hasWaveform {
+                    ZStack {
+                        Rectangle().fill(Color(white: 0.15))
+                        waveformDisplay
+                    }
+                    .frame(height: clipHeight * 0.45)
+                    .clipped()
+                }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if !clip.isMissing {
                 ZStack(alignment: .bottom) {
-                    Rectangle().fill(Color(white: 0.15))
-                    waveformDisplay
                     smoothCutOverlay
                     stitchMarkerOverlay
                     durationLabel
@@ -213,7 +230,7 @@ struct TimelineClipView: View {
                     time: originalTime,
                     size: CGSize(width: singleThumbWidth * 2, height: 80 * 2) // Request retina quality
                 )
-                .frame(width: singleThumbWidth, height: clipHeight * 0.55)
+                .frame(width: singleThumbWidth, height: pictureHeight)
                 .clipped()
             }
         }
@@ -223,9 +240,10 @@ struct TimelineClipView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(clip.url.deletingPathExtension().lastPathComponent)
-                    .font(.caption2.bold()).foregroundColor(.white).shadow(color: .black, radius: 2)
+                    .font(.system(size: 11, weight: .semibold)).foregroundColor(.white).shadow(color: .black, radius: 2)
+                    .lineLimit(1)
                 if !clip.removedRanges.isEmpty {
-                    Image(systemName: "scissors.badge.ellipsis").font(.system(size: 8)).foregroundColor(.orange)
+                    Image(systemName: "scissors.badge.ellipsis").font(.system(size: 11)).foregroundColor(.orange)
                 }
             }
             Spacer()
@@ -278,7 +296,11 @@ struct TimelineClipView: View {
         HStack {
             Spacer()
             Text(formatDuration(clip.effectiveDuration))
-                .font(.system(size: 9)).foregroundColor(.white.opacity(0.6)).padding(2)
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .foregroundColor(.white)
+                .padding(.horizontal, 4)
+                .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 3))
+                .padding(4)
         }
     }
 

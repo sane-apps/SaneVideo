@@ -18,7 +18,7 @@ struct LibraryClipRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             ZStack {
                 if let thumb = thumbnail {
                     Image(nsImage: thumb)
@@ -41,16 +41,16 @@ struct LibraryClipRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(displayName)
-                    .font(.caption)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .lineLimit(1)
                 HStack(spacing: 4) {
                     Text(formatDuration(clip.duration))
-                        .font(.caption2)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundColor(Color.stone)
 
                     if !clip.captions.isEmpty {
                         Image(systemName: "captions.bubble.fill")
-                            .font(.system(size: 10))
+                            .font(.system(size: 12))
                             .foregroundColor(.green)
                             .help("Captions ready")
                     }

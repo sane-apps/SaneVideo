@@ -30,12 +30,14 @@ struct EditorLayoutView: View {
                 HStack(spacing: 0) {
                     sidebarPane
                         .frame(width: panels.sidebarCollapsed ? EditorPanels.collapsedWidth : EditorPanels.sidebarWidth)
+                        .zIndex(1) // The fold handle reaches over the center pane.
 
                     centerPane
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     inspectorPane
                         .frame(width: panels.inspectorCollapsed ? EditorPanels.collapsedWidth : EditorPanels.inspectorWidth)
+                        .zIndex(1)
                 }
                 .onChange(of: proxy.size.width, initial: true) { _, width in
                     editorWidth = width
@@ -268,7 +270,7 @@ struct EditorLayoutView: View {
     // MARK: - Layout Panes
 
     private var sidebarPane: some View {
-        ZStack(alignment: .trailing) {
+        ZStack(alignment: panels.sidebarCollapsed ? .center : .trailing) {
             if !panels.sidebarCollapsed {
                 SidebarView(selectedClip: $selectedClip)
                     .frame(width: EditorPanels.sidebarWidth, alignment: .leading)
@@ -278,7 +280,7 @@ struct EditorLayoutView: View {
 
             CollapseButton(isCollapsed: $panels.sidebarCollapsed, edge: .leading)
                 .accessibilityIdentifier(AccessibilityIdentifiers.sidebarToggle)
-                .offset(x: 8)
+                .offset(x: panels.sidebarCollapsed ? 0 : CollapseButton.width)
                 .zIndex(1)
         }
         .background(SaneVideoEditorPanelBackground())
@@ -336,10 +338,10 @@ struct EditorLayoutView: View {
     }
 
     private var inspectorPane: some View {
-        ZStack(alignment: .leading) {
+        ZStack(alignment: panels.inspectorCollapsed ? .center : .leading) {
             CollapseButton(isCollapsed: $panels.inspectorCollapsed, edge: .trailing)
                 .accessibilityIdentifier(AccessibilityIdentifiers.inspectorToggle)
-                .offset(x: -8)
+                .offset(x: panels.inspectorCollapsed ? 0 : -CollapseButton.width)
                 .zIndex(1)
 
             if !panels.inspectorCollapsed {

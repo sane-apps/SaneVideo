@@ -30,7 +30,7 @@ struct EstimateBox: View {
     let label: String
     let value: String
     var icon: String = "doc.fill"
-    var color: Color = .orange
+    var color: Color = Theme.Colors.accentSoft
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

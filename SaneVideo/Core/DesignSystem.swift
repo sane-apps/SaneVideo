@@ -96,7 +96,7 @@ enum Theme {
         static let bodyStrong = Font.system(size: fontSizeMD, weight: .medium)
         static let support = Font.system(size: fontSizeSM)
         static let meta = Font.system(size: fontSizeSM, weight: .medium)
-        static let metaMonospaced = Font.system(size: fontSizeSM, weight: .medium, design: .monospaced)
+        static let metaMonospaced = Font.system(size: fontSizeSM, weight: .medium).monospacedDigit()
         static let badge = Font.system(size: fontSizeXS, weight: .semibold)
 
         static let iconSizeXS: CGFloat = 12
@@ -314,6 +314,8 @@ struct FeatureCallout: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
         )
+        // The coloured bar stretches to any height it is offered; the text decides.
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -327,6 +329,7 @@ struct HelperText: View {
             Image(systemName: icon)
                 .font(.system(size: Theme.Typography.iconSizeSM, weight: .semibold))
                 .foregroundStyle(color)
+                .frame(width: 20)
                 .padding(.top, 1)
 
             Text(text)

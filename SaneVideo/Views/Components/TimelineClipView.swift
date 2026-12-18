@@ -34,7 +34,7 @@ struct TimelineClipView: View {
 
     @State private var waveformLoadTask: Task<Void, Never>?
 
-    private let handleWidth: CGFloat = 14
+    private let handleWidth = ClipTrimHandle.width
     private let clipHeight: CGFloat = 80
     private let snapThreshold: CGFloat = 10
 

@@ -282,7 +282,7 @@ struct TranscriptionEditorView: View {
                                 .frame(width: 72, height: 44)
 
                             Text(style.name)
-                                .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
+                                .font(.system(size: Theme.Typography.fontSizeXS, weight: isSelected ? .semibold : .regular))
                                 .foregroundColor(isSelected ? Theme.Colors.accent : Color.stone)
                                 .lineLimit(1)
                         }

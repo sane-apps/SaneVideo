@@ -57,7 +57,7 @@ struct RepurposingSheet: View {
 
             footerView
         }
-        .frame(width: 800, height: 560)
+        .frame(width: 800, height: 540)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .accessibilityIdentifier("repurposing.sheet")
         .alert("Analysis Error", isPresented: $showingError, actions: {
@@ -248,7 +248,7 @@ struct RepurposingSheet: View {
                 }
             }
             .padding(.horizontal)
-            .padding(.vertical, 8)
+            .padding(.vertical, 14)
 
             Divider()
 
@@ -320,7 +320,9 @@ struct RepurposingSheet: View {
                     exportSelectedShorts()
                 } label: {
                     Label(
-                        "Export \(selectedCandidates.count) Short\(selectedCandidates.count == 1 ? "" : "s")",
+                        selectedCandidates.isEmpty
+                            ? "Export Shorts"
+                            : "Export \(selectedCandidates.count) Short\(selectedCandidates.count == 1 ? "" : "s")",
                         systemImage: "square.and.arrow.up"
                     )
                 }

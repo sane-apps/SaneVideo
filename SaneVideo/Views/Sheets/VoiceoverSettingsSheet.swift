@@ -77,7 +77,7 @@ struct VoiceoverSettingsSheet: View {
                 String(localized: "voiceover.voice.header", defaultValue: "Voice"),
                 systemImage: "person.wave.2.fill"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Pick the voice that best matches the tone of the demo. Premium Apple voices usually sound the most natural.",
@@ -117,7 +117,7 @@ struct VoiceoverSettingsSheet: View {
                 String(localized: "voiceover.settings.header", defaultValue: "Settings"),
                 systemImage: "slider.horizontal.3"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Use speed to match pacing and pitch to adjust tone. Small moves usually sound better than dramatic ones.",
@@ -154,7 +154,7 @@ struct VoiceoverSettingsSheet: View {
                 String(localized: "voiceover.preview.header", defaultValue: "Preview"),
                 systemImage: "play.circle.fill"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Play a short sample before generating the full file so you can hear the current voice, speed, and pitch together.",

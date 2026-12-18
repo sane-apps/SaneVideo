@@ -17,7 +17,7 @@ struct SidebarView: View {
             .labelsHidden()
             .controlSize(.regular)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
             .padding(.vertical, 10)
             .accessibilityIdentifier("sidebar.tabs")
 

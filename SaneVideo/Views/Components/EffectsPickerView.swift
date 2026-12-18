@@ -45,7 +45,7 @@ struct EffectsPickerView: View {
                             }
                         }
                         .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
-                        .padding(.horizontal, 10)
+                        .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .background(selectedCategory == category ? Theme.Colors.accent : Color.stone.opacity(0.2))
                         .foregroundColor(selectedCategory == category ? .white : .primary)

@@ -94,7 +94,7 @@ struct CompactProjectBrowserView: View {
                     Text(group.title)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.Colors.textPrimary.opacity(0.7))
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 6)
                         .padding(.top, 10)
                         .padding(.bottom, 2)
                     ForEach(group.projects) { project in

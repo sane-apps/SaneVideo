@@ -74,9 +74,14 @@ struct VideoSection: View {
                                 : "Record Click Data First"
                         )
                         .saneReadableBodyStrong()
-                        Spacer()
-                        Text(hasCursorData ? "Cursor-guided" : "Click-guided")
-                            .saneReadableMeta()
+                        .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if hasClickData {
+                            Text(hasCursorData ? "Cursor-guided" : "Click-guided")
+                                .saneReadableMeta()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
                     }
                     .padding(12)
                     .background(
@@ -141,12 +146,14 @@ struct VideoSection: View {
                             .font(.system(size: Theme.Typography.iconSizeSM, weight: .semibold))
                         Text(isAnalyzingCrop ? String(localized: "video.action.analyzing", defaultValue: "Analyzing...") : "Analyze + Apply Crop")
                             .saneReadableBodyStrong()
-                        Spacer()
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
                         if isAnalyzingCrop {
                             ProgressView().scaleEffect(0.6)
                         } else {
-                            Text("\(selectedAspectRatio.localizedLabel) · \(selectedAspectRatio.localizedPlatform)")
+                            Text(selectedAspectRatio.localizedLabel)
                                 .saneReadableMeta()
+                                .lineLimit(1)
                         }
                     }
                     .padding(12)
@@ -286,6 +293,7 @@ struct AspectRatioButton: View {
             VStack(spacing: 4) {
                 Image(systemName: option.icon)
                     .font(.system(size: 15, weight: .semibold))
+                    .frame(height: 18) // Symbols differ in height; the tiles must not.
                 Text(option.localizedLabel)
                     .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold))
                 Text(option.localizedPlatform)

@@ -160,6 +160,35 @@ struct AppIntegrationTests {
         }
     }
 
+    @Test("Every icon named in the source exists, so no button or callout shows an empty gap")
+    func icons_AllExist() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0 ..< 3 { root.deleteLastPathComponent() }
+        let files = FileManager.default.enumerator(at: root.appendingPathComponent("SaneVideo"), includingPropertiesForKeys: nil)
+        let pattern = /(?:systemName|systemImage|icon): "([a-z0-9.]+)"/
+        var checked = 0
+        while let file = files?.nextObject() as? URL {
+            guard file.pathExtension == "swift" else { continue }
+            for match in try String(contentsOf: file, encoding: .utf8).matches(of: pattern) {
+                checked += 1
+                let name = String(match.output.1)
+                #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, "\(file.lastPathComponent): \(name)")
+            }
+        }
+        #expect(checked > 100)
+    }
+
+    @Test("Trim handles fit the room the clip leaves at each end")
+    @MainActor
+    func trimHandle_FitsItsSlot() {
+        let clip = VideoClip(url: URL(fileURLWithPath: "/dev/null"), duration: CMTime(seconds: 5, preferredTimescale: 600))
+        let handle = ClipTrimHandle(
+            isLeft: true, clipHeight: 80, pixelsPerSecond: 30, clip: clip, playheadTime: .zero, snapThreshold: 5,
+            isDragging: .constant(false), trimOffset: .constant(0)
+        )
+        #expect(NSHostingController(rootView: handle).sizeThatFits(in: CGSize(width: 200, height: 80)).width == ClipTrimHandle.width)
+    }
+
     @Test("Sliders without tick marks still land on whole steps")
     @MainActor
     func roundedBinding_SnapsToStep() {

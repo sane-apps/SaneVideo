@@ -20,8 +20,11 @@ struct TeleprompterScriptSheet: View {
                 .overlay(alignment: .topLeading) {
                     if notes.text.isEmpty {
                         Text("Type or paste what you want to read while recording.")
+                            .font(.system(size: 15))
                             .foregroundStyle(.secondary)
-                            .padding(16)
+                            // The editor's own text starts here: 10 padding plus the text view's 5.
+                            .padding(.leading, 15)
+                            .padding(.top, 10)
                             .allowsHitTesting(false)
                     }
                 }

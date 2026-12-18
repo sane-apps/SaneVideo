@@ -40,7 +40,7 @@ struct GIFExportSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     HelperText(
-                        text: "Use GIF for short loops and lightweight previews. This writes a plain file to disk and does not host anything for the user.",
+                        text: "Use GIF for short loops and lightweight previews. It saves a plain file on your Mac; nothing is uploaded.",
                         icon: "photo.stack.fill"
                     )
 
@@ -97,7 +97,7 @@ struct GIFExportSheet: View {
                 String(localized: "gif.presets.header", defaultValue: "Quality Presets"),
                 systemImage: "slider.horizontal.below.square.filled.and.square"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Start with a preset, then change frame rate or width only if you need a smaller file or smoother motion.",
@@ -133,7 +133,7 @@ struct GIFExportSheet: View {
     private var fpsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "gif.fps.header", defaultValue: "Frame Rate"))
-                .font(.system(size: Theme.Typography.fontSizeXS))
+                .saneReadableLabel()
 
             HelperText(
                 text: "Lower frame rates keep the file small. Higher frame rates look smoother but grow fast.",
@@ -157,7 +157,7 @@ struct GIFExportSheet: View {
     private var widthSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "gif.width.header", defaultValue: "Width"))
-                .font(.system(size: Theme.Typography.fontSizeXS))
+                .saneReadableLabel()
 
             HelperText(
                 text: "Width controls sharpness and file size together. Social previews usually look fine at 320px or 480px.",
@@ -178,13 +178,12 @@ struct GIFExportSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(String(localized: "gif.duration.header", defaultValue: "Duration"), systemImage: "clock")
-                    .font(.subheadline.weight(.semibold))
+                    .saneReadableLabel()
 
                 Spacer()
 
                 Toggle(String(localized: "gif.duration.full_video", defaultValue: "Full video"), isOn: $useFullVideo)
                     .toggleStyle(.switch)
-                    .labelsHidden()
                     .accessibilityIdentifier("gif.duration.full_video")
             }
 
@@ -311,9 +310,10 @@ private struct PresetButton: View {
                     .foregroundStyle(Color.stone)
             }
             .font(.system(size: Theme.Typography.fontSizeXS))
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
-        .tint(isSelected ? .blue : Color.stone)
+        .tint(isSelected ? Theme.Colors.accent : Color.stone)
         .accessibilityIdentifier(id)
     }
 }

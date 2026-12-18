@@ -26,7 +26,6 @@ struct TimelineControls: View {
     @State private var volume: Float = 1.0
     @State private var isMuted: Bool = false
 
-
     /// One size and one rhythm for the whole bar: 2 points inside a group, 12 between groups.
     enum Metrics {
         static let button: CGFloat = 24
@@ -38,16 +37,20 @@ struct TimelineControls: View {
     }
 
     var body: some View {
-        HStack(spacing: Metrics.betweenGroups) {
-            undoRedoSection
-            timecodeSection
-            Spacer(minLength: 0)
+        HStack(spacing: 0) {
+            HStack(spacing: Metrics.betweenGroups) {
+                undoRedoSection
+                timecodeSection
+            }
+            Spacer(minLength: Metrics.betweenGroups)
             playbackSection
-            Spacer(minLength: 0)
-            volumeControl
-            editingSection
-            timelineSection
-            displayModeToggle
+            Spacer(minLength: Metrics.betweenGroups)
+            HStack(spacing: Metrics.betweenGroups) {
+                volumeControl
+                editingSection
+                timelineSection
+                displayModeToggle
+            }
         }
         .padding(.horizontal, Metrics.edge)
         .frame(height: Metrics.height)
@@ -191,7 +194,7 @@ struct TimelineControls: View {
                 }
             }
             .controlSize(.mini)
-            .frame(width: 56)
+            .frame(width: 48)
             .tint(Theme.Colors.accent)
             .accessibilityIdentifier("player.volume")
             .accessibilityLabel("Volume")
@@ -265,7 +268,7 @@ struct TimelineControls: View {
                 Image(systemName: "minus.magnifyingglass")
                 Slider(value: $zoomLevel, in: TimelineZoomCalculator.minimumZoom ... TimelineZoomCalculator.maximumZoom)
                     .controlSize(.mini)
-                    .frame(width: 64)
+                    .frame(width: 56)
                     .tint(Theme.Colors.accent)
                     .accessibilityIdentifier("timeline.zoom_slider")
                     .accessibilityLabel("Timeline zoom")

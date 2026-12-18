@@ -110,6 +110,7 @@ struct ExportView: View {
                 } label: {
                     Image(systemName: "link")
                         .font(.system(size: 16))
+                        .frame(width: 18, height: 16) // Same height as Export File.
                         .padding(.vertical, 8)
                 }
                 .buttonStyle(.bordered)

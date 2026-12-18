@@ -118,7 +118,7 @@ struct TranscriptExportSheet: View {
                 String(localized: "transcript.format.header", defaultValue: "Format"),
                 systemImage: "doc.badge.gearshape"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Pick PDF when a human will read it, or subtitle formats when another editor or player needs the timing data.",
@@ -141,7 +141,7 @@ struct TranscriptExportSheet: View {
                 String(localized: "transcript.options.header", defaultValue: "Options"),
                 systemImage: "slider.horizontal.3"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             Toggle(
                 String(localized: "transcript.options.timestamps", defaultValue: "Include timestamps"),
@@ -193,7 +193,7 @@ struct TranscriptExportSheet: View {
                 String(localized: "transcript.preview.header", defaultValue: "Preview"),
                 systemImage: "eye"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             ScrollView {
                 Text(generatePreview())

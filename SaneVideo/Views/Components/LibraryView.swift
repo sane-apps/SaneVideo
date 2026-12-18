@@ -44,17 +44,24 @@ struct LibraryView: View {
     @ViewBuilder
     private var clipsListView: some View {
         if let project = appState.projectState.currentProject, !project.timeline.tracks.allSatisfy({ $0.clips.isEmpty }) {
-            List {
-                ForEach(project.timeline.tracks) { track in
-                    Section(header: Text(track.type.rawValue)) {
+            // Same rhythm as the Projects tab: rows 6 points in, headings lined up with their text.
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(project.timeline.tracks.filter { !$0.clips.isEmpty }) { track in
+                        Text(track.type.rawValue.capitalized)
+                            .font(.system(size: Theme.Typography.fontSizeXS, weight: .semibold))
+                            .foregroundStyle(Theme.Colors.textPrimary.opacity(0.7))
+                            .padding(.horizontal, 6)
+                            .padding(.top, 10)
+                            .padding(.bottom, 2)
                         ForEach(track.clips) { clip in
                             LibraryClipRowWrapper(clip: clip, selectedClip: $selectedClip)
                         }
                     }
                 }
+                .padding(.horizontal, 6)
+                .padding(.bottom, 8)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
         } else {
             emptyClipsView
         }
@@ -107,9 +114,6 @@ struct LibraryClipRowWrapper: View {
                 showDeleteConfirmation = true
             }
         }
-        .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6))
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
         .confirmationDialog(
             String(localized: "sidebar.delete.title", defaultValue: "Delete File from Disk?"),
             isPresented: $showDeleteConfirmation,
@@ -217,7 +221,7 @@ struct ImportButtonGroup: View {
 
     private var importVideoButton: some View {
         Button(action: { appState.importVideo() }, label: {
-            Label("Video", systemImage: "film.badge.plus")
+            Label("Video", systemImage: "video.badge.plus")
         })
         .buttonStyle(.bordered)
         .tint(Theme.Colors.accent)

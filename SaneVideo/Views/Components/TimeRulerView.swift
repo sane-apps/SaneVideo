@@ -6,8 +6,10 @@ struct TimeRulerView: View {
     let pixelsPerSecond: CGFloat
     var onSeek: ((TimeInterval) -> Void)?
 
-    private let majorTickHeight: CGFloat = 20
-    private let minorTickHeight: CGFloat = 10
+    /// A labelled tick runs up beside its label, so each time clearly belongs to its tick.
+    private let labelledTickHeight: CGFloat = 36
+    private let majorTickHeight: CGFloat = 12
+    private let minorTickHeight: CGFloat = 6
     private let labelFontSize: CGFloat = 11
 
     var body: some View {
@@ -37,16 +39,16 @@ struct TimeRulerView: View {
 
                 if x > width { break }
 
+                // Labels get more frequent as the user zooms in.
+                let isLabelled = second % labelInterval(for: pixelsPerSecond) == 0
+
                 let majorPath = Path { path in
-                    path.move(to: CGPoint(x: x, y: height - majorTickHeight))
+                    path.move(to: CGPoint(x: x, y: height - (isLabelled ? labelledTickHeight : majorTickHeight)))
                     path.addLine(to: CGPoint(x: x, y: height))
                 }
-                context.stroke(majorPath, with: .color(Color.stone), lineWidth: 1)
+                context.stroke(majorPath, with: .color(Color.stone.opacity(isLabelled ? 0.8 : 0.6)), lineWidth: 1)
 
-                // Labels get more frequent as the user zooms in.
-                let labelInterval = labelInterval(for: pixelsPerSecond)
-
-                if second % labelInterval == 0 {
+                if isLabelled {
                     let timeString = formatTime(TimeInterval(second))
                     let text = Text(timeString)
                         .font(.system(size: labelFontSize))
@@ -68,7 +70,7 @@ struct TimeRulerView: View {
                         path.move(to: CGPoint(x: minorX, y: height - minorTickHeight))
                         path.addLine(to: CGPoint(x: minorX, y: height))
                     }
-                    context.stroke(minorPath, with: .color(Color.stone.opacity(0.5)), lineWidth: 1)
+                    context.stroke(minorPath, with: .color(Color.stone.opacity(0.35)), lineWidth: 1)
                 }
             }
         }

@@ -57,6 +57,12 @@ struct LogView: View {
                             .accessibilityIdentifier("logs.entry.\(entry.id)")
                     }
                 }
+                .overlay {
+                    if logManager.logs.isEmpty {
+                        Text(String(localized: "logs.empty", defaultValue: "No log entries yet"))
+                            .saneReadableSupportText()
+                    }
+                }
                 .onAppear {
                     if let last = logManager.logs.last {
                         proxy.scrollTo(last.id, anchor: .bottom)

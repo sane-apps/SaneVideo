@@ -48,6 +48,7 @@ struct SidebarView: View {
             }
             .padding(12)
         }
+        .saneVideoEditorPanelColorScheme()
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ShowSidebarProjects"))) { _ in
             selectedTab = 2
         }

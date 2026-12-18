@@ -455,6 +455,15 @@ struct SaneVideoAmbientBackground: View {
     }
 }
 
+extension View {
+    /// The editor panels are always dark and draw white text, but AppKit-backed controls inside them
+    /// (List, TextEditor, TextField, segmented Picker) follow the system appearance. In Light appearance
+    /// they turned white under the white text. Pin them to the dark scheme the panels are drawn in.
+    func saneVideoEditorPanelColorScheme() -> some View {
+        environment(\.colorScheme, .dark)
+    }
+}
+
 struct SaneVideoEditorChromeBackground: View {
     var body: some View {
         LinearGradient(

@@ -266,4 +266,52 @@ struct AppIntegrationTests {
         #expect(!LaunchRecordingPreviewPolicy.shouldScheduleRestore(appMode: .editing, isTesting: false))
         #expect(!LaunchRecordingPreviewPolicy.shouldScheduleRestore(appMode: .recording, isTesting: true))
     }
+
+    /// These screens hide from screen capture or appear only mid-recording, so no photo tour can reach them.
+    /// Each is drawn here and saved to the temporary folder for a person to look at.
+    @Test("Screens hidden from screen capture still draw their content")
+    @MainActor
+    func hiddenScreens_DrawTheirContent() async throws {
+        let teleprompter = TeleprompterWindow()
+        let controls = FloatingControlsWindow()
+        let camera = PiPCameraWindow()
+        defer { [teleprompter, controls, camera].forEach { $0.close() } }
+        let finished = QuickAccessOverlay(
+            recordingURL: URL(fileURLWithPath: "/dev/null"), thumbnail: nil,
+            onEdit: {}, onSave: {}, onShare: {}, onDismiss: {}
+        )
+        .environment(AppState())
+        .frame(width: 900, height: 600)
+        let failed = ErrorDisplayView(error: AppError.cameraPermissionDenied, onDismiss: {}, onRetry: {}).frame(width: 480)
+
+        var screens: [(String, NSView)] = [
+            ("teleprompter", try #require(teleprompter.contentView)),
+            ("floating-controls", try #require(controls.contentView)),
+            ("camera", try #require(camera.contentView))
+        ]
+        for (name, view) in [("recording-complete", AnyView(finished)), ("error", AnyView(failed))] {
+            let host = NSHostingView(rootView: AnyView(view.background(Theme.Colors.editorPanel).environment(\.colorScheme, .dark)))
+            host.frame = NSRect(origin: .zero, size: host.fittingSize)
+            screens.append((name, host))
+        }
+        // The recording-complete card fades in.
+        try await Task.sleep(for: .seconds(1))
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SaneVideoScreens")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, view) in screens {
+            view.layoutSubtreeIfNeeded()
+            let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds), "\(name) has no size")
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(name).png"))
+            var shades = Set<Int>()
+            for y in stride(from: 0, to: rep.pixelsHigh, by: 2) {
+                for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
+                    guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                    shades.insert(Int((color.redComponent + color.greenComponent + color.blueComponent) * color.alphaComponent * 10))
+                }
+            }
+            #expect(shades.count > 5, "\(name) drew blank")
+        }
+    }
 }

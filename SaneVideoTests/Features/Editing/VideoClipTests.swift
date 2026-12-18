@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import CoreImage
 import CoreMedia
 import Foundation
 import Testing
@@ -244,6 +245,19 @@ struct VideoClipTests {
 
     let service = VoiceoverService()
     #expect(service.selectedVoiceId == service.availableVoices.first?.identifier ?? "")
+  }
+
+  @Test("Background blur keeps the picture edges bright")
+  func backgroundBlurKeepsEdgesBright() {
+    let white = CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 120, height: 80))
+    let blurred = PersonSegmentationService.blurred(white, radius: 20)
+    #expect(blurred.extent == white.extent)
+    var corner = [UInt8](repeating: 0, count: 4)
+    CIContext().render(
+      blurred, toBitmap: &corner, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+      format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)
+    )
+    #expect(corner.allSatisfy { $0 >= 250 })
   }
 
   @Test("Create Shorts counts clips in plain words")

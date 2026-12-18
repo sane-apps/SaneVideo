@@ -69,25 +69,22 @@ actor PersonSegmentationService {
         cachedRequest = nil
     }
 
+    /// Blurs the whole picture. Clamping first keeps the edges from fading to black.
+    static func blurred(_ image: CIImage, radius: Float) -> CIImage {
+        image.clampedToExtent().applyingGaussianBlur(sigma: Double(radius)).cropped(to: image.extent)
+    }
+
     /// Apply background blur to image, keeping person sharp
     func applyBackgroundBlur(to image: CIImage, blurRadius: Float = 20, reuseRequest: Bool = true) async throws -> CIImage {
         let mask = try await generateMask(for: image, reuseRequest: reuseRequest)
 
-        guard let blurFilter = CIFilter(name: "CIGaussianBlur") else {
-            throw SegmentationError.filterFailed
-        }
-        blurFilter.setValue(image, forKey: kCIInputImageKey)
-        blurFilter.setValue(blurRadius, forKey: kCIInputRadiusKey)
-
-        guard let blurredImage = blurFilter.outputImage else {
-            throw SegmentationError.filterFailed
-        }
+        let blurredImage = Self.blurred(image, radius: blurRadius)
 
         guard let blendFilter = CIFilter(name: "CIBlendWithMask") else {
             throw SegmentationError.filterFailed
         }
         blendFilter.setValue(image, forKey: kCIInputImageKey)
-        blendFilter.setValue(blurredImage.cropped(to: image.extent), forKey: kCIInputBackgroundImageKey)
+        blendFilter.setValue(blurredImage, forKey: kCIInputBackgroundImageKey)
         blendFilter.setValue(mask, forKey: kCIInputMaskImageKey)
 
         return blendFilter.outputImage ?? image

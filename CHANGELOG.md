@@ -4,6 +4,12 @@ All notable changes to SaneVideo are documented here.
 
 ---
 
+## [1.1.2] - 2026-12-17
+
+- This update no longer sends anonymous usage counts.
+
+---
+
 ## [1.1.1] - 2026-10-18
 
 Fixes for Clean Up, Shorts, GIFs and captions.

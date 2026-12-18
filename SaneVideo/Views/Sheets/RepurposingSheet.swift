@@ -144,7 +144,7 @@ struct RepurposingSheet: View {
                                         .foregroundStyle(Theme.Colors.accentSoft)
                                 }
                             }
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 6)
                             .padding(.horizontal, 10)
                             .background(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)

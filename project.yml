@@ -120,7 +120,7 @@ targets:
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app
         MARKETING_VERSION: 1.1.2
-        CURRENT_PROJECT_VERSION: 13
+        CURRENT_PROJECT_VERSION: 1102
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
@@ -194,7 +194,7 @@ targets:
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app
         MARKETING_VERSION: 1.1.2
-        CURRENT_PROJECT_VERSION: 13
+        CURRENT_PROJECT_VERSION: 1102
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
@@ -264,7 +264,7 @@ targets:
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app-setapp
         MARKETING_VERSION: 1.1.2
-        CURRENT_PROJECT_VERSION: 13
+        CURRENT_PROJECT_VERSION: 1102
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SETAPP"

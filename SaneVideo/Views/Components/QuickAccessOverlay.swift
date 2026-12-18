@@ -138,6 +138,8 @@ struct QuickAccessOverlay: View {
                 isVisible = true
             }
         }
+        // White text on a panel that otherwise turns light with the system.
+        .saneVideoEditorPanelColorScheme()
     }
 
     private func dismissWithAnimation(completion: (() -> Void)? = nil) {
@@ -175,8 +177,8 @@ struct QuickAccessButton: View {
                     .background {
                         if isPrimary {
                             Circle()
-                                .fill(.blue.gradient)
-                                .shadow(color: .blue.opacity(0.4), radius: 10)
+                                .fill(Theme.Colors.accent.gradient)
+                                .shadow(color: Theme.Colors.accent.opacity(0.4), radius: 10)
                         } else {
                             Circle()
                                 .fill(.ultraThinMaterial)
@@ -192,7 +194,7 @@ struct QuickAccessButton: View {
                         .foregroundStyle(.primary)
 
                     Text(subtitle)
-                        .font(.system(size: 12))
+                        .font(.system(size: 13))
                         .foregroundStyle(Color.stone)
                 }
             }

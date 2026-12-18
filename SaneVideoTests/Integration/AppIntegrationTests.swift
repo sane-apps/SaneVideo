@@ -286,7 +286,8 @@ struct AppIntegrationTests {
         let teleprompter = TeleprompterWindow()
         let controls = FloatingControlsWindow()
         let camera = PiPCameraWindow()
-        defer { [teleprompter, controls, camera].forEach { $0.close() } }
+        var stages: [NSWindow] = []
+        defer { ([teleprompter, controls, camera] + stages).forEach { $0.close() } }
         let finished = QuickAccessOverlay(
             recordingURL: URL(fileURLWithPath: "/dev/null"), thumbnail: nil,
             onEdit: {}, onSave: {}, onShare: {}, onDismiss: {}
@@ -303,6 +304,13 @@ struct AppIntegrationTests {
         for (name, view) in [("recording-complete", AnyView(finished)), ("error", AnyView(failed))] {
             let host = NSHostingView(rootView: AnyView(view.background(Theme.Colors.editorPanel).environment(\.colorScheme, .dark)))
             host.frame = NSRect(origin: .zero, size: host.fittingSize)
+            // The recording-complete card stays clear until it appears, and views appear only in a window on screen.
+            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
+            window.orderBack(nil)
+            stages.append(window)
             screens.append((name, host))
         }
         // The recording-complete card fades in.

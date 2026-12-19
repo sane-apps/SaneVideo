@@ -58,8 +58,8 @@ struct ShortCandidateCard: View {
                     .font(Theme.Typography.badge)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(scoreColor.opacity(0.2))
-                    .foregroundStyle(scoreColor)
+                    .background(scoreColor.opacity(0.6))
+                    .foregroundStyle(.white)
                     .cornerRadius(4)
 
                 Text(formatTime(candidate.startTime))

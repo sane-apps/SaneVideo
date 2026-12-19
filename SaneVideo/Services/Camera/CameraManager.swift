@@ -2,6 +2,7 @@
 import AppKit
 @preconcurrency import Combine
 import OSLog
+import os
 
 @MainActor
 @Observable
@@ -170,6 +171,11 @@ final class CameraManager: NSObject, CameraServiceProtocol {
       AppLogger.camera.info("🧪 CameraManager: Skipping start (Test Environment detected)")
       self.isActive = true
       return
+    }
+
+    if TestEnvironment.blocksCapture {
+      AppLogger.camera.info("Camera blocked for this run")
+      throw AppError.noCameraFound
     }
 
     ServiceContainer.shared.permissionManager.checkCameraPermission()
@@ -451,6 +457,12 @@ final class CameraManager: NSObject, CameraServiceProtocol {
     resolution: SaneExportSettings.ExportResolution,
     fps: Double
   ) async -> AVCaptureSession? {
+    #if DEBUG
+      if let seconds = TestEnvironment.madeUpCameraStopSeconds {
+        AppLogger.camera.info("Using a made-up camera that takes \(seconds)s to stop")
+        return MadeUpSlowSession(stopSeconds: seconds)
+      }
+    #endif
     AppLogger.camera.info("Setting up capture session...")
     let session = AVCaptureSession()
     session.beginConfiguration()
@@ -705,3 +717,23 @@ final class CameraManager: NSObject, CameraServiceProtocol {
     }
   }
 }
+
+#if DEBUG
+  /// Proves Quit does not wait for a camera macOS is slow to stop, without opening a camera.
+  private final class MadeUpSlowSession: AVCaptureSession, @unchecked Sendable {
+    private let stopSeconds: Double
+    private let running = OSAllocatedUnfairLock(initialState: false)
+
+    init(stopSeconds: Double) {
+      self.stopSeconds = stopSeconds
+      super.init()
+    }
+
+    override var isRunning: Bool { running.withLock { $0 } }
+    override func startRunning() { running.withLock { $0 = true } }
+    override func stopRunning() {
+      Thread.sleep(forTimeInterval: stopSeconds)
+      running.withLock { $0 = false }
+    }
+  }
+#endif

@@ -114,6 +114,7 @@ struct ExportView: View {
                         .padding(.vertical, 5)
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .controlSize(.large)
                 .disabled(isExporting || isTimelineEmpty)
                 .accessibilityIdentifier("export.action.share_link")
@@ -146,6 +147,7 @@ struct ExportView: View {
                         .accessibilityIdentifier(AccessibilityIdentifiers.moreOptionsButton)
                 }
                 .menuStyle(.borderlessButton)
+                .tint(Theme.Colors.accentSoft)
                 .frame(width: 120)
                 .help("Thumbnail, GIF and voiceover.")
     

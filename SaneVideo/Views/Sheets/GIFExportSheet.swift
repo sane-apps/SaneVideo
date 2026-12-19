@@ -76,7 +76,7 @@ struct GIFExportSheet: View {
                 onAction: { exportGIF() }
             )
         }
-        .frame(width: 420, height: 520)
+        .sheetSize(width: 420, minHeight: 520)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
         .onAppear {
@@ -166,6 +166,7 @@ struct GIFExportSheet: View {
                 }
             }
             .pickerStyle(.menu)
+            .tint(Theme.Colors.accentSoft)
             .labelsHidden()
         }
     }

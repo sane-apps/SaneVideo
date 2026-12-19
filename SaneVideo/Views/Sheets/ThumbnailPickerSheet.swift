@@ -145,6 +145,7 @@ struct ThumbnailPickerSheet: View {
                     .font(Theme.Typography.meta)
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .accessibilityIdentifier("thumbnail.action.toggle_custom")
             }
 
@@ -343,6 +344,7 @@ struct ThumbnailPickerSheet: View {
                 Label(String(localized: "thumbnail.footer.options", defaultValue: "Options"), systemImage: "ellipsis.circle")
             }
             .menuStyle(.borderlessButton)
+            .tint(Theme.Colors.accentSoft)
             .fixedSize()
             .accessibilityIdentifier("thumbnail.action.options")
 

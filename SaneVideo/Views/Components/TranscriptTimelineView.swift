@@ -81,6 +81,7 @@ struct TranscriptTimelineView: View {
                         .font(.caption)
                 }
                 .buttonStyle(.borderless)
+                .tint(Theme.Colors.accentSoft)
             }
             .padding()
             
@@ -123,7 +124,7 @@ struct TranscriptTimelineView: View {
                 if let selectedRange = selectedTextRange {
                     Text("Selected: \(selectedRange.length) characters")
                         .font(.caption)
-                        .foregroundColor(Theme.Colors.accent)
+                        .foregroundColor(Theme.Colors.accentSoft)
                 }
             }
             .padding()

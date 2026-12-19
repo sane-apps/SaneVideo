@@ -205,7 +205,7 @@ class AppState {
     /// Only runs when access is already granted, so it never raises a permission prompt.
     func restoreCameraIfWanted() {
         let wanted = UserDefaults.standard.object(forKey: Self.cameraWantedKey) as? Bool ?? true
-        guard !isTesting, wanted, !isScreenSharing, !cameraEnabled,
+        guard !isTesting, !TestEnvironment.blocksCapture, wanted, !isScreenSharing, !cameraEnabled,
               AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
         AppLogger.camera.info("Recorder opened: turning the camera on")
         cameraEnabled = true

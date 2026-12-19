@@ -63,7 +63,7 @@ struct VoiceoverSettingsSheet: View {
                 onAction: { generateVoiceover() }
             )
         }
-        .frame(width: 450, height: 520)
+        .sheetSize(width: 450, minHeight: 520)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
         .onAppear {
@@ -173,6 +173,7 @@ struct VoiceoverSettingsSheet: View {
                     )
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .accessibilityIdentifier("voiceover.preview.play")
                 .help("Play a short system voice sample with the current settings.")
 
@@ -185,6 +186,7 @@ struct VoiceoverSettingsSheet: View {
                     )
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .accessibilityIdentifier("voiceover.preview.stop")
                 .help("Stop the sample playback.")
             }

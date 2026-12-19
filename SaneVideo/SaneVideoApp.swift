@@ -66,6 +66,8 @@ struct SaneVideoApp: App {
                         }
                     )
                     .preferredColorScheme(.dark)
+                    // The welcome paints the whole window; without this macOS draws a grey strip over its top.
+                    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                 } else {
                     MainContentView()
                         .environment(licenseService)

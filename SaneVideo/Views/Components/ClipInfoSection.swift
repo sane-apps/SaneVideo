@@ -47,6 +47,7 @@ struct ClipInfoSection: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
+                    .tint(Theme.Colors.accentSoft)
                     .controlSize(.small)
                     .accessibilityIdentifier("clip_info.locate_file")
                     .accessibilityLabel("Locate missing file")

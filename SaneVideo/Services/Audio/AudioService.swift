@@ -124,6 +124,11 @@ class AudioService: NSObject, AudioServiceProtocol {
       return
     }
 
+    if TestEnvironment.blocksCapture {
+      AppLogger.audio.info("Microphone blocked for this run")
+      return
+    }
+
     Task {
       AppLogger.audio.info("start() called")
 

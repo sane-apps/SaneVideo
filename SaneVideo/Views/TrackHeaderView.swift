@@ -112,6 +112,7 @@ struct AddTrackButton: View {
             .cornerRadius(8)
         }
         .menuStyle(.borderlessButton)
+        .tint(Theme.Colors.accentSoft)
         .fixedSize()
         .padding(.top, 8)
         .padding(.leading, 8)

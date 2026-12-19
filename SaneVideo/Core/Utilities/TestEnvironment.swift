@@ -59,6 +59,22 @@ enum TestEnvironment {
         isTesting || env["SANEAPPS_PERMISSIONLESS_AUTOMATION"] == "1"
     }
 
+    /// Photo and test runs set this: the camera and microphone then never start, whatever is pressed.
+    static var blocksCapture: Bool {
+        blocksCapture(in: env)
+    }
+
+    static func blocksCapture(in environment: [String: String]) -> Bool {
+        environment["SANEVIDEO_NO_CAPTURE"] == "1"
+    }
+
+    #if DEBUG
+        /// Seconds a made-up camera takes to stop. It has no input, so no real camera is opened.
+        static var madeUpCameraStopSeconds: Double? {
+            env["SANEVIDEO_MADE_UP_CAMERA_STOP_SECONDS"].flatMap(Double.init)
+        }
+    #endif
+
     /// True only for explicit opt-in hardware test runs.
     static var allowsHardwareIntegration: Bool {
         env["SANEVIDEO_ENABLE_HARDWARE_TESTS"] == "1"

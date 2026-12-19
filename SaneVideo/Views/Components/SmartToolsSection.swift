@@ -51,6 +51,7 @@ struct SmartToolsSection: View {
           .font(.system(size: 13, weight: .medium))
       }
       .menuStyle(.borderlessButton)
+      .tint(Theme.Colors.accentSoft)
       .fixedSize()
       .padding(.trailing, -6) // The menu keeps 6 points after its arrow; line it up with the arrows below.
       .accessibilityIdentifier(AccessibilityIdentifiers.presetsMenu)
@@ -180,6 +181,7 @@ struct SmartToolsSection: View {
               .font(.system(size: Theme.Typography.fontSizeSM))
           }
           .buttonStyle(.bordered)
+          .tint(Theme.Colors.accentSoft)
           .controlSize(.small)
           .accessibilityIdentifier(AccessibilityIdentifiers.magicFixCancelButton)
         }
@@ -244,6 +246,7 @@ struct SmartToolsSection: View {
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderless)
+      .tint(Theme.Colors.accentSoft)
       .disabled(isOperationInProgress)
       .help("Undo the last cleanup and run it again with these settings")
       .accessibilityIdentifier("magicFix.regenerateButton")

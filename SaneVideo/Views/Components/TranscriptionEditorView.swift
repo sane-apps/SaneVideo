@@ -237,7 +237,7 @@ struct TranscriptionEditorView: View {
                 if let project = appState.projectState.currentProject {
                     Text(project.captionStyle.name)
                         .font(.system(size: Theme.Typography.fontSizeXS, weight: .semibold))
-                        .foregroundColor(Theme.Colors.accent)
+                        .foregroundColor(Theme.Colors.accentSoft)
                 }
 
                 Button {

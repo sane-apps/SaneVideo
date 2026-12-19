@@ -85,6 +85,7 @@ struct ErrorDisplayView: View {
                     onDismiss()
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
 
                 if showingDetails {
                     Button("Hide Details") {
@@ -93,6 +94,7 @@ struct ErrorDisplayView: View {
                         }
                     }
                     .buttonStyle(.borderless)
+                    .tint(Theme.Colors.accentSoft)
                 } else {
                     Button("Show Details") {
                         withAnimation {
@@ -100,6 +102,7 @@ struct ErrorDisplayView: View {
                         }
                     }
                     .buttonStyle(.borderless)
+                    .tint(Theme.Colors.accentSoft)
                 }
             }
             .padding(.top, 8)

@@ -64,7 +64,7 @@ struct CompactProjectBrowserView: View {
         if selectedIds.count > 1 {
             Text("\(selectedIds.count) selected")
                 .font(.system(size: 13))
-                .foregroundColor(Theme.Colors.accent)
+                .foregroundColor(Theme.Colors.accentSoft)
         } else {
             Text("\(projects.count) project\(projects.count == 1 ? "" : "s")")
                 .font(.system(size: 13))
@@ -83,6 +83,7 @@ struct CompactProjectBrowserView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
+        .tint(Theme.Colors.accentSoft)
         .help("New Project")
     }
 

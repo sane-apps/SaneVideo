@@ -107,7 +107,7 @@ struct TranscriptExportSheet: View {
                 onAction: { exportTranscript() }
             )
         }
-        .frame(width: 450, height: 520)
+        .sheetSize(width: 450, minHeight: 520)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
     }
@@ -133,6 +133,7 @@ struct TranscriptExportSheet: View {
                 }
             }
             .pickerStyle(.menu)
+            .tint(Theme.Colors.accentSoft)
             .labelsHidden()
         }
     }

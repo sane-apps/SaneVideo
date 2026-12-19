@@ -135,6 +135,7 @@ struct MLEffectsExportSection: View {
                         }
                         .font(Theme.Typography.meta)
                         .buttonStyle(.bordered)
+                        .tint(Theme.Colors.accentSoft)
                     }
                 }
                 .padding(8)

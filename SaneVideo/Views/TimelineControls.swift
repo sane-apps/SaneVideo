@@ -166,6 +166,7 @@ struct TimelineControls: View {
             }
         )
         .menuStyle(.borderlessButton)
+        .tint(Theme.Colors.accentSoft)
         .fixedSize()
         .help("Playback Speed")
         .accessibilityIdentifier("player.speed")

@@ -159,6 +159,7 @@ struct GeneralSettingsView: View {
                         }
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .help("Choose how SaneVideo looks on this Mac.")
                     .accessibilityIdentifier("settings.theme_picker")
                 }
@@ -180,6 +181,7 @@ struct GeneralSettingsView: View {
                                 }
                             }
                             .labelsHidden()
+                            .tint(Theme.Colors.accentSoft)
                         } else {
                             Text(updateCheckFrequency.title)
                                 .foregroundStyle(.white)
@@ -262,6 +264,7 @@ struct ExportSettingsView: View {
                         Text("4K UHD").tag(SaneExportSettings.ExportResolution.uhd4K)
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .accessibilityIdentifier("settings.resolution_picker")
                     .help("Choose the default export resolution.")
                 }
@@ -274,6 +277,7 @@ struct ExportSettingsView: View {
                         Text("H.264").tag(AVVideoCodecType.h264)
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .accessibilityIdentifier("settings.codec_picker")
                     .help("Choose the default video codec.")
                 }

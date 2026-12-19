@@ -40,6 +40,7 @@ struct SidebarView: View {
                         .font(.system(size: 15))
                 }
                 .buttonStyle(.borderless)
+                .tint(Theme.Colors.accentSoft)
                 .help("Help and keyboard shortcuts")
                 Spacer()
                 if OpenSourceRelease.donationURL != nil {

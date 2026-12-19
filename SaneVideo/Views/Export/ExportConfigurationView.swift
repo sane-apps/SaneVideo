@@ -57,6 +57,7 @@ struct ExportConfigurationView: View {
                             Text(String(localized: "export.res.sd", defaultValue: "720p")).tag(SaneExportSettings.ExportResolution.hd720)
                         }
                         .pickerStyle(.menu)
+                        .tint(Theme.Colors.accentSoft)
                         .labelsHidden()
                         .frame(maxWidth: 120, alignment: .leading)
                         .accessibilityIdentifier("export.resolution_picker")
@@ -76,6 +77,7 @@ struct ExportConfigurationView: View {
                             Text(String(localized: "export.codec.prores", defaultValue: "ProRes (Best for Editing)")).tag(AVVideoCodecType.proRes422)
                         }
                         .pickerStyle(.menu)
+                        .tint(Theme.Colors.accentSoft)
                         .labelsHidden()
                         .frame(minWidth: 220, maxWidth: 260, alignment: .leading)
                         .accessibilityIdentifier("export.format_picker")

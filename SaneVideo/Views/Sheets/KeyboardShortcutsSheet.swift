@@ -90,7 +90,7 @@ struct KeyboardShortcutsSheet: View {
                 .padding()
             }
         }
-        .frame(width: 500, height: 560) // Fits the smallest window
+        .sheetSize(width: 500, minHeight: 560)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
     }

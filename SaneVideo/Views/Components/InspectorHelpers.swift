@@ -27,7 +27,7 @@ struct CollapsibleSection<Content: View>: View {
                     if let badge {
                         Text(badge)
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Theme.Colors.accent)
+                            .foregroundStyle(Theme.Colors.accentSoft)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")

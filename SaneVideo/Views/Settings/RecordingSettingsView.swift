@@ -19,6 +19,7 @@ struct RecordingSettingsView: View {
                         Text("4K UHD").tag(SaneExportSettings.ExportResolution.uhd4K)
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .help("Choose the resolution for new camera recordings.")
                     .accessibilityIdentifier("settings.recording.resolution_picker")
                 }
@@ -29,6 +30,7 @@ struct RecordingSettingsView: View {
                         Text("60 fps").tag(60.0)
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .help("30 fps suits most videos. Use 60 fps for fast movement.")
                     .accessibilityIdentifier("settings.recording.fps_picker")
                 }

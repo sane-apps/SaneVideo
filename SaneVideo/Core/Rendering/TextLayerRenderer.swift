@@ -35,9 +35,10 @@ enum TextLayerRenderer {
         NSGraphicsContext.current = nsContext
 
         for layer in layers {
+            // Frames are measured from the top, as the editor shows them; this context counts from the bottom.
             var rect = CGRect(
                 x: layer.frame.origin.x * size.width,
-                y: layer.frame.origin.y * size.height,
+                y: (1 - layer.frame.maxY) * size.height,
                 width: layer.frame.width * size.width,
                 height: layer.frame.height * size.height
             )
@@ -79,7 +80,9 @@ enum TextLayerRenderer {
             if isItalic { fontTraits.insert(.italicFontMask) }
 
             let baseFontSize = layer.isCaption ? size.height * 0.05 : size.height * 0.042
-            let preferredFontSize = style?.fontSize ?? baseFontSize
+            // Styles are sized for a 1080-line frame; larger and smaller exports keep the same look.
+            let styleScale = min(size.width, size.height) / 1080
+            let preferredFontSize = style.map { $0.fontSize * styleScale } ?? baseFontSize
             let baseFont: NSFont = {
                 if let customFont = NSFont(name: fontName, size: preferredFontSize) {
                     return NSFontManager.shared.convert(customFont, toHaveTrait: fontTraits)
@@ -95,8 +98,8 @@ enum TextLayerRenderer {
                 let s = NSShadow()
                 if let style = style, style.shadowRadius > 0 {
                     s.shadowColor = style.shadowColor.flatMap { NSColor(hex: $0) } ?? NSColor.black.withAlphaComponent(0.8)
-                    s.shadowOffset = CGSize(width: 2, height: -2)
-                    s.shadowBlurRadius = style.shadowRadius
+                    s.shadowOffset = CGSize(width: 2 * styleScale, height: -2 * styleScale)
+                    s.shadowBlurRadius = style.shadowRadius * styleScale
                 } else {
                     s.shadowColor = NSColor.black.withAlphaComponent(0.8)
                     s.shadowOffset = CGSize(width: 2, height: -2)
@@ -142,12 +145,21 @@ enum TextLayerRenderer {
 
             context.saveGState()
 
+            if layer.isCaption {
+                // The editor centres the caption in its band, so centre it here too.
+                let height = ceil(attributedString.boundingRect(
+                    with: CGSize(width: rect.width, height: .greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
+                ).height)
+                rect = CGRect(x: rect.minX, y: rect.midY - height / 2, width: rect.width, height: height)
+            }
+
             let midX = rect.midX
             let midY = rect.midY
 
             context.translateBy(x: midX, y: midY)
 
-            context.rotate(by: CGFloat(layer.rotation))
+            context.rotate(by: -CGFloat(layer.rotation)) // clockwise, like the editor
             context.scaleBy(x: layer.scale, y: layer.scale)
 
             context.translateBy(x: -midX, y: -midY)

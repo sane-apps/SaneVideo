@@ -63,15 +63,24 @@ struct RecordingFileSurvivalTests {
         #expect(try await abs(AVURLAsset(url: finished).load(.duration).seconds - 25) < 0.2)
     }
 
-    @Test("A take made without sound stays without sound")
-    func silentTakeHasNoSoundTrack() async throws {
+    @Test("A silent camera take finishes with every configured track covered", arguments: [false, true])
+    func silentCameraTake(micEnabled: Bool) async throws {
         let folder = try TestMedia.makeTempDirectory("NoSound")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let writer = VideoWriter(targetSize: Self.size)
+        let writer = VideoWriter(targetSize: Self.size, includesMicrophone: micEnabled)
         try writer.start(outputURL: folder.appendingPathComponent("take.mp4"), targetFrameRate: 30)
-        try await write(seconds: 5, withMic: false, to: writer)
+        try await write(seconds: 12, withMic: false, to: writer)
+        // finish returns a URL only for .completed with no writer error.
         let finished = try #require(await writer.finish())
-        #expect(try await AVURLAsset(url: finished).loadTracks(withMediaType: .audio).isEmpty)
+        let asset = AVURLAsset(url: finished)
+        #expect(try await abs(asset.load(.duration).seconds - 12) < 0.1)
+        let tracks = try await asset.loadTracks(withMediaType: .audio)
+        #expect(tracks.count == (micEnabled ? 2 : 1))
+        for track in tracks {
+            let range = try await track.load(.timeRange)
+            #expect(abs(range.start.seconds) < 0.1)
+            #expect(abs(range.duration.seconds - 12) < 0.1)
+        }
     }
 
     @Test("Sound that goes missing for a moment does not pull later sound ahead of the picture")
@@ -206,7 +215,7 @@ struct RecordingFileSurvivalTests {
         #expect(FileManager.default.fileExists(atPath: url.path))
     }
 
- the file, the take is kept and not deleted")
+    @Test("A failed finish keeps the recording file")
     func failedFinishKeepsTheFile() async throws {
         let folder = try TestMedia.makeTempDirectory("FailedFinish")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -246,12 +255,19 @@ struct EveryStopKeepsTheTakeTests {
         try Data([1, 2, 3]).write(to: partial)
         let app = AppState()
         let presenter = ServiceContainer.shared.errorPresenter
-        defer { presenter.dismiss() }
-        app.presentRecordingResult(nil, attemptedFile: partial)
+        defer { presenter.clearAll() }
+        presenter.present(AppError.recordingEngineError("The camera stopped, so recording ended."))
+        for _ in 0 ..< 2 {
+            app.presentRecordingResult(nil, attemptedFile: partial)
+        }
+        #expect(presenter.activeError?.localizedDescription.contains("partial file") == true)
+        presenter.dismiss()
         #expect(app.recordingSaveFailed)
         #expect(!app.showQuickAccessOverlay)
         #expect(app.quickAccessRecordingURL == nil)
         #expect(presenter.activeError?.localizedDescription.contains("partial file") == true)
+        presenter.dismiss()
+        #expect(presenter.activeError?.localizedDescription.contains("camera stopped") == true)
         #expect(FileManager.default.fileExists(atPath: partial.path))
     }
 

@@ -143,7 +143,7 @@ class RecordingEngine: NSObject {
       // The owner stops the recording, so the file it saves becomes a project like any other take.
       await MainActor.run {
         self.onError?(.recordingEngineError(
-          "The camera stopped, so recording ended. Everything up to that point was saved. (\(error.localizedDescription))"))
+          "The camera stopped, so recording ended. (\(error.localizedDescription))"))
       }
     }
   }

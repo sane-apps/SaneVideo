@@ -83,7 +83,7 @@ class ErrorPresenter {
                 let removed = errorQueue.remove(at: indexToRemove)
                 AppLogger.general.warning("⚠️ Error queue full, dropped: \(removed.localizedDescription)")
             } else {
-                let removed = errorQueue.removeFirst()
+                let removed = errorQueue.removeLast()
                 AppLogger.general.warning("⚠️ Error queue full (all critical), dropped oldest: \(removed.localizedDescription)")
             }
         }
@@ -96,6 +96,7 @@ class ErrorPresenter {
         switch error {
         case .projectSaveFailed,
              .projectLoadFailed,
+             .recordingSaveIncomplete,
              .recordingEngineError,
              .diskSpaceLow,
              .cameraPermissionDenied,

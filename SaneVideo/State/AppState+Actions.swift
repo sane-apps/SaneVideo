@@ -110,8 +110,7 @@ extension AppState {
             let detail = FileManager.default.fileExists(atPath: attemptedFile.path)
                 ? "A partial file remains in Movies > SaneVideo > Recordings. It may be missing the end or may not play."
                 : "No recording file was found in Movies > SaneVideo > Recordings."
-            ServiceContainer.shared.errorPresenter.present(AppError.recordingEngineError(
-                "SaneVideo could not finish saving this recording. " + detail))
+            ServiceContainer.shared.errorPresenter.present(AppError.recordingSaveIncomplete(detail))
         } else {
             RecordingInProgress.clear()
             AppLogger.general.warning("⚠️ No recording URL returned")

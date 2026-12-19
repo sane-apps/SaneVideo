@@ -32,7 +32,7 @@ SaneVideo is free, with 100% Transparent Code (PolyForm Shield). Every recording
 
 ## Download
 
-**[Download SaneVideo](https://sanevideo.com)** or clone the source. Current release: **1.1.0**. The app is signed, notarized, and built for local screen, camera, and microphone recording without uploading your footage to SaneApps servers.
+**[Download SaneVideo](https://sanevideo.com)** or clone the source. Current release: **1.1.3**. The app is signed, notarized, and built for local screen, camera, and microphone recording without uploading your footage to SaneApps servers.
 
 Support: [GitHub Sponsors](https://github.com/sponsors/MrSaneApps) · Contribute: https://github.com/sane-apps/SaneVideo
 

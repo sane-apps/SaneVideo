@@ -51,6 +51,24 @@ struct AppIntegrationTests {
         )
     }
 
+    /// Closing the window asks to quit from a main-actor task. The quit then waits for cleanup that runs on
+    /// the main queue, so it must start outside that task. `false` shows the hang this guards against.
+    @Test("Quit leaves the main queue free for the cleanup it waits for", arguments: [true, false])
+    @MainActor
+    func appQuit_LetsCleanupRun(throughAppQuit: Bool) async {
+        let cleanupRan: Bool = await withCheckedContinuation { done in
+            let quit: @MainActor @Sendable () -> Void = {
+                nonisolated(unsafe) var ran = false
+                DispatchQueue.main.async { ran = true }
+                let deadline = Date().addingTimeInterval(1)
+                while !ran, Date() < deadline { RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.05)) }
+                done.resume(returning: ran)
+            }
+            DispatchQueue.main.async { throughAppQuit ? AppQuit.request(quit) : quit() }
+        }
+        #expect(cleanupRan == throughAppQuit)
+    }
+
     @Test("Welcome and license windows hug their content instead of the editor frame")
     func mainWindowLayoutPolicy_WelcomeAndLicenseHugContent() {
         let welcome = MainWindowLayoutPolicy.size(showingWelcome: true, showingLicenseGate: false)

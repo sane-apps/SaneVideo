@@ -428,7 +428,7 @@ class AppState {
         }
 
         if TestEnvironment.shouldQuitAfterAutomation {
-            NSApplication.shared.terminate(nil)
+            AppQuit.request()
         }
     }
 

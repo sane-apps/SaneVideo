@@ -63,6 +63,10 @@ struct SaneVideoApp: App {
                         onComplete: { hasSeenWelcome = true }
                     )
                     .preferredColorScheme(.dark)
+                    // The shared welcome dismisses itself when it finishes. Here that would close the only
+                    // window and quit the app, so the dismissal is off; MainWindowChrome keeps the red
+                    // close button working.
+                    .windowDismissBehavior(.disabled)
                 } else {
                     MainContentView()
                         .environment(licenseService)
@@ -89,7 +93,7 @@ struct SaneVideoApp: App {
 
                 if MainWindowActionStorage.shared.shouldSuppressAutomaticRestore {
                     NSLog("🚀 SaneVideoApp: closing auto-restored window after user close")
-                    NSApp.terminate(nil)
+                    AppQuit.request()
                     return
                 }
 
@@ -741,7 +745,7 @@ final class MainWindowCloseObserver {
             isTesting: TestEnvironment.isTesting
         )
         if shouldQuit {
-            NSApp.terminate(nil)
+            AppQuit.request()
         }
     }
 
@@ -767,6 +771,16 @@ enum AppLifecyclePolicy {
         // can stick true and make close reopen the window forever. The hidden-window
         // flag is different: restoreMainWindow always clears it.
         !isTesting && !isRecording && !isExporting && !isMainWindowHiddenForRecording
+    }
+}
+
+/// Quits from a fresh run-loop turn. `terminate` waits for the cleanup in `applicationShouldTerminate`, which
+/// needs the main queue; called from a main-actor task it would hold that queue itself and never return.
+enum AppQuit {
+    static func request(_ quit: @escaping @MainActor @Sendable () -> Void = { NSApp.terminate(nil) }) {
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated { quit() }
+        }
     }
 }
 

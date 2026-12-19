@@ -54,6 +54,31 @@ struct ExportDestinationTests {
     }
 }
 
+@Suite("Export without sound")
+struct SilentExportTests {
+    @Test("A recording made without a microphone still exports")
+    @MainActor
+    func clipWithoutSoundExports() async throws {
+        let folder = try TestMedia.makeTempDirectory("SilentExport")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("silent.mp4")
+        try await TestMedia.writeVideo(to: video, width: 320, height: 240, fps: 30, frameCount: 60)
+
+        var project = VideoProject(name: "Silent")
+        let clip = VideoClip(url: video, duration: CMTime(value: 60, timescale: 30))
+        project.updateTimeline(Timeline(tracks: [Track(name: "Main Video", type: .video, clips: [clip], zIndex: 0)]))
+
+        let exported = try await ExportEngine().export(
+            project: project,
+            settings: SaneExportSettings(codec: .h264, resolution: .hd720, bitrate: 2_000_000, frameRate: 30),
+            outputURL: folder.appendingPathComponent("out.mp4")
+        ) { _ in }
+
+        let duration = try await AVURLAsset(url: exported).load(.duration).seconds
+        #expect(abs(duration - 2) < 0.1)
+    }
+}
+
 @Suite("GIF Exporter")
 struct GIFExporterTests {
     private struct GIFInfo {

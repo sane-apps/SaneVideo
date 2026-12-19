@@ -146,7 +146,9 @@ class ExportEngine: ExportServiceProtocol {
         }
 
         var readerAudioOutput: AVAssetReaderAudioMixOutput?
-        if !composition.tracks(withMediaType: .audio).isEmpty {
+        // The timeline always has sound tracks, even when no clip has sound. Reading only empty ones fails the whole export.
+        let audioTracks = composition.tracks(withMediaType: .audio).filter { !$0.segments.isEmpty }
+        if !audioTracks.isEmpty {
             let audioSettings: [String: Any] = [
                 AVFormatIDKey: kAudioFormatLinearPCM,
                 AVLinearPCMBitDepthKey: 16,
@@ -155,7 +157,7 @@ class ExportEngine: ExportServiceProtocol {
                 AVLinearPCMIsNonInterleaved: false
             ]
             let audioOutput = AVAssetReaderAudioMixOutput(
-                audioTracks: composition.tracks(withMediaType: .audio),
+                audioTracks: audioTracks,
                 audioSettings: audioSettings
             )
             audioOutput.audioMix = audioMix

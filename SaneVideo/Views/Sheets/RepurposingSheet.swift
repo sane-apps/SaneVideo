@@ -108,7 +108,7 @@ struct RepurposingSheet: View {
             }
 
             FeatureCallout(
-                title: "Local short variants",
+                title: "Made on your Mac",
                 message: "Find the best moments and export them as short clips.",
                 icon: "film.stack.fill"
             )

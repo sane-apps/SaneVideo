@@ -22,7 +22,7 @@ final class DiskSpaceMonitor {
             while !Task.isCancelled {
                 guard let self = self else { return }
                 if let forcedLow, ContinuousClock.now >= forcedLow {
-                    self.onLowDiskSpace?(AppError.recordingEngineError("Insufficient disk space (forced by a test)."))
+                    self.onLowDiskSpace?(AppError.diskSpaceLow)
                     return
                 }
                 self.check()
@@ -44,7 +44,7 @@ final class DiskSpaceMonitor {
         do {
             let values = try moviesDir.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
             if let available = values.volumeAvailableCapacityForImportantUsage, available < minDiskSpace {
-                throw AppError.recordingEngineError("Insufficient disk space. Please free up at least \(ByteCountFormatter.string(fromByteCount: minDiskSpace, countStyle: .file)).")
+                throw AppError.diskSpaceLow
             }
         } catch let error as AppError {
             throw error

@@ -97,13 +97,7 @@ struct MainContentView: View {
                 .sheet(item: $errorPresenter.activeError) { error in
                     ErrorDisplayView(
                         error: error,
-                        onDismiss: { errorPresenter.dismiss() },
-                        onRetry: error.recoverySuggestions.isEmpty
-                            ? nil
-                            : {
-                                errorPresenter.dismiss()
-                                // Retry only dismisses for now; no error type has its own retry yet.
-                            }
+                        onDismiss: { errorPresenter.dismiss() }
                     )
                     .frame(width: 480)
                 }

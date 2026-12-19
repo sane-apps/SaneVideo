@@ -437,7 +437,7 @@ struct AppIntegrationTests {
         )
         .environment(AppState())
         .frame(width: 900, height: 600)
-        let failed = ErrorDisplayView(error: AppError.cameraPermissionDenied, onDismiss: {}, onRetry: {}).frame(width: 480)
+        let failed = ErrorDisplayView(error: AppError.cameraPermissionDenied, onDismiss: {}).frame(width: 480)
 
         var screens: [(String, NSView)] = [
             ("teleprompter", try #require(teleprompter.contentView)),

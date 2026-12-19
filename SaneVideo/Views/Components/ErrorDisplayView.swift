@@ -4,7 +4,6 @@ import SwiftUI
 struct ErrorDisplayView: View {
     let error: Error
     let onDismiss: () -> Void
-    let onRetry: (() -> Void)?
 
     @State private var showingDetails = false
 
@@ -72,11 +71,6 @@ struct ErrorDisplayView: View {
                 if isPermissionError {
                     Button("Open System Settings") {
                         openPermissionSettings()
-                    }
-                    .buttonStyle(.borderedProminent)
-                } else if let onRetry {
-                    Button("Retry") {
-                        onRetry()
                     }
                     .buttonStyle(.borderedProminent)
                 }

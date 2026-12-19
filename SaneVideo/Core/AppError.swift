@@ -198,7 +198,7 @@ extension AppError {
         case .screenCaptureUnavailable:
             return "SaneVideo needs Screen & System Audio Recording access before it can capture your screen. Enable it in System Settings, then restart SaneVideo."
         case .diskSpaceLow:
-            return "You don't have enough free space to complete this operation. Free up some disk space and try again."
+            return "Your Mac is almost out of space, so SaneVideo cannot record now. Check Projects for your latest recording."
         case .exportFailed:
             return "The export couldn't be completed. This might be due to disk space, file permissions, or system resources."
         case let .recordingEngineError(message):
@@ -232,6 +232,11 @@ extension AppError {
                 "Check that your camera/microphone is not in use by another app",
                 "Restart SaneVideo",
                 "Check System Settings → Privacy & Security for permissions",
+            ]
+        case .diskSpaceLow:
+            return [
+                "Empty the Trash",
+                "Move old recordings from Movies > SaneVideo to another disk",
             ]
         case .screenCaptureUnavailable:
             return [

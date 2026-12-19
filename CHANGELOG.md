@@ -11,6 +11,8 @@ Safer recordings, working captions and green screens in exports, and a tidier lo
 - Recordings are safer on long takes. SaneVideo waits as long as it takes to save one and never deletes a take that did not finish cleanly.
 - If your Mac crashes or loses power during a take with sound, what you recorded up to the last ten seconds or so is kept, and opens as a project the next time you start SaneVideo.
 - A take that ends by itself, because the disk is full or the camera stops, now becomes a project like any other. So does one you end by quitting.
+- SaneVideo queues sound while it draws frames and fills gaps with silence so later sound stays in time with the picture.
+- Error messages no longer show a Retry button that did nothing, and a full disk is named as the cause with ways to free space.
 - The microphone turns off as soon as a take ends.
 - Quitting during an export asks first, and never leaves half a file. A teleprompter script you were typing is kept.
 - Videos with no sound export again. Before, the export stopped with an error.

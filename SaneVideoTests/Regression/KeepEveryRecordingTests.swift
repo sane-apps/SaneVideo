@@ -2,8 +2,10 @@
 // pressed threw its path away, and a crash left a file that would not open.
 
 import AVFoundation
+@preconcurrency import Combine
 import CoreMedia
 import Foundation
+import os
 @testable import SaneVideo
 import Testing
 
@@ -13,7 +15,8 @@ struct RecordingFileSurvivalTests {
     private static let size = CGSize(width: 320, height: 240)
 
     /// Feeds made-up frames, and a tone if asked, as fast as the writer takes them.
-    private func write(seconds: Int, withMic: Bool, to writer: VideoWriter) async throws {
+    /// The microphone delivers nothing during `micGap`, counted in sound samples.
+    private func write(seconds: Int, withMic: Bool, micGap: Range<Int> = 0 ..< 0, to writer: VideoWriter) async throws {
         writer.startSession(at: .zero)
         var audioFrame = 0
         for index in 0 ..< seconds * 30 {
@@ -26,6 +29,7 @@ struct RecordingFileSurvivalTests {
             }
             // The microphone is muted for the last part, so its track falls behind the picture.
             while withMic, audioFrame < min((index + 1) * 1600, 8 * 48000) {
+                if micGap.contains(audioFrame) { audioFrame = micGap.upperBound; continue }
                 let pcm = try TestMedia.pcmSampleBuffer(frames: 1600, startFrame: audioFrame)
                 if writer.writeMicAudio(sampleBuffer: pcm) { audioFrame += 1600 } else { try await Task.sleep(for: .milliseconds(1)) }
             }
@@ -70,6 +74,120 @@ struct RecordingFileSurvivalTests {
         #expect(try await AVURLAsset(url: finished).loadTracks(withMediaType: .audio).isEmpty)
     }
 
+    @Test("Sound that goes missing for a moment does not pull later sound ahead of the picture")
+    func gapInSoundKeepsItsPlace() async throws {
+        let folder = try TestMedia.makeTempDirectory("SoundGap")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VideoWriter(targetSize: Self.size)
+        try writer.start(outputURL: folder.appendingPathComponent("take.mp4"), targetFrameRate: 30)
+        try await write(seconds: 5, withMic: true, micGap: 96000 ..< 144_000, to: writer)
+        let finished = try #require(await writer.finish())
+        let sound = try #require(await AVURLAsset(url: finished).loadTracks(withMediaType: .audio).first)
+        let length = try await sound.load(.timeRange).duration.seconds
+        #expect(abs(length - 5) < 0.1, "5 seconds of picture, \(length) of sound")
+    }
+
+    @Test("Sound that arrives while the recorder is busy still reaches the file", arguments: ["computer", "microphone"])
+    func noSoundIsDropped(from source: String) async throws {
+        let screen = await MockScreenRecorder(), audio = await AudioService(permissionManager: PermissionManager())
+        let engine = await RecordingEngine(
+            cameraService: CameraServiceProtocolMock(), audioService: audio, screenRecorder: screen)
+        let writer = VideoWriterProtocolMock()
+        writer.isWriting = true
+        let written = OSAllocatedUnfairLock(initialState: 0)
+        writer.writeMicAudioHandler = { _ in written.withLock { $0 += 1 }; return true }
+        writer.writeSystemAudioHandler = { _ in written.withLock { $0 += 1 }; return true }
+        engine.videoWriter = writer
+        engine.isRecording = true
+        engine.currentSource = .screen
+
+        let subject = source == "computer" ? screen.audioSampleBufferSubject : audio.sampleBufferSubject
+        var next = 1
+        func send() throws {
+            subject.send(try TestMedia.pcmSampleBuffer(frames: 960, startFrame: next * 960))
+            next += 1
+        }
+        // The engine starts listening a moment after it is made.
+        for _ in 0 ..< 200 where written.withLock({ $0 }) == 0 {
+            try send()
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let before = written.withLock { $0 }
+        #expect(before > 0)
+        // This test holds the recorder, as a slow video frame would, while a second of sound arrives.
+        for _ in 0 ..< 50 { try send() }
+        let all = try await eventually { written.withLock { $0 } == before + 50 }
+        #expect(all, "\(written.withLock { $0 } - before) of 50 pieces of sound were written")
+    }
+
+    @Test("Screen callbacks without pixels do not consume a frame slot")
+    func emptyScreenCallback() async throws {
+        let screen = await MockScreenRecorder()
+        let count = OSAllocatedUnfairLock(initialState: 0)
+        let subscription = screen.sampleBufferSubject.sink { _ in count.withLock { $0 += 1 } }
+        defer { subscription.cancel() }
+        screen.publishScreenSample(try TestMedia.pcmSampleBuffer(frames: 960, startFrame: 0))
+        #expect(count.withLock { $0 } == 0)
+        let pixels = try TestMedia.pixelBuffer(width: 320, height: 240, gray: 100)
+        screen.publishScreenSample(try TestMedia.videoSampleBuffer(
+            pixels, at: .zero, frameDuration: CMTime(value: 1, timescale: 30)))
+        #expect(count.withLock { $0 } == 1)
+    }
+
+    @Test("A short burst of screen frames survives a busy recorder")
+    func screenFramesWaitForWriter() async throws {
+        let screen = await MockScreenRecorder()
+        let engine = await RecordingEngine(
+            cameraService: CameraServiceProtocolMock(),
+            audioService: AudioService(permissionManager: PermissionManager()), screenRecorder: screen)
+        let writer = VideoWriterProtocolMock()
+        writer.isWriting = true
+        let written = OSAllocatedUnfairLock(initialState: 0)
+        writer.writeVideoHandler = { _, _, _ in written.withLock { $0 += 1 }; return true }
+        engine.videoWriter = writer
+        engine.isRecording = true
+        engine.currentSource = .screen
+        let pixels = try TestMedia.pixelBuffer(width: 320, height: 240, gray: 100)
+        let step = CMTime(value: 1, timescale: 30)
+        var frame: Int64 = 1
+        func send() throws {
+            let time = CMTime(value: frame, timescale: 30)
+            screen.sampleBufferSubject.send(try TestMedia.videoSampleBuffer(pixels, at: time, frameDuration: step))
+            frame += 1
+        }
+        for _ in 0 ..< 200 where written.withLock({ $0 }) == 0 {
+            try send()
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let before = written.withLock { $0 }
+        try #require(before > 0)
+        for _ in 0 ..< 3 { try send() }
+        let all = try await eventually { written.withLock { $0 } == before + 3 }
+        #expect(all, "All three screen frames should reach the writer")
+    }
+
+    @Test("Finishing a take can take more than thirty seconds")
+    func slowFinishKeepsTheFile() async throws {
+        struct PendingWriter: @unchecked Sendable {
+            let asset: AVAssetWriter
+        }
+        let folder = try TestMedia.makeTempDirectory("SlowFinish")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("take.mp4")
+        let writer = VideoWriter(targetSize: Self.size, finishWriting: { asset, done in
+            // Hold the OS finish call itself so the file still lacks its index at the former deadline.
+            let pending = PendingWriter(asset: asset)
+            DispatchQueue.global().asyncAfter(deadline: .now() + 31) {
+                pending.asset.finishWriting(completionHandler: done)
+            }
+        })
+        try writer.start(outputURL: url, targetFrameRate: 30)
+        try await write(seconds: 1, withMic: false, to: writer)
+        let finished = try #require(await writer.finish())
+        #expect(finished == url)
+        #expect(try await AVURLAsset(url: url).load(.isPlayable))
+    }
+
     @Test("When macOS cannot finish the file, the take is kept and not deleted")
     func failedFinishKeepsTheFile() async throws {
         let folder = try TestMedia.makeTempDirectory("FailedFinish")
@@ -100,6 +218,17 @@ struct EveryStopKeepsTheTakeTests {
         let engine = try #require(state.engine)
         if waitsForStart { #expect(try await eventually { await engine.isRecording }) }
         return app
+    }
+
+    @Test("Two low-space reports show one actionable alert")
+    func lowSpaceAlert() throws {
+        let presenter = ErrorPresenter()
+        presenter.present(AppError.diskSpaceLow)
+        presenter.present(AppError.diskSpaceLow)
+        let alert = try #require(presenter.activeError)
+        #expect(alert.recoverySuggestions.contains("Empty the Trash"))
+        presenter.dismiss()
+        #expect(presenter.activeError == nil)
     }
 
     @Test("Stop and then Quit both get the finished file", arguments: [false, true])

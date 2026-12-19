@@ -422,61 +422,85 @@ final class VideoWriter: VideoWriterProtocol {
             return false  // Skip out-of-order audio sample
         }
 
-        let appended = input.append(sampleBuffer)
+        let appended = append(sampleBuffer, to: input, track: &micTrack)
         if appended {
             lastWrittenMicTime = pts
-            micEnd = pts + CMSampleBufferGetDuration(sampleBuffer)
         }
         return appended
     }
 
-    /// Where each sound track ends so far; invalid until it holds something.
-    private var micEnd: CMTime = .invalid
-    private var systemAudioEnd: CMTime = .invalid
+    /// Where a sound track ends so far, invalid until it holds something, and the kind of samples it takes.
+    private struct SoundTrack {
+        var end: CMTime = .invalid
+        var format: CMFormatDescription?
+    }
+
+    private var micTrack = SoundTrack()
+    private var systemTrack = SoundTrack()
+
+    /// The file holds sound back to back, so a missing stretch (a muted microphone, a lost buffer) would pull all later
+    /// sound forward, out of step with the picture. Silence takes its place.
+    private func append(_ sample: CMSampleBuffer, to input: AVAssetWriterInput, track: inout SoundTrack) -> Bool {
+        let start = CMSampleBufferGetPresentationTimeStamp(sample)
+        // Silence already stands here: adding this late sound as well would push everything after it back.
+        if track.end.isValid, start + CMSampleBufferGetDuration(sample) <= track.end { return false }
+        if track.end.isValid, start - track.end > CMTime(value: 5, timescale: 1000) {
+            appendSilence(to: input, track: &track, until: start)
+        }
+        guard input.append(sample) else { return false }
+        track.end = start + CMSampleBufferGetDuration(sample)
+        track.format = CMSampleBufferGetFormatDescription(sample)
+        return true
+    }
 
     /// macOS writes the fragments that make a cut-off file playable only once every track has reached them, so a
     /// muted microphone, or a camera take without system sound, would leave the whole file unprotected. Tracks that
     /// fall two seconds behind the picture get silence. A take without any sound stays without any sound.
     private func fillSilentAudio(behind time: CMTime) {
-        guard micEnd.isValid || systemAudioEnd.isValid else { return }
-        let limit = CMTime(value: 2, timescale: 1)
+        guard micTrack.end.isValid || systemTrack.end.isValid else { return }
+        let limit = CMTime(value: 2, timescale: 1), step = CMTime(value: 1, timescale: 1)
         // The microphone track is only there to fill if the microphone was recording.
-        if micEnd.isValid, time - micEnd > limit, let end = appendSilence(to: micInput, from: micEnd) {
-            micEnd = end
-            lastWrittenMicTime = end
+        if micTrack.end.isValid, time - micTrack.end > limit, let micInput, micInput.isReadyForMoreMediaData {
+            appendSilence(to: micInput, track: &micTrack, until: micTrack.end + step)
         }
-        let systemEnd = systemAudioEnd.isValid ? systemAudioEnd : sessionStart
-        if time - systemEnd > limit, let end = appendSilence(to: systemAudioInput, from: systemEnd) {
-            systemAudioEnd = end
-            lastWrittenSystemAudioTime = end
+        if !systemTrack.end.isValid { systemTrack.end = sessionStart }
+        if time - systemTrack.end > limit, let systemAudioInput, systemAudioInput.isReadyForMoreMediaData {
+            appendSilence(to: systemAudioInput, track: &systemTrack, until: systemTrack.end + step)
         }
     }
 
-    /// Adds one second of silence and returns where it ends.
-    private func appendSilence(to input: AVAssetWriterInput?, from start: CMTime) -> CMTime? {
-        guard let input, input.isReadyForMoreMediaData, let silence = Self.silence(at: start), input.append(silence) else { return nil }
-        return start + CMSampleBufferGetDuration(silence)
+    private func appendSilence(to input: AVAssetWriterInput, track: inout SoundTrack, until end: CMTime) {
+        guard let silence = Self.silence(from: track.end, to: end, like: track.format), input.append(silence) else { return }
+        AppLogger.recording.info("Silence written for \((end - track.end).seconds) s without sound")
+        track.end = end
     }
 
-    private static func silence(at start: CMTime) -> CMSampleBuffer? {
-        let frames = 48000
-        let bytes = frames * 4
-        var description = AudioStreamBasicDescription(
+    /// Silence in the format the track already uses, or in the one screen recordings deliver.
+    private static func silence(from start: CMTime, to end: CMTime, like format: CMFormatDescription?) -> CMSampleBuffer? {
+        var screenSound = AudioStreamBasicDescription(
             mSampleRate: 48000, mFormatID: kAudioFormatLinearPCM,
-            mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
-            mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 2, mBitsPerChannel: 16, mReserved: 0
+            mFormatFlags: kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved,
+            mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 2, mBitsPerChannel: 32, mReserved: 0
         )
-        var format: CMAudioFormatDescription?
-        CMAudioFormatDescriptionCreate(
-            allocator: nil, asbd: &description, layoutSize: 0, layout: nil,
-            magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &format
-        )
+        var format = format
+        if format == nil {
+            CMAudioFormatDescriptionCreate(
+                allocator: nil, asbd: &screenSound, layoutSize: 0, layout: nil,
+                magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &format
+            )
+        }
+        guard let format, let sound = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee,
+              sound.mFormatID == kAudioFormatLinearPCM else { return nil }
+        let frames = Int(((end - start).seconds * sound.mSampleRate).rounded())
+        let planes = sound.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0 ? 1 : Int(sound.mChannelsPerFrame)
+        let bytes = frames * Int(sound.mBytesPerFrame) * planes
+        guard frames > 0 else { return nil }
         var block: CMBlockBuffer?
         CMBlockBufferCreateWithMemoryBlock(
             allocator: nil, memoryBlock: nil, blockLength: bytes, blockAllocator: nil, customBlockSource: nil,
             offsetToData: 0, dataLength: bytes, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block
         )
-        guard let format, let block,
+        guard let block,
               CMBlockBufferFillDataBytes(with: 0, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes) == noErr
         else { return nil }
         var sample: CMSampleBuffer?
@@ -525,10 +549,9 @@ final class VideoWriter: VideoWriterProtocol {
             return false  // Skip out-of-order audio sample
         }
 
-        let appended = input.append(sampleBuffer)
+        let appended = append(sampleBuffer, to: input, track: &systemTrack)
         if appended {
             lastWrittenSystemAudioTime = pts
-            systemAudioEnd = pts + CMSampleBufferGetDuration(sampleBuffer)
         }
         return appended
     }
@@ -607,8 +630,8 @@ final class VideoWriter: VideoWriterProtocol {
         lastWrittenVideoTime = .invalid
         lastWrittenMicTime = .invalid
         lastWrittenSystemAudioTime = .invalid
-        micEnd = .invalid
-        systemAudioEnd = .invalid
+        micTrack = SoundTrack()
+        systemTrack = SoundTrack()
 
         if droppedFrameCount > 0 {
             AppLogger.recording.info("VideoWriter: Total dropped frames due to timestamp regression: \(droppedFrameCount)")

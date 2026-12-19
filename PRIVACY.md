@@ -17,7 +17,7 @@ SaneVideo is designed with privacy as a core principle. This document explains h
 
 ### What Stays Local
 - **Video files** - Processed entirely on your device
-- **Clicks, pointer and shortcut keys** - When you record your screen, SaneVideo also saves where you click, where the pointer moves and, if macOS allows it, the shortcut and navigation keys you press, such as Command-C, Return and the arrow keys. It never saves the letters you type. It uses them for Auto-Zoom and to show clicks and shortcuts in your video. They sit in small files next to the recording in Movies/SaneVideo/Recordings and never leave your Mac unless you share them. Delete them with the recording.
+- **Clicks, pointer and shortcut keys** - When you record your screen, SaneVideo also saves where you click, where the pointer moves and, if macOS allows it, the shortcut and navigation keys you press, such as Command-C, Return and the arrow keys. It never saves the letters you type. Auto-Zoom follows your clicks, and your video can show the clicks and shortcuts. All this sits in small files next to the recording in Movies/SaneVideo/Recordings and never leave your Mac unless you share them. Delete them with the recording.
 - **Preferences** - Stored in macOS defaults system
 - **Working files** - Logs, thumbnails and voice-enhanced audio stay in the app's own folder on your Mac. The uninstall steps below remove them.
 

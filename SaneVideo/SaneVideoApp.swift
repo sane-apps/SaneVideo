@@ -26,6 +26,10 @@ struct SaneVideoApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // The photo tour starts here as a first launch, to walk the real welcome.
+        if ProcessInfo.processInfo.environment["SANEVIDEO_FIRST_LAUNCH"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "hasSeenWelcome")
+        }
         OpenSourceRelease.activate()
     }
 

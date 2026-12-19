@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import SaneUI
 @testable import SaneVideo
 import SwiftUI
 import Testing
@@ -326,6 +327,39 @@ struct AppIntegrationTests {
             #expect(field(in: alert.contentView)?.stringValue == "Team Meeting", "attempt \(attempt)")
             window.endSheet(alert, returnCode: .alertSecondButtonReturn)
         }
+    }
+
+    /// The app unlocks every tool as its first window opens. SaneUI reads that as a purchase and, unless told
+    /// not to, closes the welcome half a second later. The `true` case shows the fault this guards against.
+    @Test("The welcome stays open when the app unlocks itself at launch", arguments: [true, false])
+    @MainActor
+    func welcome_StaysOpenWhenToolsUnlock(closesOnUnlock: Bool) async throws {
+        final class Flag { var closed = false }
+        let flag = Flag()
+        let suite = "sanevideo.welcome-unlock.tests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "SANEAPPS_OPEN_SOURCE")
+        let license = LicenseService(
+            appName: "SaneVideo",
+            purchaseBackend: .direct(checkoutURL: LicenseService.directCheckoutURL(appSlug: "sanevideo")),
+            proTrial: .init(storageKeyPrefix: suite),
+            userDefaults: defaults
+        )
+        #expect(!license.isPro)
+        let host = NSHostingView(rootView: WelcomeGateView(
+            appName: "SaneVideo", appIcon: "play.tv", freeFeatures: [], proFeatures: [],
+            licenseService: license, autoDismissOnPro: closesOnUnlock, onComplete: { flag.closed = true }
+        ).onAppear { license.checkCachedLicense() })
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 720, height: 600), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
+        window.orderBack(nil)
+        defer { window.close() }
+        for _ in 0 ..< 30 where !flag.closed { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(license.isPro)
+        #expect(flag.closed == closesOnUnlock)
     }
 
     /// These screens hide from screen capture or appear only mid-recording, so no photo tour can reach them.

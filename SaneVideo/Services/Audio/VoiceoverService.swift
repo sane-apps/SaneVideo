@@ -121,7 +121,13 @@ class VoiceoverService: NSObject {
 
     func generateVoiceoverFromCaptions(_ captions: [Caption], outputURL: URL) async throws {
         let fullText = captions.map { $0.text }.joined(separator: " ")
-        try await generateVoiceover(from: fullText, outputURL: outputURL)
+        try await ExportActivity.run(savingTo: outputURL) { partial in
+            try await withTaskCancellationHandler {
+                try await self.generateVoiceover(from: fullText, outputURL: partial)
+            } onCancel: {
+                Task { @MainActor in self.synthesizer.stopSpeaking(at: .immediate) }
+            }
+        }
     }
 
     func estimateDuration(for text: String) -> TimeInterval {

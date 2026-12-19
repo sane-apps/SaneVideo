@@ -121,6 +121,7 @@ class AppState {
     var quickAccessThumbnail: NSImage?
     /// Turns the finished recording into a project; Edit and Share wait for it.
     var recordingImportTask: Task<Void, Never>?
+    var recordingStopTask: Task<Void, Never>?
 
     // MARK: - Timeline Selection (for multi-select and batch operations)
 
@@ -170,6 +171,13 @@ class AppState {
         if isTesting {
             AppLogger.general.info("🧪 AppState: Test Environment Detected")
             NSLog("🧪 AppState: Test Environment Detected")
+        }
+
+        if !isTesting, !TestEnvironment.shouldOpenEditor {
+            Task {
+                while projectState.isLoadingProjects { try? await Task.sleep(for: .milliseconds(50)) }
+                await recoverUnfinishedRecording()
+            }
         }
 
         if TestEnvironment.shouldOpenEditor {
@@ -332,6 +340,8 @@ class AppState {
     }
 
     private func setupStateCoordination() {
+        recordingState.onMustStop = { [weak self] in self?.stopRecording() }
+
         recordingState.onRequestScreenShareStop = { [weak self] in
             if self?.windowManager.isScreenSharing == true {
                 self?.toggleScreenShare()

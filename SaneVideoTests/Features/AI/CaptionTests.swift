@@ -261,6 +261,32 @@ struct CaptionPreviewPlacementTests {
         #expect(try exportedInk(project(textBoxAt: 0.85), size: size).top > 0.6)
     }
 
+    @Test("Exports highlight the spoken word in trimmed, cut, sped-up and later clips")
+    func wordTimesFollowTheTimeline() throws {
+        func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
+        // Source seconds 4 to 5 and 7 to 8; the clip starts at source second 3, seconds 5 to 6 are cut, it plays at
+        // double speed and begins 10 seconds into the timeline.
+        var clip = VideoClip(url: URL(fileURLWithPath: "/tmp/take.mov"), duration: time(20))
+        clip.trimStart = time(3)
+        clip.removedRanges = [CodableTimeRange(CMTimeRange(start: time(5), duration: time(1)))]
+        clip.speed = 2
+        clip.startTime = time(10)
+        var caption = Caption(text: "first second", startTime: time(4), endTime: time(8))
+        caption.words = [
+            CaptionWord(text: "first", start: 4, end: 5, probability: 1),
+            CaptionWord(text: "second", start: 7, end: 8, probability: 1)
+        ]
+        clip.captions = [caption]
+        var project = VideoProject(name: "Talk")
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [clip], zIndex: 0)]
+        let words = try #require(TextLayerBuilder.build(from: project.timeline.tracks, project: project).first?.words)
+        let expected = [(10.5, 11.0), (11.5, 12.0)]
+        try #require(words.count == 2)
+        for (word, want) in zip(words, expected) {
+            #expect(abs(word.start - want.0) < 0.01 && abs(word.end - want.1) < 0.01, "\(word.text) \(word.start)-\(word.end)")
+        }
+    }
+
     @Test("The editor's player leaves captions to the editor, so they never show twice; exports keep them")
     func playerDoesNotDrawCaptionsTwice() async throws {
         let folder = try TestMedia.makeTempDirectory("CaptionTwice")

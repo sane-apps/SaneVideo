@@ -79,6 +79,64 @@ struct SilentExportTests {
         let duration = try await AVURLAsset(url: exported).load(.duration).seconds
         #expect(abs(duration - 2) < 0.1)
     }
+
+    @Test("Silent clips beside clips with sound: the export keeps every sound and its volume")
+    @MainActor
+    func mixedClipsKeepTheirSound() async throws {
+        let folder = try TestMedia.makeTempDirectory("MixedExport")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("silent.mp4")
+        let tone = folder.appendingPathComponent("tone.wav")
+        try await TestMedia.writeVideo(to: video, width: 320, height: 240, fps: 30, frameCount: 120)
+        try TestMedia.writeToneAndSilence([(true, 1)], to: tone)
+
+        func clip(_ url: URL, at start: Double, seconds: Double, volume: Float = 1) -> VideoClip {
+            var clip = VideoClip(url: url, duration: CMTime(seconds: seconds, preferredTimescale: 600))
+            clip.startTime = CMTime(seconds: start, preferredTimescale: 600)
+            clip.volume = volume
+            return clip
+        }
+        // Sound in seconds 1 to 2 at full volume, and 3 to 4 at half; a track whose only clip has no sound, too.
+        var project = VideoProject(name: "Mixed")
+        project.updateTimeline(Timeline(tracks: [
+            Track(name: "Main Video", type: .video, clips: [clip(video, at: 0, seconds: 4)], zIndex: 0),
+            Track(name: "Music", type: .audio, clips: [clip(tone, at: 1, seconds: 1), clip(tone, at: 3, seconds: 1, volume: 0.5)], zIndex: 1),
+            Track(name: "Empty", type: .audio, clips: [clip(video, at: 0, seconds: 4)], zIndex: 2)
+        ]))
+        let exported = try await ExportEngine().export(
+            project: project,
+            settings: SaneExportSettings(codec: .h264, resolution: .hd720, bitrate: 2_000_000, frameRate: 30),
+            outputURL: folder.appendingPathComponent("out.mp4")
+        ) { _ in }
+
+        // Loudness of the middle of each second.
+        let asset = AVURLAsset(url: exported)
+        let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 1
+        ])
+        reader.add(output)
+        reader.startReading()
+        var samples: [Int16] = []
+        while let buffer = output.copyNextSampleBuffer(), let block = CMSampleBufferGetDataBuffer(buffer) {
+            let start = samples.count
+            samples.append(contentsOf: repeatElement(0, count: CMBlockBufferGetDataLength(block) / 2))
+            _ = samples.withUnsafeMutableBytes {
+                CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: CMBlockBufferGetDataLength(block), destination: $0.baseAddress! + start * 2)
+            }
+        }
+        func loudness(second: Int) -> Double {
+            let part = samples[(second * 48000 + 12000) ..< (second * 48000 + 36000)]
+            return (part.reduce(0.0) { $0 + pow(Double($1) / 32768, 2) } / Double(part.count)).squareRoot()
+        }
+        try #require(samples.count > 4 * 48000 - 4800)
+        let levels = (0 ..< 4).map { loudness(second: $0) }
+        #expect(levels[0] < 0.01 && levels[2] < 0.01, "\(levels)")
+        #expect(levels[1] > 0.25, "\(levels)")
+        #expect(abs(levels[3] / levels[1] - 0.5) < 0.1, "\(levels)")
+    }
 }
 
 @Suite("Exported picture")

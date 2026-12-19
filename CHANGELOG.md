@@ -6,11 +6,17 @@ All notable changes to SaneVideo are documented here.
 
 ## [1.1.3] - 2026-12-19
 
-Fixes for exports, captions and green screens, and a tidier look.
+Safer recordings, working captions and green screens in exports, and a tidier look.
 
+- Recordings are safer on long takes. SaneVideo waits as long as it takes to save one and never deletes a take that did not finish cleanly.
+- If your Mac crashes or loses power during a take with sound, what you recorded up to the last ten seconds or so is kept, and opens as a project the next time you start SaneVideo.
+- A take that ends by itself, because the disk is full or the camera stops, now becomes a project like any other. So does one you end by quitting.
+- The microphone turns off as soon as a take ends.
+- Quitting during an export asks first, and never leaves half a file. A teleprompter script you were typing is kept.
 - Videos with no sound export again. Before, the export stopped with an error.
 - Caption styles with a box behind the text, such as Modern, Instagram, Snapchat and YouTube, now show the box in the editor and in the exported video.
-- Captions and text boxes land in the export where the editor shows them, at the same size.
+- Captions and text boxes land in the export where the editor shows them, at the same size. If you placed text by eye in an older project to make up for the difference, it may need moving.
+- Word-by-word captions stay in time with the voice in trimmed, cut and sped-up clips.
 - Chroma now removes the background. Before, it changed nothing. It starts with green, for a green screen.
 - The bar of recording controls is smaller and evenly spaced, and text and buttons fit at every window size.
 - SaneVideo is always dark. The Theme setting is gone, because the light theme was hard to read.

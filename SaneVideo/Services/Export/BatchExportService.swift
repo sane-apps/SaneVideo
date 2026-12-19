@@ -55,7 +55,7 @@ actor BatchExportService {
         var exportedURLs: [URL] = []
         let totalCount = candidates.count
 
-        for (index, candidate) in candidates.enumerated() {
+        for (index, candidate) in candidates.enumerated() where !Task.isCancelled {
             let baseProgress = Double(index) / Double(totalCount)
 
             do {
@@ -186,7 +186,9 @@ actor BatchExportService {
         defer { progressTask.cancel() }
 
         do {
-            try await exportSession.export(to: outputURL, as: .mp4)
+            try await ExportActivity.run(savingTo: outputURL) { partial in
+                try await uncheckedSession.session.export(to: partial, as: .mp4)
+            }
             progressHandler(1.0)
         } catch is CancellationError {
             throw BatchExportError.exportCancelled

@@ -625,7 +625,7 @@ final class MainWindowActionStorage {
         MainWindowClosePolicy.isRestoreSuppressed(
             lastUserCloseAt: lastUserCloseAt,
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting
+            isExporting: ExportActivity.shared.isRunning
         )
     }
 
@@ -746,7 +746,7 @@ final class MainWindowCloseObserver {
         MainWindowActionStorage.shared.markUserClosedMainWindow()
         let shouldQuit = AppLifecyclePolicy.shouldTerminateAfterLastWindowClosed(
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting,
+            isExporting: ExportActivity.shared.isRunning,
             isTesting: TestEnvironment.isTesting
         )
         if shouldQuit {
@@ -847,7 +847,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
         return AppLifecyclePolicy.shouldTerminateAfterLastWindowClosed(
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting,
+            isExporting: ExportActivity.shared.isRunning,
             isMainWindowHiddenForRecording: ServiceContainer.shared.appState.windowManager.isMainWindowHiddenForRecording,
             isTesting: TestEnvironment.isTesting
         )
@@ -858,7 +858,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             hasVisibleWindows: flag,
             lastUserCloseAt: MainWindowActionStorage.shared.lastUserCloseAt,
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting
+            isExporting: ExportActivity.shared.isRunning
         ) {
             MainWindowActionStorage.shared.showMainWindow()
             ServiceContainer.shared.appState.windowManager.restoreMainWindow()
@@ -868,18 +868,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let container = ServiceContainer.shared
+        if ExportActivity.shared.isRunning, !Self.confirmStoppingExport() { return .terminateCancel }
         Task { @MainActor in
-            if container.appState.recordingState.isRecording {
-                // Finish the file so its moov atom is written.
-                await withCheckedContinuation { done in
-                    container.appState.recordingState.stopRecording { _ in done.resume() }
-                }
-            } else if container.exportService.isExporting {
-                AppLogger.general.warning("App terminating during active export - cancelling export")
-                container.exportService.cancelExport()
-            }
+            await ExportActivity.shared.cancelAll()
+            await container.appState.finishRecordingBeforeQuit()
             container.appState.windowManager.cleanupAllWindows()
             container.appState.saveCurrentState()
+            await container.appState.projectState.finishSaving()
             let mic = container.audioService
             mic.stop()
             if await !Self.released(container.cameraService, micInUse: { mic.isRunning }) {
@@ -889,6 +884,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+
+    private static func confirmStoppingExport() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "quit.export.title", defaultValue: "An export is still running")
+        alert.informativeText = String(
+            localized: "quit.export.message", defaultValue: "If you quit now, the export stops and no file is saved.")
+        alert.addButton(withTitle: String(localized: "quit.export.keep", defaultValue: "Keep Exporting"))
+        alert.addButton(withTitle: String(localized: "quit.export.quit", defaultValue: "Quit"))
+        return alert.runModal() == .alertSecondButtonReturn
     }
 
     /// AVFoundation stops capture sessions on the main thread during terminate, and macOS can hold that up for

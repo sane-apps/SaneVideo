@@ -336,6 +336,11 @@ class ProjectState {
         }
     }
 
+    /// Waits until every change made so far is on disk.
+    func finishSaving() async {
+        await pendingSaveTask?.value
+    }
+
     /// Update playback state (time, scroll, zoom) and save
     func updatePlaybackState(currentTime: Double, scrollOffset: CGFloat, zoomLevel: CGFloat) {
         guard var project = currentProject else { return }

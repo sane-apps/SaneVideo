@@ -140,10 +140,10 @@ class RecordingEngine: NSObject {
     Task { @RecordingActor in
       guard isRecording else { return }
       AppLogger.recording.error("❌ Recording Runtime Error: \(error.localizedDescription)")
-      _ = await stopRecording()
+      // The owner stops the recording, so the file it saves becomes a project like any other take.
       await MainActor.run {
-        ServiceContainer.shared.errorPresenter.present(
-          AppError.recordingEngineError("Camera Error: \(error.localizedDescription)"))
+        self.onError?(.recordingEngineError(
+          "The camera stopped, so recording ended. Everything up to that point was saved. (\(error.localizedDescription))"))
       }
     }
   }
@@ -306,10 +306,10 @@ class RecordingEngine: NSObject {
     }
 
     isRecording = true
+    RecordingInProgress.begin(url)
     isPaused = false
     isMicrophoneAudioEnabled = includeMicrophoneAudio
     currentSource = initialSource
-
 
     if initialSource == .screen {
       let clickService = await ServiceContainer.shared.clickTrackingService
@@ -404,6 +404,7 @@ class RecordingEngine: NSObject {
 
     await MainActor.run {
       diskSpaceMonitor.stop()
+      audioService.stop()
     }
 
     if TestEnvironment.isTesting {
@@ -441,21 +442,8 @@ class RecordingEngine: NSObject {
     // Stop services first (but don't cleanup until file is saved)
     await screenRecorder.stop()
 
-    let finalURL: URL?
-    if let writer = videoWriter {
-      do {
-        finalURL = try await withTimeout(seconds: 30) {
-          await writer.finish()
-        }
-      } catch {
-        AppLogger.recording.error("⚠️ VideoWriter finish() timed out or failed: \(error.localizedDescription)")
-        // If finish() fails, the file may still be usable.
-        finalURL = outputURL
-        AppLogger.recording.warning("Using outputURL as fallback: \(outputURL?.path ?? "nil")")
-      }
-    } else {
-      finalURL = nil
-    }
+    // No time limit: a long take on a slow disk is worth waiting for.
+    let finalURL = await videoWriter?.finish()
 
     // A camera that stops sending frames leaves a sound-only file; say so instead of saving it silently.
     if let url = finalURL,

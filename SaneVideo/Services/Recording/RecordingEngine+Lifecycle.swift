@@ -17,14 +17,11 @@ extension RecordingEngine {
     diskSpaceMonitor.onLowDiskSpace = { [weak self] error in
       guard let self = self else { return }
 
-      Task {
+      // The owner stops the recording, so the file it saves becomes a project like any other take.
+      Task { @MainActor in
         AppLogger.recording.error("Low disk space - stopping recording: \(error)")
-        _ = await self.stopRecording()
-
-        await MainActor.run {
-          self.onError?(
-            error as? AppError ?? AppError.recordingEngineError(error.localizedDescription))
-        }
+        self.onError?(.recordingEngineError(
+          "Your Mac is almost out of space, so recording stopped. Everything up to that point was saved."))
       }
     }
   }

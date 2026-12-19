@@ -2,6 +2,18 @@ import AVFoundation
 import Foundation
 import SwiftUI
 
+/// The take being recorded, remembered across launches until it is a project.
+enum RecordingInProgress {
+    private static let key = "RecordingInProgress"
+
+    static var url: URL? {
+        UserDefaults.standard.string(forKey: key).map { URL(fileURLWithPath: $0) }
+    }
+
+    static func begin(_ url: URL) { UserDefaults.standard.set(url.path, forKey: key) }
+    static func clear() { UserDefaults.standard.removeObject(forKey: key) }
+}
+
 extension AppState {
     // MARK: - Recording Actions
 
@@ -45,47 +57,53 @@ extension AppState {
         NSLog("📹 AppState: Stopping recording...")
         SetappIntegration.reportUsage()
 
-        recordingState.stopRecording { [weak self] url in
-            guard let self else { return }
+        // Quit and a second press wait for this one; the take must become one project, not two.
+        guard !recordingState.isStopRequested else { return }
+        recordingStopTask = Task { await finishRecording() }
+    }
 
-            Task { @MainActor in
-                // Update state flags before UI work to avoid races.
-                let wasScreenSharing = self.windowManager.isScreenSharing
+    /// Ends the recording and waits until its file is complete and its project is saved.
+    func finishRecordingBeforeQuit() async {
+        if recordingState.isRecording { stopRecording() }
+        await recordingStopTask?.value
+        await recordingImportTask?.value
+    }
 
-                if wasScreenSharing {
-                    self.windowManager.isScreenSharing = false
-                }
-
-                if let project = self.projectState.currentProject, project.speakerNotes.isVisible {
-                    self.setTeleprompterVisible(false)
-                } else {
-                    self.windowManager.hideTeleprompter()
-                }
-
-                self.turnCameraOff()
-
-                self.windowManager.restoreMainWindow()
-
-                // PiP hides here because isScreenSharing is now false.
-                self.windowManager.updatePiPState(isCameraActive: false, isRecording: false)
-                self.windowManager.hideFloatingControls()
+    private func finishRecording() async {
+        let notice = Task {
+            try await Task.sleep(for: .seconds(1))
+            while !Task.isCancelled {
+                ServiceContainer.shared.toastManager.show(
+                    String(localized: "recording.saving", defaultValue: "Saving your recording…"))
+                try await Task.sleep(for: .seconds(3))
             }
+        }
+        let url = await withCheckedContinuation { (done: CheckedContinuation<URL?, Never>) in
+            recordingState.stopRecording { done.resume(returning: $0) }
+        }
+        notice.cancel()
 
-            if let url = url {
-                Task { @MainActor in
-                    AppLogger.general.info("📹 Recording saved: \(url.lastPathComponent)")
-                    self.handleRecordingFinished(url: url)
-                }
-            } else {
-                AppLogger.general.warning("⚠️ No recording URL returned")
-                let isTesting = TestEnvironment.isUITesting
-                if !isTesting {
-                    Task { @MainActor in
-                        ServiceContainer.shared.toastManager.show(
-                            "⚠️ Recording cancelled or empty", type: .error
-                        )
-                    }
-                }
+        // Update state flags before UI work to avoid races.
+        windowManager.isScreenSharing = false
+        if let project = projectState.currentProject, project.speakerNotes.isVisible {
+            setTeleprompterVisible(false)
+        } else {
+            windowManager.hideTeleprompter()
+        }
+        turnCameraOff()
+        windowManager.restoreMainWindow()
+        // PiP hides here because isScreenSharing is now false.
+        windowManager.updatePiPState(isCameraActive: false, isRecording: false)
+        windowManager.hideFloatingControls()
+
+        if let url {
+            AppLogger.general.info("📹 Recording saved: \(url.lastPathComponent)")
+            handleRecordingFinished(url: url)
+        } else {
+            RecordingInProgress.clear()
+            AppLogger.general.warning("⚠️ No recording URL returned")
+            if !TestEnvironment.isUITesting {
+                ServiceContainer.shared.toastManager.show("⚠️ Recording cancelled or empty", type: .error)
             }
         }
     }
@@ -111,7 +129,18 @@ extension AppState {
         // Every recording becomes a project right away, whatever the user picks next.
         recordingImportTask = Task { @MainActor in
             await self.addRecordingAsProject(url: url)
+            RecordingInProgress.clear()
         }
+    }
+
+    /// SaneVideo closed without finishing a take (a crash, a power cut). What was written becomes a project.
+    func recoverUnfinishedRecording() async {
+        guard let url = RecordingInProgress.url else { return }
+        RecordingInProgress.clear()
+        guard let playable = try? await AVURLAsset(url: url).load(.isPlayable), playable else { return }
+        await addRecordingAsProject(url: url)
+        ServiceContainer.shared.toastManager.show(
+            String(localized: "recording.recovered", defaultValue: "Your last recording was cut short. It is in Projects."))
     }
 
     private func generateQuickThumbnail(for url: URL) async -> NSImage? {

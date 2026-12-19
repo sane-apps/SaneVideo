@@ -2,7 +2,6 @@
 import AppKit
 @preconcurrency import Combine
 import OSLog
-import os
 
 @MainActor
 @Observable
@@ -457,12 +456,6 @@ final class CameraManager: NSObject, CameraServiceProtocol {
     resolution: SaneExportSettings.ExportResolution,
     fps: Double
   ) async -> AVCaptureSession? {
-    #if DEBUG
-      if let seconds = TestEnvironment.madeUpCameraStopSeconds {
-        AppLogger.camera.info("Using a made-up camera that takes \(seconds)s to stop")
-        return MadeUpSlowSession(stopSeconds: seconds)
-      }
-    #endif
     AppLogger.camera.info("Setting up capture session...")
     let session = AVCaptureSession()
     session.beginConfiguration()
@@ -717,23 +710,3 @@ final class CameraManager: NSObject, CameraServiceProtocol {
     }
   }
 }
-
-#if DEBUG
-  /// Proves Quit does not wait for a camera macOS is slow to stop, without opening a camera.
-  private final class MadeUpSlowSession: AVCaptureSession, @unchecked Sendable {
-    private let stopSeconds: Double
-    private let started = OSAllocatedUnfairLock(initialState: false)
-
-    init(stopSeconds: Double) {
-      self.stopSeconds = stopSeconds
-      super.init()
-    }
-
-    override var isRunning: Bool { started.withLock { $0 } }
-    override func startRunning() { started.withLock { $0 = true } }
-    override func stopRunning() {
-      Thread.sleep(forTimeInterval: stopSeconds)
-      started.withLock { $0 = false }
-    }
-  }
-#endif

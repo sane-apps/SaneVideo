@@ -68,13 +68,6 @@ enum TestEnvironment {
         environment["SANEVIDEO_NO_CAPTURE"] == "1"
     }
 
-    #if DEBUG
-        /// Seconds a made-up camera takes to stop. It has no input, so no real camera is opened.
-        static var madeUpCameraStopSeconds: Double? {
-            env["SANEVIDEO_MADE_UP_CAMERA_STOP_SECONDS"].flatMap(Double.init)
-        }
-    #endif
-
     /// True only for explicit opt-in hardware test runs.
     static var allowsHardwareIntegration: Bool {
         env["SANEVIDEO_ENABLE_HARDWARE_TESTS"] == "1"

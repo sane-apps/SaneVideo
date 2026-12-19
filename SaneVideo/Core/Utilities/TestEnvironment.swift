@@ -68,6 +68,11 @@ enum TestEnvironment {
         environment["SANEVIDEO_NO_CAPTURE"] == "1"
     }
 
+    /// Proof runs set this to act as if the disk filled up this many seconds into a take.
+    static var lowDiskAfter: Double? {
+        env["SANEVIDEO_LOW_DISK_AFTER"].flatMap(Double.init)
+    }
+
     /// True only for explicit opt-in hardware test runs.
     static var allowsHardwareIntegration: Bool {
         env["SANEVIDEO_ENABLE_HARDWARE_TESTS"] == "1"

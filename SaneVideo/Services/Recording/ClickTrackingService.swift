@@ -208,7 +208,7 @@ actor ClickTrackingService {
 
         let normalizedKey = normalizedKey(key: key, keyCode: keyCode)
         let modifiers = modifierLabels(for: NSEvent.ModifierFlags(rawValue: modifierFlags))
-        guard shouldCaptureKey(key: normalizedKey, modifiers: modifiers, keyCode: keyCode) else { return }
+        guard Self.shouldCaptureKey(key: normalizedKey, modifiers: modifiers, keyCode: keyCode) else { return }
 
         let sample = KeystrokeSample(
             timestamp: Date().timeIntervalSince(startTime),
@@ -219,16 +219,11 @@ actor ClickTrackingService {
         keystrokeSamples.append(sample)
     }
 
-    private func shouldCaptureKey(key: String, modifiers: [String], keyCode: UInt16) -> Bool {
-        if Self.navigationKeyCodes.contains(keyCode) {
-            return true
-        }
-
-        if !modifiers.isEmpty {
-            return !key.isEmpty
-        }
-
-        return false
+    /// Navigation keys and shortcuts only. Shift and Option alone are typing (capitals, accents, symbols), which is
+    /// never saved.
+    static func shouldCaptureKey(key: String, modifiers: [String], keyCode: UInt16) -> Bool {
+        if navigationKeyCodes.contains(keyCode) { return true }
+        return !key.isEmpty && !Set(modifiers).isSubset(of: ["Shift", "Option"])
     }
 
     private func normalizedKey(key: String, keyCode: UInt16) -> String {

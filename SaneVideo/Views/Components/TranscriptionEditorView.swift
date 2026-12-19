@@ -139,7 +139,7 @@ struct TranscriptionEditorView: View {
             Text(
                 String(
                     localized: "transcript.empty.helper",
-                    defaultValue: "First run can take longer while on-device transcription warms up."
+                    defaultValue: "The first run takes longer because SaneVideo downloads its speech model (about 600 MB)."
                 )
             )
             .multilineTextAlignment(.center)

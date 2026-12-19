@@ -31,7 +31,7 @@ struct VoiceoverSettingsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     HelperText(
-                        text: "Voiceover uses Apple system voices to turn the current captions into a narration track. It saves an audio file locally for this project.",
+                        text: "Voiceover reads your captions aloud in an Apple system voice and saves an audio file. To use it in this project, import the file.",
                         icon: "waveform.badge.mic"
                     )
 

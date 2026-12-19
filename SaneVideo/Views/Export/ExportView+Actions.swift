@@ -199,11 +199,11 @@ extension ExportView {
                 self.speedTracker.reset()
                 AppLogger.export.info("Export success: \(outputURL.lastPathComponent)")
 
-                // Captions are not drawn into the video; a matching .srt goes beside it for YouTube.
+                // Captions are drawn into the video; a matching .srt goes beside it as well.
                 do {
                     if try project.writeCaptionFile(beside: outputURL) != nil {
                         ServiceContainer.shared.toastManager.show(
-                            "Captions saved beside the video as an .srt file. Upload it to YouTube with the video.",
+                            "Captions are in the video. A matching .srt file is saved beside it.",
                             type: .success
                         )
                     }

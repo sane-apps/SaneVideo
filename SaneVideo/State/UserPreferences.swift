@@ -9,7 +9,8 @@ class UserPreferences {
 
   // MARK: - Properties with Manual Observation
 
-  var defaultResolution: SaneExportSettings.ExportResolution {
+  /// `nil` picks what suits the recording.
+  var defaultResolution: SaneExportSettings.ExportResolution? {
     get {
       access(keyPath: \.defaultResolution)
       return _defaultResolution
@@ -21,7 +22,7 @@ class UserPreferences {
     }
   }
 
-  var defaultCodec: String {
+  var defaultCodec: String? {
     get {
       access(keyPath: \.defaultCodec)
       return _defaultCodec
@@ -36,8 +37,8 @@ class UserPreferences {
   // MARK: - Underlying Storage
 
   @ObservationIgnored @AppStorage("DefaultExportResolution") private var _defaultResolution:
-    SaneExportSettings.ExportResolution = .uhd4K
-  @ObservationIgnored @AppStorage("DefaultExportCodec") private var _defaultCodec: String = "hvc1"
+    SaneExportSettings.ExportResolution?
+  @ObservationIgnored @AppStorage("DefaultExportCodec") private var _defaultCodec: String?
   @ObservationIgnored @AppStorage("TranscriptionEngine") private var _transcriptionEngine: String =
     TranscriptionEngine.default.rawValue
   @ObservationIgnored @AppStorage("RecordingResolution") private var _recordingResolution: String =
@@ -47,9 +48,9 @@ class UserPreferences {
     Bool = CameraPreviewMirroring.defaultIsMirrored
 
   // AppStorage cannot store AVVideoCodecType directly.
-  var defaultAVCodec: AVVideoCodecType {
-    get { AVVideoCodecType(rawValue: defaultCodec) }
-    set { defaultCodec = newValue.rawValue }
+  var defaultAVCodec: AVVideoCodecType? {
+    get { defaultCodec.map { AVVideoCodecType(rawValue: $0) } }
+    set { defaultCodec = newValue?.rawValue }
   }
 
   var recordingResolution: SaneExportSettings.ExportResolution {

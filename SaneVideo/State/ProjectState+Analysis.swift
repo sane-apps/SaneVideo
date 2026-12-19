@@ -2,18 +2,6 @@ import AVFoundation
 import CoreMedia
 import Foundation
 
-// MARK: - Gesture Detection
-
-extension ProjectState {
-
-}
-
-// MARK: - Privacy Blur
-
-extension ProjectState {
-
-}
-
 // MARK: - Audio Analysis (Highlights)
 
 extension ProjectState {

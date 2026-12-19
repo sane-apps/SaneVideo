@@ -30,7 +30,7 @@ enum TranscriptionEngine: String, CaseIterable, Identifiable, Codable {
 
     var description: String {
         switch self {
-        case .apple: "Uses the speech model built into macOS, so nothing downloads. It leaves out \"um\" and \"uh\", so Remove Fillers needs Parakeet."
+        case .apple: "Uses Apple's speech model. macOS may download it once from Apple. It leaves out \"um\" and \"uh\", so Remove Fillers needs Parakeet."
         case .parakeet: "Recommended. Most accurate in our tests and hears \"um\" and \"uh\", so Remove Fillers works. Downloads about 600 MB once; 25 European languages."
         }
     }

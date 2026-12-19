@@ -7,7 +7,7 @@ struct RecordingSettingsView: View {
 
     var body: some View {
         SaneSettingsPage {
-            Text("Defaults for new camera recordings. Existing clips keep their original settings.")
+            Text("Defaults for new recordings. Existing clips keep their original settings.")
                 .saneReadableSupportText()
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -42,7 +42,7 @@ struct RecordingSettingsView: View {
 
             CompactSection("Screen Recording", icon: "display", iconColor: .cyan) {
                 HelperText(
-                    text: "Screen resolution follows the screen or window you select.",
+                    text: "Screen recordings use the resolution and frame rate chosen above. The picture is scaled to fit.",
                     icon: "viewfinder"
                 )
                 .padding(12)

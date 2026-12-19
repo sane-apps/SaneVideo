@@ -7,16 +7,6 @@ import Foundation
 @testable import SaneVideo
 import Testing
 
-@MainActor
-private func eventually(within limit: Duration = .seconds(10), _ condition: () async -> Bool) async -> Bool {
-    let deadline = ContinuousClock.now + limit
-    while await !condition() {
-        if ContinuousClock.now >= deadline { return false }
-        try? await Task.sleep(for: .milliseconds(20))
-    }
-    return true
-}
-
 @Suite("A recording's file survives")
 @RecordingActor
 struct RecordingFileSurvivalTests {
@@ -96,7 +86,7 @@ struct RecordingFileSurvivalTests {
 @Suite("Every stop keeps the take", .serialized)
 @MainActor
 struct EveryStopKeepsTheTakeTests {
-    private func recordingApp() async throws -> AppState {
+    private func recordingApp(waitsForStart: Bool = true) async throws -> AppState {
         let permissions = PermissionManagerProtocolMock(
             cameraStatus: .granted, microphoneStatus: .granted, screenRecordingStatus: .granted)
         permissions.verifyPermissionsForRecordingHandler = { _, _, _ in true }
@@ -108,22 +98,21 @@ struct EveryStopKeepsTheTakeTests {
         let app = AppState(recordingState: state)
         state.startRecording(isScreenSharing: false)
         let engine = try #require(state.engine)
-        #expect(await eventually { await engine.isRecording })
+        if waitsForStart { #expect(try await eventually { await engine.isRecording }) }
         return app
     }
 
     @Test("Stop and then Quit both get the finished file", arguments: [false, true])
     func everyCallerGetsTheFile(whileStarting: Bool) async throws {
-        let app = try await recordingApp()
-        if !whileStarting { try await Task.sleep(for: .milliseconds(200)) }
-        let state = app.recordingState
-        async let first = withCheckedContinuation { (done: CheckedContinuation<URL?, Never>) in
-            state.stopRecording { done.resume(returning: $0) }
+        let app = try await recordingApp(waitsForStart: !whileStarting)
+        let callers = (0 ..< 2).map { _ in
+            Task { @MainActor in
+                await withCheckedContinuation { done in
+                    app.recordingState.stopRecording { done.resume(returning: $0) }
+                }
+            }
         }
-        async let second = withCheckedContinuation { (done: CheckedContinuation<URL?, Never>) in
-            state.stopRecording { done.resume(returning: $0) }
-        }
-        let urls = await [first, second]
+        let urls = await [callers[0].value, callers[1].value]
         let url = try #require(urls[0])
         #expect(urls[1] == url)
         #expect(FileManager.default.fileExists(atPath: url.path))
@@ -152,7 +141,7 @@ struct EveryStopKeepsTheTakeTests {
             NotificationCenter.default.post(
                 name: AVCaptureSession.runtimeErrorNotification, object: nil, userInfo: [AVCaptureSessionErrorKey: fault])
         }
-        #expect(await eventually { app.recordingImportTask != nil }, "the take was not handed over")
+        #expect(try await eventually { app.recordingImportTask != nil }, "the take was not handed over")
         await app.recordingImportTask?.value
         #expect(!app.recordingState.isRecording)
         #expect(!app.cameraEnabled)
@@ -183,10 +172,10 @@ struct QuitLosesNothingTests {
         let export = Task {
             try await GIFExporter.export(inputURL: video, outputURL: gif, fps: 30, width: 640, duration: 20)
         }
-        #expect(await eventually { ExportActivity.shared.isRunning })
+        #expect(try await eventually { ExportActivity.shared.isRunning })
         await ExportActivity.shared.cancelAll()
         #expect(await (try? export.value) == nil)
-        #expect(await eventually { !ExportActivity.shared.isRunning })
+        #expect(try await eventually { !ExportActivity.shared.isRunning })
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["source.mp4"])
     }
 
@@ -220,5 +209,17 @@ struct QuitLosesNothingTests {
         defer { try? FileManager.default.removeItem(at: file) }
         let saved = try JSONDecoder().decode(VideoProject.self, from: Data(contentsOf: file))
         #expect(saved.name == "Last edit")
+    }
+}
+
+@Suite("Typing stays private")
+struct TypedKeysTests {
+    /// 0 is the A key, 8 is C, 36 is Return.
+    @Test("Letters typed with Shift or Option are never saved; shortcuts and navigation keys are", arguments: [
+        (["Shift"], UInt16(0), false), (["Option"], 0, false), (["Shift", "Option"], 0, false), ([], 0, false),
+        (["Command"], 8, true), (["Shift", "Command"], 8, true), (["Control"], 8, true), ([], 36, true), (["Shift"], 36, true)
+    ] as [([String], UInt16, Bool)])
+    func savedKeys(modifiers: [String], keyCode: UInt16, isSaved: Bool) {
+        #expect(ClickTrackingService.shouldCaptureKey(key: "A", modifiers: modifiers, keyCode: keyCode) == isSaved)
     }
 }

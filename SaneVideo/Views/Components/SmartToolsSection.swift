@@ -214,7 +214,7 @@ struct SmartToolsSection: View {
             ? "Clip file is missing. Use 'Locate File' in Clip Info to relink the file."
             : (isOperationInProgress
               ? "Operation in progress..."
-              : "Automatically removes silence, filler words, and enhances your video")
+              : "Cuts silences and filler words and evens out your voice")
         )
         .accessibilityIdentifier(AccessibilityIdentifiers.magicFixButton)
         .accessibilityLabel("Clean Up")
@@ -223,7 +223,7 @@ struct SmartToolsSection: View {
             ? "Clip file is missing. Use 'Locate File' in Clip Info to relink the file."
             : (isOperationInProgress
               ? "Operation in progress"
-              : "Automatically removes silence, filler words, and enhances your video. Keyboard shortcut: Command Shift M")
+              : "Cuts silences and filler words and evens out your voice. Keyboard shortcut: Command Shift M")
         )
         .accessibilityValue(isOperationInProgress ? "Processing" : "")
       }

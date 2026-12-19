@@ -15,8 +15,6 @@ struct TimelineClipView: View {
     var onRemoveSilence: (() -> Void)?
     var onRemoveFillers: (() -> Void)?
     var onGenerateCaptions: (() -> Void)?
-    var onFindGestures: (() -> Void)?
-    var onPrivacyBlur: (() -> Void)?
     var onDeleteFile: (() -> Void)?
     var onRelink: (() -> Void)?
     var onSetTransition: ((TransitionType) -> Void)?
@@ -132,8 +130,6 @@ struct TimelineClipView: View {
                 onRemoveSilence: onRemoveSilence,
                 onRemoveFillers: onRemoveFillers,
                 onGenerateCaptions: onGenerateCaptions,
-                onFindGestures: onFindGestures,
-                onPrivacyBlur: onPrivacyBlur,
                 onRelink: onRelink,
                 onDeleteFile: { showingDeleteFileConfirmation = true },
                 onSetTransition: onSetTransition
@@ -142,7 +138,7 @@ struct TimelineClipView: View {
         .alert(String(localized: "timeline.clip.delete_file.title", defaultValue: "Delete File?"), isPresented: $showingDeleteFileConfirmation) {
             Button(String(localized: "action.cancel", defaultValue: "Cancel"), role: .cancel) { }
                 .accessibilityIdentifier("timeline.clip.delete_file.cancel")
-            Button(String(localized: "action.delete_forever", defaultValue: "Delete Forever"), role: .destructive) { onDeleteFile?() }
+            Button(String(localized: "action.move_to_trash", defaultValue: "Move to Trash"), role: .destructive) { onDeleteFile?() }
                 .accessibilityIdentifier("timeline.clip.delete_file.confirm")
         } message: {
             Text(String(localized: "timeline.clip.delete_file.message", defaultValue: "This will move the file to the Trash") + ": '\(clip.url.lastPathComponent)'.")

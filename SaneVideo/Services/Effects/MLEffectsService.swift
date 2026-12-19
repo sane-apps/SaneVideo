@@ -1,3 +1,5 @@
+// Not shown in the app: no export uses these effects yet. Connect them to ExportEngine before showing them.
+
 import CoreMedia
 import CoreVideo
 import Foundation

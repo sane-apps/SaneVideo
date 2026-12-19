@@ -1,3 +1,5 @@
+// Not shown in the app: no export uses these effects yet. Connect them to ExportEngine before showing them.
+//
 // These effects use VideoToolbox VTFrameProcessor for high-quality processing
 
 import SwiftUI

@@ -149,17 +149,6 @@
         }
       }
     },
-    "action.delete_forever" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Delete Forever"
-          }
-        }
-      }
-    },
     "action.generateCaptions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1206,17 +1195,6 @@
         }
       }
     },
-    "clip.menu.find_gestures" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Find Gestures"
-          }
-        }
-      }
-    },
     "clip.menu.find_highlights" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -1246,17 +1224,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Generate Captions"
-          }
-        }
-      }
-    },
-    "clip.menu.privacy_blur" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Blur Sensitive Text"
           }
         }
       }
@@ -1378,17 +1345,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Add Transition"
-          }
-        }
-      }
-    },
-    "clip.menu.vision" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Vision"
           }
         }
       }
@@ -4907,7 +4863,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Delete from Disk"
+            "value" : "Move File to Trash"
           }
         }
       }
@@ -4918,7 +4874,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Do you want to remove the clip from the project, or permanently delete the file from your disk?"
+            "value" : "Do you want to remove the clip from the project, or also move its file to the Trash?"
           }
         }
       }
@@ -6076,6 +6032,17 @@
     },
     "Word Level" : {
 
+    },
+    "action.move_to_trash" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move to Trash"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

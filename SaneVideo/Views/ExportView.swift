@@ -13,7 +13,6 @@ struct ExportView: View {
     @State var showingError = false
     @State var exportSettings = SaneExportSettings()
     @State var selectedPreset: ExportPreset? = .youtube4K
-    @State var mlEffects = MLExportEffects()
     @State var speedTracker = ExportSpeedTracker()
     @State var estimatedTotalBytes: Int64 = 0
 
@@ -126,7 +125,6 @@ struct ExportView: View {
                     ExportConfigurationView(
                         exportSettings: $exportSettings,
                         selectedPreset: $selectedPreset,
-                        mlEffects: $mlEffects,
                         estimateFileSize: estimateFileSize
                     )
                     .disabled(isExporting)
@@ -181,13 +179,17 @@ struct ExportView: View {
         })
     }
 
-    /// Start from the YouTube preset that fits the main clip instead of always 4K/60.
+    /// Start from the YouTube preset that fits the main clip, or from what Settings > Export says.
     private func matchSourceFootage() async {
         guard let clip = appState.currentProject?.timeline.tracks.flatMap(\.clips)
             .max(by: { $0.effectiveDuration.seconds < $1.effectiveDuration.seconds }),
               let track = try? await AVURLAsset(url: clip.url).loadTracks(withMediaType: .video).first,
               let (size, fps) = try? await track.load(.naturalSize, .nominalFrameRate) else { return }
-        let (preset, settings) = SaneExportSettings.youTube(matchingWidth: abs(size.width), height: abs(size.height), fps: fps)
+        let prefs = ServiceContainer.shared.userPreferences
+        let (preset, settings) = SaneExportSettings.youTube(
+            matchingWidth: abs(size.width), height: abs(size.height), fps: fps,
+            resolution: prefs.defaultResolution, codec: prefs.defaultAVCodec
+        )
         exportSettings = settings
         // After the settings: changing resolution flips the picker to Custom.
         await Task.yield()

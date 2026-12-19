@@ -4,7 +4,7 @@
 
 SaneVideo is a native macOS video recording and editing app. No subscriptions. Local recording, editing, and export run on your Mac.
 
-**Last updated:** 2026-10-17
+**Last updated:** 2026-12-19
 **Current direct release:** 1.1.0
 
 ---
@@ -26,7 +26,7 @@ Most tools fall into two traps: **bloated professionals** that overwhelm everyda
 
 **Local-First Video Workflow**
 
-SaneVideo is free, with 100% Transparent Code (PolyForm Shield). Setup stays. Every recording and edit tool stays unlocked. Donate only if you want to support it.
+SaneVideo is free, with 100% Transparent Code (PolyForm Shield). Every recording and edit tool stays unlocked. Donate only if you want to support it.
 
 ---
 
@@ -50,7 +50,8 @@ Support: [GitHub Sponsors](https://github.com/sponsors/MrSaneApps) · Contribute
 - **Window Recording**: Select specific windows to record
 - **Camera Bubble**: Your camera in a movable bubble over the screen, or full frame on its own; switch between them mid-take
 - **Microphone Capture**: Record narration or meetings locally on your Mac
-- **Keyboard Controls**: `⌥⌘R` starts and stops recording from any app; `⌥⌘P` pauses while recording
+- **Computer Sound**: Screen recordings also capture the sound your Mac plays.
+- **Keyboard Controls**: While the recorder is open, `⌥⌘R` starts and stops from any app; `⌥⌘P` pauses while recording
 
 ### Editing
 
@@ -66,13 +67,13 @@ Support: [GitHub Sponsors](https://github.com/sponsors/MrSaneApps) · Contribute
 - **Clean Up** (one click, on your Mac):
   - **Silence Removal**: Cuts the pauses where nobody talks
   - **Filler Words**: Cuts "um" and "uh" (Parakeet speech model, downloaded once)
-  - **Captions**: On-device transcript; exports write a matching `.srt` for YouTube
+  - **Captions**: On-device transcript. Exports show the captions in the picture and write a matching `.srt` file
   - Every cut can be undone
 
 ### Export
 
-- **YouTube-ready Export**: Matches your recording's size and frame rate
-- **Shorts, GIF, Thumbnail, Transcript PDF**: From the Export menu
+- **YouTube-ready Export**: Picks 1080p or 4K and the frame rate to suit your recording
+- **Shorts, Thumbnail, Voiceover**: From the Export menu. **GIF and Transcript PDF**: From the File menu
 - **Saved to Movies/SaneVideo/Exports**: Revealed in Finder when done
 - **No Cloud Handoff**: Export locally when the edit is ready
 
@@ -131,7 +132,7 @@ Support: [GitHub Sponsors](https://github.com/sponsors/MrSaneApps) · Contribute
 
 ### Exporting
 
-- Click **Export** (⌘E). The preset matches your recording.
+- Click **Export** (⌘E). The preset suits your recording; Settings > Export can set another starting choice.
 - The file lands in `Movies/SaneVideo/Exports`, with a matching `.srt` when the project has captions.
 
 ---
@@ -171,11 +172,11 @@ SaneVideo is designed with privacy first:
 - **Hardened Runtime** for security
 - **Local processing**: Recording, editing, speech recognition and export happen on your Mac
 - **No uploads**: Your recordings never leave your Mac unless you share a file yourself
-- **Network use**: update checks and a one-time download of the speech model (about 600 MB)
+- **Network use**: update checks, a one-time speech model download (about 600 MB), Apple's speech model if you choose Apple's engine, and a license check only if you enter an old license key
 
 ### Permissions Explained
 
-- **Camera**: Only used when you explicitly start camera recording
+- **Camera**: Turns on to show your preview when the recorder is open, unless you turned it off last time. Nothing is saved until you press Record.
 - **Microphone**: Only active during recording sessions
 - **Screen Recording**: Required for screen capture. macOS controls this in System Settings and may require restarting SaneVideo after approval.
 
@@ -185,7 +186,9 @@ SaneVideo is designed with privacy first:
 
 - **Projects**: `~/Movies/SaneVideo/Projects/`
 - **Recordings**: `~/Movies/SaneVideo/Recordings/`
-- **Exports**: `~/Movies/SaneVideo/Exports/` (plus `Shorts/` for vertical clips)
+- **Exports**: `~/Movies/SaneVideo/Exports/`
+- **Shorts**: `~/Movies/SaneVideo/Shorts/`
+- **Saved export templates**: `~/Movies/SaneVideo/Templates/`
 
 All files remain on your local machine. No cloud storage required.
 
@@ -245,8 +248,8 @@ Built with passion for the macOS creator community.
 
 For issues or questions:
 
-- Check the built-in Help menu
-- Use Settings → About → Report a Bug to copy diagnostics for support
+- See the guides at https://sanevideo.com/guides, or press ⌘? for keyboard shortcuts
+- Use Settings → About → Report a Bug. It copies the details and opens a public GitHub issue for you to check and post
 - Review keyboard shortcuts (above)
 - Ensure all permissions are granted in System Settings → Privacy & Security
 - Email hi@saneapps.com for private reports

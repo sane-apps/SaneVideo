@@ -4,8 +4,6 @@ import SwiftUI
 struct ExportConfigurationView: View {
     @Binding var exportSettings: SaneExportSettings
     @Binding var selectedPreset: ExportPreset?
-    @Binding var mlEffects: MLExportEffects
-    @State private var showAdvancedEffects = false
     let estimateFileSize: () -> String
 
     var body: some View {
@@ -98,23 +96,6 @@ struct ExportConfigurationView: View {
                     .frame(width: 96, alignment: .leading)
                 }
                 .padding(.horizontal, 4)
-
-                Divider().padding(.horizontal, 4)
-
-                DisclosureGroup(isExpanded: $showAdvancedEffects) {
-                    MLEffectsExportSection(mlEffects: $mlEffects)
-                        .padding(.top, 8)
-                } label: {
-                    HStack {
-                        Label("AI Enhancement", systemImage: "cpu")
-                            .saneReadableLabel()
-                        Spacer()
-                        Text(mlEffects.hasAnyEnabled ? "On" : "Off")
-                            .saneReadableMeta()
-                    }
-                }
-                .padding(.horizontal, 4)
-                .accessibilityIdentifier("export.ai_enhancement_disclosure")
             }
             .padding(.vertical, 4)
         }

@@ -203,7 +203,8 @@ struct ExportedPictureTests {
         #expect(abs(shown.minY - exported.minY) < 10 && abs(shown.maxY - exported.maxY) < 10, "\(shown) vs \(exported)")
 
         // White behind a black box: what is left is the box's transparency.
-        let opacity = Double(try #require(NSColor(hex: try #require(style.boxColor))).alphaComponent)
+        let boxHex = try #require(style.boxColor)
+        let opacity = Double(try #require(NSColor(hex: boxHex)).alphaComponent)
         let inside = try color(export, x: Int(exported.minX) + 5, y: Int(exported.midY))
         #expect(abs(inside.x - (1 - opacity)) < 0.08, "box is \(inside), should let \(1 - opacity) through")
     }
@@ -313,5 +314,26 @@ struct GIFExporterTests {
 
         let frames = try readGIF(gif).frameCount
         #expect(frames == Int((clipDuration.seconds - 1.0) * 10), "the 1 s cut must not be in the GIF")
+    }
+}
+
+@Suite("Export window's starting choice")
+struct ExportStartingChoiceTests {
+    @Test("Automatic follows the recording; a choice in Settings > Export wins", arguments: [
+        (1280.0, nil, nil, ExportPreset.youtube1080, SaneExportSettings.ExportResolution.hd1080, AVVideoCodecType.h264),
+        (3840, nil, nil, .youtube4K, .uhd4K, .hevc),
+        (1280, .uhd4K, nil, .youtube4K, .uhd4K, .hevc),
+        (3840, .hd1080, nil, .youtube1080, .hd1080, .h264),
+        (1280, nil, .hevc, .custom, .hd1080, .hevc)
+    ] as [(Double, SaneExportSettings.ExportResolution?, AVVideoCodecType?, ExportPreset, SaneExportSettings.ExportResolution, AVVideoCodecType)])
+    func startingChoice(
+        width: Double, resolution: SaneExportSettings.ExportResolution?, codec: AVVideoCodecType?,
+        preset: ExportPreset, expected: SaneExportSettings.ExportResolution, expectedCodec: AVVideoCodecType
+    ) {
+        let (chosen, settings) = SaneExportSettings.youTube(
+            matchingWidth: width, height: width * 9 / 16, fps: 30, resolution: resolution, codec: codec)
+        #expect(chosen == preset)
+        #expect(settings.resolution == expected)
+        #expect(settings.codec == expectedCodec)
     }
 }

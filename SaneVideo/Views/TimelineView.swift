@@ -92,7 +92,7 @@ public struct SaneTimelineView: View {
             }
             .accessibilityIdentifier("timeline.alert.delete.remove")
 
-            Button(String(localized: "timeline.alert.delete.disk", defaultValue: "Delete from Disk"), role: .destructive) {
+            Button(String(localized: "timeline.alert.delete.disk", defaultValue: "Move File to Trash"), role: .destructive) {
                 // Clear selection BEFORE deletion to prevent stale reference
                 if selectedClip?.id == clip.id {
                     selectedClip = nil
@@ -109,7 +109,7 @@ public struct SaneTimelineView: View {
             .accessibilityIdentifier("timeline.alert.delete.cancel")
         } message: { clip in
             Text(String(localized: "timeline.alert.delete.message",
-                        defaultValue: "Do you want to remove the clip from the project, or permanently delete the file from your disk?") + ": '\(clip.url.lastPathComponent)'.")
+                        defaultValue: "Do you want to remove the clip from the project, or also move its file to the Trash?") + ": '\(clip.url.lastPathComponent)'.")
         }
         .sheet(isPresented: $showLogs) {
             LogView()

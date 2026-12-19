@@ -19,6 +19,10 @@ Safer recordings, working captions and green screens in exports, and a tidier lo
 - Word-by-word captions stay in time with the voice in trimmed, cut and sped-up clips.
 - Chroma now removes the background. Before, it changed nothing. It starts with green, for a green screen.
 - The bar of recording controls is smaller and evenly spaced, and text and buttons fit at every window size.
+- Settings > Export now sets what the Export window starts with. Automatic, the starting choice, suits your recording.
+- Screen recordings no longer save the capital letters you type in other apps. They keep only shortcuts and navigation keys, to show them in your video.
+- Removed choices that did nothing: Blur Sensitive Text, Find Gestures and the three AI Enhancement switches.
+- The privacy policy and help texts now say exactly what SaneVideo saves and downloads.
 - SaneVideo is always dark. The Theme setting is gone, because the light theme was hard to read.
 - The camera always turns off when you leave it or quit. Quitting works while a sheet is open, and the welcome window stays open until you finish it.
 

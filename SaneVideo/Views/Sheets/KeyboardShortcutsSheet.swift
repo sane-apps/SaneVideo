@@ -33,12 +33,14 @@ struct KeyboardShortcutsSheet: View {
 
                     ShortcutSection(title: "Project", shortcuts: [
                         ("New Recording", "⌘N"),
+                        ("Start / Stop Recording (recorder open)", "⌘R"),
                         ("Show Projects", "⌘O"),
                         ("Save Project", "⌘S"),
                         ("Import Video", "⌘I"),
                         ("Share", "⇧⌘S"),
                         ("Toggle Sidebar", "⌥⌘S"),
-                        ("Toggle Inspector", "⌥⌘I")
+                        ("Toggle Inspector", "⌥⌘I"),
+                        ("Show App Logs", "⌘L")
                     ])
 
                     ShortcutSection(title: "Playback", shortcuts: [
@@ -73,7 +75,7 @@ struct KeyboardShortcutsSheet: View {
 
                     ShortcutSection(title: "Timeline", shortcuts: [
                         ("Zoom In / Out", "⌘= / ⌘-"),
-                        ("Fit Timeline", "⌘0"),
+                        ("Fit Timeline", "⌘0 / ⇧Z"),
                         ("Toggle Snapping", "N"),
                         ("Toggle Magnetic", "M")
                     ])

@@ -243,7 +243,7 @@ struct AppIntegrationTests {
     func exportChoices_FitSmallestWindow() {
         let view = ExportConfigurationView(
             exportSettings: .constant(SaneExportSettings()), selectedPreset: .constant(.youtube1080),
-            mlEffects: .constant(MLExportEffects()), estimateFileSize: { "34.9 MB" }
+            estimateFileSize: { "34.9 MB" }
         )
         // A 600 point window leaves 519 for the sheet; its title, buttons and margins take 185.
         #expect(NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 520, height: 900)).height <= 334)

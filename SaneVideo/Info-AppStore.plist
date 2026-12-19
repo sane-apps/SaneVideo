@@ -35,7 +35,7 @@
 	<key>NSScreenCaptureDescription</key>
 	<string>SaneVideo lets you record your screen effortlessly to create tutorials, demos, and professional content right from your Mac.</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>SaneVideo records your screen only when you start screen capture. Recordings stay on your Mac unless you export or share them.</string>
+	<string>SaneVideo records your screen and your Mac's sound only when you start screen capture. Recordings stay on your Mac unless you export or share them.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>SaneVideo turns your speech into captions on your Mac.</string>
 </dict>

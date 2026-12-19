@@ -8,6 +8,7 @@ All notable changes to SaneVideo are documented here.
 
 Safer recordings, working captions and green screens in exports, and a tidier look.
 
+- Clean Up now hears your Mac’s sound as well as your microphone and says “No speech found” instead of cutting a silent take.
 - If a save fails, SaneVideo shows an alert and keeps any partial recording.
 - Recordings are safer on long takes. SaneVideo waits as long as it takes to save one and never deletes a take that did not finish cleanly.
 - If your Mac crashes or loses power during a take with sound, what you recorded up to the last ten seconds or so is kept, and opens as a project the next time you start SaneVideo.

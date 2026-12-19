@@ -15,11 +15,25 @@ enum MagicFixService {
         return await SilenceDetector.hasAudioTrack(url: clip.url)
     }
     
+    /// Keep the take if the proposed cuts leave less than half a second inside its trim.
+    static func wouldRemoveSpeechWindow(in clip: VideoClip, silenceRanges: [CMTimeRange]) -> Bool {
+        guard !silenceRanges.isEmpty else { return false }
+        let removals = clip.removedRanges.map { $0.timeRange } + silenceRanges
+        let proposed = calculateKeepRanges(removals: removals, duration: clip.duration)
+        let window = CMTimeRange(start: clip.trimStart, end: clip.trimEnd)
+        let remaining = proposed.reduce(0.0) { total, range in
+            let overlap = range.intersection(window)
+            return total + (overlap.isValid ? overlap.duration.seconds : 0)
+        }
+        return remaining < 0.5
+    }
+
     /// Applies a series of Magic Fix operations to a video clip.
     /// Returns a list of time ranges to KEEP (the "good" parts).
     @MainActor static func applyMagicFix(
         to clip: VideoClip,
         options: MagicFixOptions,
+        prepareCaptions: @MainActor (VideoClip) async throws -> VideoClip = { $0 },
         onNoSpeech: @MainActor () -> Void = {},
         progressHandler: @escaping @Sendable (Int, Int) -> Void
     ) async throws -> [CMTimeRange] {
@@ -33,45 +47,35 @@ enum MagicFixService {
             if !hasAudio {
                 AppLogger.project.warning("⚠️ Magic Fix: Skipping silence removal — no audio track")
             } else {
-                do {
-                    let silenceRanges = try await retryOperation(maxAttempts: 2, initialDelay: 1.0) {
-                        try await withTimeout(seconds: 300.0) {
-                            try await detectSilence(
-                                in: clip,
-                                options: options,
-                                progressHandler: { p, _ in progressHandler(Int(Double(p)/100.0 * 30.0), 100) }
-                            )
-                        }
+                let silenceRanges = try await retryOperation(maxAttempts: 2, initialDelay: 1.0) {
+                    try await withTimeout(seconds: 300.0) {
+                        try await detectSilence(
+                            in: clip,
+                            options: options,
+                            progressHandler: { p, _ in progressHandler(Int(Double(p)/100.0 * 30.0), 100) }
+                        )
                     }
-                    let proposed = calculateKeepRanges(removals: rangesToRemove + silenceRanges, duration: clip.duration)
-                    let window = CMTimeRange(start: clip.trimStart, end: clip.trimEnd)
-                    let remaining = proposed.reduce(0.0) { total, range in
-                        let overlap = range.intersection(window)
-                        return total + (overlap.isValid ? overlap.duration.seconds : 0)
-                    }
-                    if !silenceRanges.isEmpty, remaining < 0.5 {
-                        onNoSpeech()
-                        progressHandler(100, 100)
-                        return calculateKeepRanges(removals: rangesToRemove, duration: clip.duration)
-                    }
-                    rangesToRemove.append(contentsOf: silenceRanges)
-                } catch {
-                    AppLogger.project.error("⚠️ Magic Fix: Silence detection failed after retries: \(error.localizedDescription)")
-                    // Keep going without silence removal rather than fail the whole fix.
                 }
+                if wouldRemoveSpeechWindow(in: clip, silenceRanges: silenceRanges) {
+                    onNoSpeech()
+                    progressHandler(100, 100)
+                    return calculateKeepRanges(removals: rangesToRemove, duration: clip.duration)
+                }
+                rangesToRemove.append(contentsOf: silenceRanges)
             }
         }
         
         progressHandler(30, 100)
         
+        let captionedClip = try await prepareCaptions(clip)
         if options.removeFillers {
-            let transcript = clip.captions.sorted { $0.startTime.seconds < $1.startTime.seconds }
+            let transcript = captionedClip.captions.sorted { $0.startTime.seconds < $1.startTime.seconds }
                 .map { $0.text }
                 .joined(separator: " ")
             AppLogger.project.info("✨ Magic Fix: Analyzing transcript (length: \(transcript.count))")
             
             if options.removeFillers {
-                let fillerRanges = await detectFillerWords(in: clip)
+                let fillerRanges = await detectFillerWords(in: captionedClip)
                 AppLogger.project.info("✨ Magic Fix: Detected \(fillerRanges.count) filler ranges")
                 rangesToRemove.append(contentsOf: fillerRanges)
             }

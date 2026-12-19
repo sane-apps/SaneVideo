@@ -100,15 +100,53 @@ struct RecordingFileSurvivalTests {
         let finished = try #require(await writer.finish())
         let clip = VideoClip(url: finished, duration: CMTime(value: 5, timescale: 1))
         try await Self.checkCleanUp(clip, systemTone: systemTone)
+        if !systemTone {
+            try await Self.checkRemoveSilence(clip)
+            var config = SilenceDetector.Configuration.default
+            config.maxProcessingTime = 0
+            do {
+                _ = try await SilenceDetector().detectSilence(in: clip, config: config)
+                Issue.record("An expired scan must throw instead of returning cuts")
+            } catch let error as URLError {
+                #expect(error.code == .timedOut)
+            }
+        }
+    }
+
+    @MainActor
+    private static func checkRemoveSilence(_ clip: VideoClip) async throws {
+        let state = ProjectState()
+        var project = VideoProject()
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+        state.removeSilence(from: clip)
+        let toast = ServiceContainer.shared.toastManager
+        for _ in 0 ..< 400 {
+            if !state.isProcessing, toast.toastMessage == "No speech found" { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let updated = state.getClip(by: clip.id)
+        #expect(updated?.duration.seconds == 5)
+        #expect(updated?.removedRanges.isEmpty == true)
+        #expect(toast.toastMessage == "No speech found")
+        await state.cleanProjectAudio()
+        #expect(state.getClip(by: clip.id)?.removedRanges.isEmpty == true)
     }
 
     @MainActor
     private static func checkCleanUp(_ clip: VideoClip, systemTone: Bool) async throws {
+        var preparedCaptions = false
         var noSpeech = false
         let keep = try await MagicFixService.applyMagicFix(
-            to: clip, options: .minimal, onNoSpeech: { noSpeech = true }
+            to: clip, options: .minimal,
+            prepareCaptions: { source in
+                preparedCaptions = true
+                return source
+            },
+            onNoSpeech: { noSpeech = true }
         ) { _, _ in }
         #expect(noSpeech == !systemTone)
+        #expect(preparedCaptions == systemTone)
         let seconds = keep.reduce(0.0) { $0 + $1.duration.seconds }
         if systemTone {
             #expect(keep.first?.start == .zero)

@@ -141,34 +141,32 @@ extension ProjectState {
             }
 
             var speechSkipped = false
-            if (options.generateCaptions || options.removeFillers)
-                && preAnalysisClip.captions.isEmpty {
-                try Task.checkCancellation()
-                processingStatus = "🎤 Transcribing audio..."
-                do {
-                    _ = try await withTimeout(seconds: 600.0) {
-                        try await self.generateCaptions(for: preAnalysisClip, transactionId: transactionId)
-                    }
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    speechSkipped = true
-                    AppLogger.project.warning(
-                        "Magic Fix: Caption generation failed: \(error.localizedDescription)")
-                }
-            }
-            updateTransactionProgress(transactionId, progress: 0.4)
-
-            guard let readyForCutsClip = getClip(by: preAnalysisClip.id) else {
-                AppLogger.project.warning("⚠️ Magic Fix: Clip \(preAnalysisClip.id) no longer exists before cuts processing")
-                return
-            }
-
             do {
                 try Task.checkCancellation()
                 processingStatus = "✂️ Analyzing for cuts (Silence & Fillers)..."
                 let noSpeech = try await processCutsAndSmoothing(
-                    for: readyForCutsClip, options: options, transactionId: transactionId)
+                    for: preAnalysisClip, options: options, transactionId: transactionId
+                ) { preAnalysisClip in
+                    if (options.generateCaptions || options.removeFillers)
+                        && preAnalysisClip.captions.isEmpty {
+                        try Task.checkCancellation()
+                        processingStatus = "🎤 Transcribing audio..."
+                        do {
+                            _ = try await withTimeout(seconds: 600.0) {
+                                try await self.generateCaptions(for: preAnalysisClip, transactionId: transactionId)
+                            }
+                        } catch is CancellationError {
+                            throw CancellationError()
+                        } catch {
+                            speechSkipped = true
+                            AppLogger.project.warning(
+                                "Magic Fix: Caption generation failed: \(error.localizedDescription)")
+                        }
+                    }
+                    updateTransactionProgress(transactionId, progress: 0.4)
+                    guard let updated = getClip(by: preAnalysisClip.id) else { throw CancellationError() }
+                    return updated
+                }
                 updateTransactionProgress(transactionId, progress: 0.6)
 
                 updateTransactionProgress(transactionId, progress: 1.0)
@@ -217,13 +215,15 @@ extension ProjectState {
     }
 
     private func processCutsAndSmoothing(
-        for clip: VideoClip, options: MagicFixOptions, transactionId: UUID
+        for clip: VideoClip, options: MagicFixOptions, transactionId: UUID,
+        prepareCaptions: @MainActor (VideoClip) async throws -> VideoClip
     ) async throws -> Bool {
         var noSpeech = false
         AppLogger.project.info("✨ Magic Fix: Calling MagicFixService.applyMagicFix for cuts...")
         let keepRanges = try await MagicFixService.applyMagicFix(
             to: clip,
             options: options,
+            prepareCaptions: prepareCaptions,
             onNoSpeech: { noSpeech = true },
             progressHandler: { progressPercent, _ in
                 let subProgress = Double(progressPercent) / 100.0

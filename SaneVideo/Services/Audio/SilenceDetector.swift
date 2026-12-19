@@ -12,6 +12,8 @@ actor SilenceDetector {
         /// Fraction of loud samples allowed within a "silent" region (0.0-1.0)
         var tolerance: Double = 0.1
 
+        var maxProcessingTime: TimeInterval = 300
+
         // -45dB = more sensitive to quiet pauses, -35dB = only very quiet
         static let `default` = Configuration(
             dbThreshold: -45.0, minDuration: 0.3
@@ -94,25 +96,16 @@ actor SilenceDetector {
 
         var lastProgressUpdate = Date()
         var processedBuffers = 0
-        let startTime = Date()
-        let maxProcessingTime: TimeInterval = 300.0
-        AppLogger.project.debug("🔇 SilenceDetector: Starting buffer loop...")
+        let deadline = ContinuousClock.now + .seconds(config.maxProcessingTime)
+        defer { if reader.status == .reading { reader.cancelReading() } }
+
+        func checkDeadline() throws {
+            try Task.checkCancellation()
+            if ContinuousClock.now >= deadline { throw URLError(.timedOut) }
+        }
 
         while reader.status == .reading {
-            if Date().timeIntervalSince(startTime) > maxProcessingTime {
-                await MainActor.run {
-                    AppLogger.project.warning("⚠️ Silence detection: Timeout after 5 minutes, stopping analysis")
-                }
-                break
-            }
-            
-            if Task.isCancelled {
-                await MainActor.run {
-                    AppLogger.project.info("🔇 Silence detection: Cancelled by user")
-                }
-                break
-            }
-            
+            try checkDeadline()
             if processedBuffers % 1000 == 0 {
                 await Task.yield()
             }
@@ -179,6 +172,11 @@ actor SilenceDetector {
                     }
                 }
             }
+        }
+
+        try checkDeadline()
+        guard reader.status == .completed else {
+            throw reader.error ?? CocoaError(.fileReadUnknown)
         }
 
         // Close a silence region still open at the end.

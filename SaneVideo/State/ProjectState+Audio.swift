@@ -222,6 +222,11 @@ extension ProjectState {
                     }
                 }
 
+                if MagicFixService.wouldRemoveSpeechWindow(in: clip, silenceRanges: silentRanges) {
+                    ServiceContainer.shared.toastManager.show("No speech found")
+                    return
+                }
+
                 if silentRanges.isEmpty {
                     await MainActor.run { ServiceContainer.shared.toastManager.show("No silence detected") }
                     return
@@ -381,13 +386,19 @@ extension ProjectState {
         let allClips = project.timeline.tracks.flatMap { $0.clips }
         let total = Double(allClips.count)
 
-        await withTaskGroup(of: Void.self) { group in
+        var skipped = 0
+        var failed = 0
+        func record(_ result: CleanupResult?) {
+            if result == .noSpeech { skipped += 1 }
+            if result == .failed { failed += 1 }
+        }
+        await withTaskGroup(of: CleanupResult.self) { group in
             let maxConcurrent = 4
             var activeTasks = 0
 
             for (index, clip) in allClips.enumerated() {
                 if activeTasks >= maxConcurrent {
-                    await group.next()
+                    record(await group.next())
                     activeTasks -= 1
                 }
 
@@ -398,7 +409,8 @@ extension ProjectState {
                         self.processingProgress = Double(index) / total
                     }
 
-                    await self.removeSilenceInternal(for: clip)
+                    let result = await self.removeSilenceInternal(for: clip)
+                    guard result == .cleaned else { return result }
 
                     if clip.captions.isEmpty {
                         _ = try? await self.generateCaptions(for: clip)
@@ -407,27 +419,36 @@ extension ProjectState {
                     if let updatedClip = await self.getClip(by: clip.id) {
                         await self.removeFillerWordsInternal(from: updatedClip)
                     }
+                    return .cleaned
                 }
                 activeTasks += 1
             }
-            await group.waitForAll()
+            for await result in group { record(result) }
         }
 
         processingProgress = 1.0
-        ServiceContainer.shared.toastManager.show("✅ Project Audio Cleaned (Parallelized)!")
+        var messages: [String] = []
+        if skipped > 0 { messages.append("No speech found in \(skipped) of \(allClips.count) clips") }
+        if failed > 0 { messages.append("Silence detection failed for \(failed) of \(allClips.count) clips") }
+        ServiceContainer.shared.toastManager.show(
+            messages.isEmpty ? "Project audio cleaned" : messages.joined(separator: ". "),
+            type: failed > 0 ? .error : .info
+        )
     }
 
-    private func removeSilenceInternal(for clip: VideoClip) async {
-        let silenceDetector = ServiceContainer.shared.silenceDetector
+    private enum CleanupResult: Sendable { case cleaned, noSpeech, failed }
+
+    private func removeSilenceInternal(for clip: VideoClip) async -> CleanupResult {
         do {
-            let silentRanges = try await silenceDetector.detectSilence(in: clip) { _, _ in }
-            if !silentRanges.isEmpty {
-                await MainActor.run {
-                    self.applySilenceRemoval(to: clip, silentRanges: silentRanges)
-                }
+            let ranges = try await ServiceContainer.shared.silenceDetector.detectSilence(in: clip)
+            if MagicFixService.wouldRemoveSpeechWindow(in: clip, silenceRanges: ranges) {
+                return .noSpeech
             }
+            if !ranges.isEmpty { applySilenceRemoval(to: clip, silentRanges: ranges) }
+            return .cleaned
         } catch {
             AppLogger.audio.error("Batch Audio: Silence removal failed for \(clip.id): \(error)")
+            return .failed
         }
     }
 }

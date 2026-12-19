@@ -11,7 +11,6 @@ import SwiftUI
 struct SaneVideoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var appState = ServiceContainer.shared.appState
-    @State private var prefs = ServiceContainer.shared.userPreferences
     #if SETAPP
         /// Setapp handles payment: no checkout, licence key or trial in this build.
         @State private var licenseService = LicenseService(appName: "SaneVideo", purchaseBackend: .setapp)
@@ -73,9 +72,7 @@ struct SaneVideoApp: App {
                         .environment(licenseService)
                         .environment(appState)
                         .environment(ServiceContainer.shared.errorPresenter)
-                        .preferredColorScheme(
-                            prefs.appTheme == .system ? nil : (prefs.appTheme == .dark ? .dark : .light)
-                        )
+                        .preferredColorScheme(.dark)
                         .onChange(of: scenePhase) { _, newPhase in
                             if newPhase == .background || newPhase == .inactive {
                                 appState.saveCurrentState()
@@ -815,7 +812,14 @@ enum SheetQuitPolicy {
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Every panel is drawn dark with white text. Following a Mac set to Light turned macOS's own labels black
+    /// on those dark panels, and white buttons white on white sheets, so every window stays dark.
+    static func keepDark() {
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+
     func applicationDidFinishLaunching(_: Notification) {
+        Self.keepDark()
         SheetQuitPolicy.install()
         WelcomeSheetResidue.purge()
         LegacyDataCleanup.runOnce()

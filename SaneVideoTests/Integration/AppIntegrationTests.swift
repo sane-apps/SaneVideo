@@ -80,6 +80,19 @@ struct AppIntegrationTests {
         #expect(SheetSizePolicy.height(content: content, minHeight: 520, windowHeight: window) == expected)
     }
 
+    @Test("On a Mac set to Light, every window stays dark, so white text is never on a white sheet")
+    @MainActor
+    func windowsStayDarkOnALightMac() {
+        let before = NSApp.appearance
+        defer { NSApp.appearance = before }
+        NSApp.appearance = NSAppearance(named: .aqua)
+        let window = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        #expect(window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua)
+        AppDelegate.keepDark()
+        #expect(window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+    }
+
     @Test("Photo and test runs can block the camera and microphone")
     func captureCanBeBlocked() {
         #expect(TestEnvironment.blocksCapture(in: ["SANEVIDEO_NO_CAPTURE": "1"]))

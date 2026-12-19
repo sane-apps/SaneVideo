@@ -77,7 +77,9 @@ struct AppIntegrationTests {
         (700.0, 0.0, 520.0) // window not known yet
     ])
     func sheetHeightFollowsTheWindow(content: Double, window: Double, expected: Double) {
-        #expect(SheetSizePolicy.height(content: content, minHeight: 520, windowHeight: window) == expected)
+        // #expect calls a CGFloat and a Double unequal even when both are 700, so compare like with like.
+        let height = Double(SheetSizePolicy.height(content: content, minHeight: 520, windowHeight: window))
+        #expect(height == expected)
     }
 
     @Test("On a Mac set to Light, every window stays dark, so white text is never on a white sheet")
@@ -85,12 +87,15 @@ struct AppIntegrationTests {
     func windowsStayDarkOnALightMac() {
         let before = NSApp.appearance
         defer { NSApp.appearance = before }
+        func newWindowLook() -> NSAppearance.Name? {
+            let window = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            return window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua])
+        }
         NSApp.appearance = NSAppearance(named: .aqua)
-        let window = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
-        window.isReleasedWhenClosed = false
-        #expect(window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua)
+        #expect(newWindowLook() == .aqua)
         AppDelegate.keepDark()
-        #expect(window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+        #expect(newWindowLook() == .darkAqua)
     }
 
     @Test("Photo and test runs can block the camera and microphone")

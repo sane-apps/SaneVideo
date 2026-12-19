@@ -60,13 +60,12 @@ struct SaneVideoApp: App {
                         donationURL: OpenSourceRelease.donationURL,
                         // Every tool unlocks at launch, so "just bought" must not close the welcome.
                         autoDismissOnPro: false,
-                        onComplete: { hasSeenWelcome = true }
+                        onComplete: {
+                            hasSeenWelcome = true
+                            MainWindowChrome.keepOpenThroughDismiss()
+                        }
                     )
                     .preferredColorScheme(.dark)
-                    // The shared welcome dismisses itself when it finishes. Here that would close the only
-                    // window and quit the app, so the dismissal is off; MainWindowChrome keeps the red
-                    // close button working.
-                    .windowDismissBehavior(.disabled)
                 } else {
                     MainContentView()
                         .environment(licenseService)
@@ -551,6 +550,13 @@ enum MainWindowChrome {
         }
     }
 
+    /// The shared welcome dismisses itself right after it reports it is done. SwiftUI closes a window on
+    /// dismiss only if the window can be closed, and closing this one quits the app. The change of screen
+    /// that follows calls `apply`, which makes the window closable again.
+    static func keepOpenThroughDismiss() {
+        MainWindowActionStorage.shared.mainWindow?.styleMask.remove(.closable)
+    }
+
     static func enableCloseButton(on window: NSWindow) {
         window.styleMask.insert(.closable)
         window.standardWindowButton(.closeButton)?.isHidden = false
@@ -868,35 +874,30 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             container.appState.windowManager.cleanupAllWindows()
             container.appState.saveCurrentState()
-            await Self.stopCaptureSessions(
-                [container.cameraService.session, container.audioService.captureSession].compactMap { $0 }
-            )
+            let mic = container.audioService
+            mic.stop()
+            if await !Self.released(container.cameraService, micInUse: { mic.isRunning }) {
+                AppLogger.general.error("Camera or microphone did not stop within 2s; exiting")
+                exit(0)
+            }
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
     }
 
-    /// AVFoundation stops running capture sessions on the main thread during terminate, and the
-    /// system Portrait effect teardown has blocked that for minutes. Stop them off the main thread
-    /// first; if that still hangs after two seconds, the saved state is on disk, so exit.
-    private static func stopCaptureSessions(_ sessions: [AVCaptureSession]) async {
-        let running = sessions.filter(\.isRunning)
-        guard !running.isEmpty else { return }
-        nonisolated(unsafe) let toStop = running
-        let stopped = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
-            let resumed = OSAllocatedUnfairLock(initialState: false)
-            let finish: @Sendable (Bool) -> Void = { result in
-                if resumed.withLock({ old in defer { old = true }; return !old }) { done.resume(returning: result) }
-            }
-            DispatchQueue.global(qos: .userInitiated).async {
-                toStop.forEach { $0.stopRunning() }
-                finish(true)
-            }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { finish(false) }
+    /// AVFoundation stops capture sessions on the main thread during terminate, and macOS can hold that up for
+    /// many seconds while it loads its camera effects. Stop them first, off the main thread. `false` means one
+    /// still hangs at the limit; the saved state is on disk by then, so the app can exit. Waits for the service
+    /// to let go: a session that is still being stopped already says it is not running.
+    static func released(
+        _ camera: CameraServiceProtocol, micInUse: () -> Bool = { false }, within limit: Duration = .seconds(2)
+    ) async -> Bool {
+        camera.stop()
+        let deadline = ContinuousClock.now + limit
+        while camera.session != nil || micInUse() {
+            if ContinuousClock.now >= deadline { return false }
+            try? await Task.sleep(for: .milliseconds(20))
         }
-        if !stopped {
-            AppLogger.general.error("Capture session did not stop within 2s; exiting")
-            exit(0)
-        }
+        return true
     }
 }

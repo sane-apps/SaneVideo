@@ -283,6 +283,17 @@ private final class SlowCamera {
 @Suite("Camera on and off", .serialized)
 @MainActor
 struct CameraOnOffTests {
+    /// Turned off just before quitting, the camera says it is not running while macOS is still stopping it.
+    /// Quit used to see nothing to wait for, and then hung for as long as macOS took.
+    @Test("Quit waits for a camera that is still turning off, but not for ever", arguments: [true, false])
+    func quitWaitsForCameraTurningOff(camFinishesInTime: Bool) async throws {
+        let camera = SlowCamera(startDelay: .zero, stopDelay: camFinishesInTime ? .milliseconds(50) : .seconds(3))
+        try await camera.mock.start()
+        camera.mock.stop()
+        #expect(camera.mock.session?.isRunning == false)
+        #expect(await AppDelegate.released(camera.mock, within: .milliseconds(500)) == camFinishesInTime)
+    }
+
     private func makeApp(_ camera: SlowCamera) -> AppState {
         let appState = AppState()
         appState.cameraState = CameraState(

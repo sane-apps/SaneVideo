@@ -36,7 +36,6 @@ class AudioService: NSObject, AudioServiceProtocol {
   // MARK: - Internal Properties
 
   private var session: AVCaptureSession?
-  var captureSession: AVCaptureSession? { session }
   private let permissionManager: PermissionManager
   private var cancellables = Set<AnyCancellable>()
   private var hasDiscoveredMicrophones = false
@@ -184,7 +183,10 @@ class AudioService: NSObject, AudioServiceProtocol {
   }
 
   func stop() {
-    guard let session = self.session else { return }
+    guard let session = self.session else {
+      isRunning = false
+      return
+    }
 
     Task {
       if session.isRunning {

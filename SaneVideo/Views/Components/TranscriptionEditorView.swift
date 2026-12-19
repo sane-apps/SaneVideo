@@ -283,7 +283,7 @@ struct TranscriptionEditorView: View {
 
                             Text(style.name)
                                 .font(.system(size: Theme.Typography.fontSizeXS, weight: isSelected ? .semibold : .regular))
-                                .foregroundColor(isSelected ? Theme.Colors.accent : Color.stone)
+                                .foregroundColor(isSelected ? Theme.Colors.accentSoft : Color.stone)
                                 .lineLimit(1)
                         }
                         .padding(4)
@@ -357,7 +357,7 @@ struct CaptionEditorRow: View {
         HStack(alignment: .top, spacing: 10) {
             Text(formatTime(caption.startTime))
                 .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
-                .foregroundColor(isCurrent ? Theme.Colors.accent : Color.stone)
+                .foregroundColor(isCurrent ? Theme.Colors.accentSoft : Color.stone)
                 .frame(width: 45, alignment: .leading)
             
             // TextEditor reports a one-line ideal height, so sizing it with fixedSize cut every wrapped

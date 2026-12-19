@@ -722,18 +722,18 @@ final class CameraManager: NSObject, CameraServiceProtocol {
   /// Proves Quit does not wait for a camera macOS is slow to stop, without opening a camera.
   private final class MadeUpSlowSession: AVCaptureSession, @unchecked Sendable {
     private let stopSeconds: Double
-    private let running = OSAllocatedUnfairLock(initialState: false)
+    private let started = OSAllocatedUnfairLock(initialState: false)
 
     init(stopSeconds: Double) {
       self.stopSeconds = stopSeconds
       super.init()
     }
 
-    override var isRunning: Bool { running.withLock { $0 } }
-    override func startRunning() { running.withLock { $0 = true } }
+    override var isRunning: Bool { started.withLock { $0 } }
+    override func startRunning() { started.withLock { $0 = true } }
     override func stopRunning() {
       Thread.sleep(forTimeInterval: stopSeconds)
-      running.withLock { $0 = false }
+      started.withLock { $0 = false }
     }
   }
 #endif

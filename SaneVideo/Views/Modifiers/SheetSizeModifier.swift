@@ -11,7 +11,7 @@ extension View {
 
 enum SheetSizePolicy {
     /// Window kept visible above and below the sheet, together.
-    static let margin: CGFloat = 80
+    static let margin: CGFloat = 60
 
     static func height(content: CGFloat, minHeight: CGFloat, windowHeight: CGFloat) -> CGFloat {
         max(minHeight, min(content, windowHeight - margin)).rounded()

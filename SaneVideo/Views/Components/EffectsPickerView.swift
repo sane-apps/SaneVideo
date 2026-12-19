@@ -225,7 +225,7 @@ struct EffectTile: View {
 
                         Image(systemName: effectType.icon)
                             .font(.system(size: 20))
-                            .foregroundColor(isActive ? Theme.Colors.accent : .primary)
+                            .foregroundColor(isActive ? Theme.Colors.accentSoft : .primary)
                     }
 
                     if isActive {

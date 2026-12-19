@@ -71,7 +71,7 @@ struct AppIntegrationTests {
 
     @Test("Sheets show everything when the window has room, and still fit the smallest window", arguments: [
         (700.0, 900.0, 700.0), // all of it fits
-        (1400.0, 900.0, 820.0), // as tall as the window allows, then scrolls
+        (1400.0, 900.0, 840.0), // as tall as the window allows, then scrolls
         (700.0, 600.0, 520.0), // smallest window
         (300.0, 900.0, 520.0), // short sheets keep their size
         (700.0, 0.0, 520.0) // window not known yet

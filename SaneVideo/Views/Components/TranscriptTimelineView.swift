@@ -254,7 +254,7 @@ struct TranscriptSentenceView: View {
         HStack(alignment: .top, spacing: 8) {
             Text(formatTime(sentence.startTime))
                 .font(.caption2.monospaced())
-                .foregroundColor(isActive ? Theme.Colors.accent : Color.stone)
+                .foregroundColor(isActive ? Theme.Colors.accentSoft : Color.stone)
                 .frame(width: 50, alignment: .leading)
             
             HStack(spacing: 4) {
@@ -331,7 +331,7 @@ struct WordView: View {
     var body: some View {
         Text(segment.text)
             .font(.system(size: 13))
-            .foregroundColor(isSelected ? .white : (isActive ? Theme.Colors.accent : .primary))
+            .foregroundColor(isSelected ? .white : (isActive ? Theme.Colors.accentSoft : .primary))
             .underline(isActive || isSelected)
             .background(
                 Group {

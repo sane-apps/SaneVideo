@@ -44,7 +44,7 @@ struct EstimateBox: View {
             }
 
             HelperText(
-                text: "Use this estimate to sanity-check file size before you export.",
+                text: "Check the file size before you export.",
                 icon: "externaldrive.fill.badge.checkmark",
                 color: color
             )

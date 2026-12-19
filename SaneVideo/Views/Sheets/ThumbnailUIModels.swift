@@ -88,7 +88,7 @@ struct ThumbnailCard: View {
                     if score > 0 {
                         Image(systemName: "face.smiling.fill")
                             .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold))
-                            .foregroundStyle(Theme.Colors.accent)
+                            .foregroundStyle(Theme.Colors.accentSoft)
                     }
                 }
             }

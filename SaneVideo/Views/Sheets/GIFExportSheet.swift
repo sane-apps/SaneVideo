@@ -185,7 +185,7 @@ struct GIFExportSheet: View {
             }
 
             HelperText(
-                text: "Trim the GIF down to the exact moment you want. Shorter loops usually export faster and feel more polished.",
+                text: "Trim to the exact moment you want. Shorter loops export faster.",
                 icon: "scissors"
             )
 

@@ -3502,28 +3502,6 @@
         }
       }
     },
-    "settings.appearance.header" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Appearance"
-          }
-        }
-      }
-    },
-    "settings.appearance.theme" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Theme"
-          }
-        }
-      }
-    },
     "settings.cache_cleared.title" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

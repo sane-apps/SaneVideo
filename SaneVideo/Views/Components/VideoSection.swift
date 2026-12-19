@@ -18,11 +18,11 @@ struct VideoSection: View {
     private var hasKeystrokeData: Bool { clip.hasRecordedKeystrokeData }
     private var autoZoomSummary: String {
         if hasClickData && hasCursorData {
-            return "Creates focus moves from recorded clicks and cursor motion so walkthroughs feel guided instead of static."
+            return "Zooms in on your clicks and follows your cursor, so viewers see what you are doing."
         } else if hasClickData {
-            return "Creates focus moves from recorded click events so the viewer follows the action without manual keyframing."
+            return "Zooms in on your clicks, so viewers see what you are doing."
         } else {
-            return "Auto-Zoom needs recorded click data. Screen recordings with interaction capture turn this on automatically."
+            return "Auto-Zoom follows your clicks. It works on screen recordings made in SaneVideo."
         }
     }
 
@@ -39,7 +39,7 @@ struct VideoSection: View {
 
                 HStack(spacing: 8) {
                     FeatureBadge(
-                        label: hasClickData ? "Click data ready" : "No click data yet",
+                        label: hasClickData ? "Clicks recorded" : "No clicks yet",
                         icon: hasClickData ? "cursorarrow.click" : "exclamationmark.triangle.fill",
                         accent: hasClickData ? Theme.Colors.accent : Theme.Colors.warning
                     )
@@ -71,7 +71,7 @@ struct VideoSection: View {
                         Text(
                             hasClickData
                                 ? String(localized: "video.action.apply_auto_zoom", defaultValue: "Apply Auto-Zoom")
-                                : "Record Click Data First"
+                                : "No Clicks Recorded"
                         )
                         .saneReadableBodyStrong()
                         .lineLimit(1)
@@ -101,8 +101,8 @@ struct VideoSection: View {
                     clip.isMissing
                         ? "Clip file is missing"
                         : hasClickData
-                            ? "Generate automatic focus moves from recorded interaction data"
-                            : "Auto-Zoom needs click data from a screen recording"
+                            ? "Add zooms that follow your recorded clicks"
+                            : "Auto-Zoom works on screen recordings made in SaneVideo"
                 )
                 .accessibilityIdentifier("video.apply_auto_zoom")
                 .smoothAppear()
@@ -185,13 +185,6 @@ struct VideoSection: View {
             if let result = cropResult {
                 InformationBox(text: result, color: Theme.Colors.accent, icon: "checkmark.circle.fill")
             }
-
-            HelperText(
-                text: "Rotate and playback speed still live in the toolbar below the viewer.",
-                icon: "slider.horizontal.3",
-                color: Theme.Colors.accentSoft
-            )
-            .padding(.top, 4)
         }
     }
 

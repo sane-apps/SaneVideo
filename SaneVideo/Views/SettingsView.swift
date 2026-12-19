@@ -131,9 +131,7 @@ private struct AboutSettingsView: View {
             ],
             feedbackExtraAttachments: [
                 ("video.badge.waveform", "Permission status and app settings")
-            ],
-            identitySymbolName: "video.fill",
-            identitySymbolColor: .cyan
+            ]
         )
     }
 }
@@ -151,20 +149,6 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         SaneSettingsPage {
-            CompactSection("Appearance", icon: "paintpalette", iconColor: .purple) {
-                CompactRow("Theme") {
-                    Picker("Theme", selection: $prefs.appTheme) {
-                        ForEach(AppTheme.allCases) { theme in
-                            Text(theme.rawValue).tag(theme)
-                        }
-                    }
-                    .labelsHidden()
-                    .tint(Theme.Colors.accentSoft)
-                    .help("Choose how SaneVideo looks on this Mac.")
-                    .accessibilityIdentifier("settings.theme_picker")
-                }
-            }
-
             #if !APP_STORE && !SETAPP
                 CompactSection("Software Updates", icon: "arrow.down.circle", iconColor: .blue) {
                     CompactToggle(

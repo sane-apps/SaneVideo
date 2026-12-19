@@ -9,18 +9,6 @@ class UserPreferences {
 
   // MARK: - Properties with Manual Observation
 
-  var appTheme: AppTheme {
-    get {
-      access(keyPath: \.appTheme)
-      return _appTheme
-    }
-    set {
-      withMutation(keyPath: \.appTheme) {
-        _appTheme = newValue
-      }
-    }
-  }
-
   var defaultResolution: SaneExportSettings.ExportResolution {
     get {
       access(keyPath: \.defaultResolution)
@@ -47,7 +35,6 @@ class UserPreferences {
 
   // MARK: - Underlying Storage
 
-  @ObservationIgnored @AppStorage("AppTheme") private var _appTheme: AppTheme = .system
   @ObservationIgnored @AppStorage("DefaultExportResolution") private var _defaultResolution:
     SaneExportSettings.ExportResolution = .uhd4K
   @ObservationIgnored @AppStorage("DefaultExportCodec") private var _defaultCodec: String = "hvc1"
@@ -127,12 +114,4 @@ class UserPreferences {
     AppLogger.uiLog.info("Preview caches cleared successfully")
   }
 
-}
-
-enum AppTheme: String, CaseIterable, Identifiable {
-  case system = "System"
-  case light = "Light"
-  case dark = "Dark"
-
-  var id: String { rawValue }
 }

@@ -70,6 +70,9 @@ enum BackgroundEffect: Codable, Equatable, Hashable, Sendable {
 
   // MARK: - Presets
 
+  /// Green screen cloth. With this sensitivity it also covers pure digital green and shaded cloth, but not skin.
+  static let greenScreen = BackgroundEffect.chromaKey(red: 0, green: 0.694, blue: 0.251, sensitivity: 0.4)
+
   static let presets: [(name: String, effect: BackgroundEffect)] = [
     ("Light Blur", .blur(radius: 10)),
     ("Medium Blur", .blur(radius: 20)),

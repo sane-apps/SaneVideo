@@ -1,10 +1,12 @@
 // Export file naming (ExportDestination) and native GIF export (GIFExporter), in temp folders only.
 
+import AppKit
 import AVFoundation
 import CoreMedia
 import Foundation
 import ImageIO
 @testable import SaneVideo
+import SwiftUI
 import Testing
 
 @Suite("Export Destination")
@@ -76,6 +78,96 @@ struct SilentExportTests {
 
         let duration = try await AVURLAsset(url: exported).load(.duration).seconds
         #expect(abs(duration - 2) < 0.1)
+    }
+}
+
+@Suite("Exported picture")
+@MainActor
+struct ExportedPictureTests {
+    /// Exports half a second of one plain color through the real exporter and returns a frame of the result.
+    private func exportedFrame(
+        of color: SIMD3<Double>, style: CaptionStyle? = nil, background: BackgroundEffect? = nil
+    ) async throws -> NSBitmapImageRep {
+        let folder = try TestMedia.makeTempDirectory("ExportedPicture")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("plain.mp4")
+        try await TestMedia.writeVideo(to: video, width: 1280, height: 720, fps: 30, frameCount: 15, color: color)
+
+        let duration = CMTime(value: 15, timescale: 30)
+        var clip = VideoClip(url: video, duration: duration)
+        clip.backgroundEffect = background
+        if style != nil { clip.captions = [Caption(text: "Here is the take.", startTime: .zero, endTime: duration)] }
+        var project = VideoProject(name: "Plain")
+        if let style { project.captionStyle = style }
+        project.updateTimeline(Timeline(tracks: [Track(name: "Main Video", type: .video, clips: [clip], zIndex: 0)]))
+
+        let exported = try await ExportEngine().export(
+            project: project,
+            settings: SaneExportSettings(codec: .h264, resolution: .hd720, bitrate: 8_000_000, frameRate: 30),
+            outputURL: folder.appendingPathComponent("out.mp4")
+        ) { _ in }
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: exported))
+        return NSBitmapImageRep(cgImage: try await generator.image(at: CMTime(value: 6, timescale: 30)).image)
+    }
+
+    private func color(_ picture: NSBitmapImageRep, x: Int, y: Int) throws -> SIMD3<Double> {
+        let color = try #require(picture.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+        return SIMD3(Double(color.redComponent), Double(color.greenComponent), Double(color.blueComponent))
+    }
+
+    @Test(
+        "Caption styles with a box show it in the exported video, where the editor draws it",
+        arguments: [CaptionStyle.modern, .instagram, .snapchat, .youtube]
+    )
+    func captionBoxIsExported(style: CaptionStyle) async throws {
+        let size = CGSize(width: 1280, height: 720)
+        let caption = Caption(text: "Here is the take.", startTime: .zero, endTime: CMTime(value: 1, timescale: 1))
+        let renderer = ImageRenderer(content:
+            CaptionOverlayView(caption: caption, currentTime: .zero, style: style)
+                .frame(width: size.width, height: size.height)
+                .background(Color.white))
+        renderer.scale = 1
+        let editor = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+        let export = try await exportedFrame(of: SIMD3(1, 1, 1), style: style)
+
+        // Darkened pixels on the line through the middle of the box, and down its left padding.
+        func box(_ picture: NSBitmapImageRep) throws -> CGRect {
+            let middle = Int(size.height * 0.875)
+            let columns = try (0 ..< Int(size.width)).filter { try color(picture, x: $0, y: middle).x < 0.8 }
+            let left = try #require(columns.first, "no box"), right = try #require(columns.last)
+            let rows = try (0 ..< Int(size.height)).filter { try color(picture, x: left + 5, y: $0).x < 0.8 }
+            let top = try #require(rows.first), bottom = try #require(rows.last)
+            return CGRect(x: left, y: top, width: right - left, height: bottom - top)
+        }
+        let shown = try box(editor), exported = try box(export)
+        #expect(shown.width > 200 && shown.width < 700 && shown.height > 40, "editor box \(shown)")
+        #expect(abs(shown.minX - exported.minX) < 12 && abs(shown.maxX - exported.maxX) < 12, "\(shown) vs \(exported)")
+        #expect(abs(shown.minY - exported.minY) < 10 && abs(shown.maxY - exported.maxY) < 10, "\(shown) vs \(exported)")
+
+        // White behind a black box: what is left is the box's transparency.
+        let opacity = Double(try #require(NSColor(hex: try #require(style.boxColor))).alphaComponent)
+        let inside = try color(export, x: Int(exported.minX) + 5, y: Int(exported.midY))
+        #expect(abs(inside.x - (1 - opacity)) < 0.08, "box is \(inside), should let \(1 - opacity) through")
+    }
+
+    @Test(
+        "Chroma removes the key color and nothing else",
+        arguments: [
+            (SIMD3(0.0, 1.0, 0.0), BackgroundEffect.greenScreen, true),
+            (SIMD3(0.0, 0.694, 0.251), .greenScreen, true),
+            (SIMD3(0.05, 0.45, 0.17), .greenScreen, true),
+            (SIMD3(0.86, 0.67, 0.57), .greenScreen, false),
+            (SIMD3(0.36, 0.24, 0.18), .greenScreen, false),
+            // A key color saved in a project from before green was offered.
+            (SIMD3(0.22, 0.45, 1.0), .chromaKey(red: 0.22, green: 0.45, blue: 1, sensitivity: 0.2), true)
+        ]
+    )
+    func chromaRemovesTheKeyColor(shown: SIMD3<Double>, effect: BackgroundEffect, removed: Bool) async throws {
+        let middle = try color(try await exportedFrame(of: shown, background: effect), x: 640, y: 360)
+        let expected = removed ? SIMD3(0.0, 0.0, 0.0) : shown
+        for channel in 0 ..< 3 {
+            #expect(abs(middle[channel] - expected[channel]) < 0.08, "\(shown) came out as \(middle)")
+        }
     }
 }
 

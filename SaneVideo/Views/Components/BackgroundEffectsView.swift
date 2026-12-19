@@ -108,13 +108,8 @@ struct BackgroundEffectsView: View {
               isSelected: isSolidColor,
               id: "background.effect.color",
               action: {
-                let components = selectedColor.cgColor?.components ?? [0, 1, 0, 1]
-                selectedEffect = .solidColor(
-                  red: CGFloat(components[0]),
-                  green: CGFloat(components[1]),
-                  blue: CGFloat(components[2]),
-                  alpha: 1
-                )
+                let (red, green, blue) = selectedColor.rgb
+                selectedEffect = .solidColor(red: red, green: green, blue: blue, alpha: 1)
                 saveEffect()
               }
             )
@@ -127,15 +122,9 @@ struct BackgroundEffectsView: View {
               isSelected: isChromaKey,
               id: "background.effect.chroma",
               action: {
-                // Default to brand accent screen
-                let accentComponents = Theme.Colors.accent.cgColor?.components ?? [0, 1, 0, 1]
-                selectedEffect = .chromaKey(
-                  red: CGFloat(accentComponents[0]),
-                  green: CGFloat(accentComponents[1]),
-                  blue: CGFloat(accentComponents[2]),
-                  sensitivity: 0.2
-                )
-                selectedColor = Theme.Colors.accent
+                guard !isChromaKey else { return }
+                selectedEffect = .greenScreen
+                selectedColor = .greenScreen
                 saveEffect()
               }
             )
@@ -223,19 +212,12 @@ struct BackgroundEffectsView: View {
     if case .chromaKey(_, _, _, let sensitivity) = selectedEffect {
       return sensitivity
     }
-    return 0.2
+    return 0.4
   }
 
   private func updateChromaKey(sensitivity: Float? = nil) {
-    let components = selectedColor.cgColor?.components ?? [0, 1, 0, 1]
-    let finalSensitivity = sensitivity ?? chromaSensitivity
-
-    selectedEffect = .chromaKey(
-      red: components[0],
-      green: components[1],
-      blue: components[2],
-      sensitivity: finalSensitivity
-    )
+    let (red, green, blue) = selectedColor.rgb
+    selectedEffect = .chromaKey(red: red, green: green, blue: blue, sensitivity: sensitivity ?? chromaSensitivity)
     saveEffect()
   }
 
@@ -307,13 +289,8 @@ struct BackgroundEffectsView: View {
           .labelsHidden()
           .accessibilityIdentifier("background.color_picker")
           .onChange(of: selectedColor) { _, newColor in
-            let components = newColor.cgColor?.components ?? [0, 1, 0, 1]
-            selectedEffect = .solidColor(
-              red: CGFloat(components[0]),
-              green: CGFloat(components[1]),
-              blue: CGFloat(components[2]),
-              alpha: 1
-            )
+            let (red, green, blue) = newColor.rgb
+            selectedEffect = .solidColor(red: red, green: green, blue: blue, alpha: 1)
             saveEffect()
           }
 
@@ -324,13 +301,8 @@ struct BackgroundEffectsView: View {
             .overlay(Circle().stroke(Color.white.opacity(0.5), lineWidth: 1))
             .onTapGesture {
               selectedColor = preset.color
-              let components = preset.color.cgColor?.components ?? [0, 1, 0, 1]
-              selectedEffect = .solidColor(
-                red: CGFloat(components[0]),
-                green: CGFloat(components[1]),
-                blue: CGFloat(components[2]),
-                alpha: 1
-              )
+              let (red, green, blue) = preset.color.rgb
+              selectedEffect = .solidColor(red: red, green: green, blue: blue, alpha: 1)
               saveEffect()
             }
             .help(preset.name)
@@ -357,7 +329,7 @@ struct BackgroundEffectsView: View {
           }
 
         // Common key colors
-        ForEach([Theme.Colors.accent, Color.navy, Color.black, .white], id: \.self) { color in
+        ForEach([Color.greenScreen, Theme.Colors.accent, Color.navy, Color.black, .white], id: \.self) { color in
           Circle()
             .fill(color)
             .frame(width: 24, height: 24)

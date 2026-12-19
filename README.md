@@ -81,7 +81,7 @@ Support: [GitHub Sponsors](https://github.com/sponsors/MrSaneApps) · Contribute
 - **Native macOS Design**:
   - SF Symbols throughout
   - Vibrancy and transparency effects
-  - Proper dark mode support
+  - One dark look, whatever the Mac is set to
   - Rounded corners and modern aesthetics
   
 - **Smooth Animations**:

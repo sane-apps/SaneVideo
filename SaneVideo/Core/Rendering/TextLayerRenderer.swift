@@ -146,12 +146,30 @@ enum TextLayerRenderer {
             context.saveGState()
 
             if layer.isCaption {
-                // The editor centres the caption in its band, so centre it here too.
-                let height = ceil(attributedString.boundingRect(
+                // The editor centres the caption in its band and keeps space around it, so do the same here.
+                let padding = CaptionStyle.boxPadding * styleScale
+                rect = rect.insetBy(dx: padding, dy: 0)
+                let textSize = attributedString.boundingRect(
                     with: CGSize(width: rect.width, height: .greatestFiniteMagnitude),
                     options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
-                ).height)
+                ).size
+                let height = ceil(textSize.height)
                 rect = CGRect(x: rect.minX, y: rect.midY - height / 2, width: rect.width, height: height)
+
+                if let boxColor = style?.boxColor.flatMap({ NSColor(hex: $0) }) {
+                    // Measured without the highlight, so the box stays still as the active word grows.
+                    let textWidth = ceil(NSAttributedString(string: text, attributes: baseAttributes).boundingRect(
+                        with: CGSize(width: rect.width, height: .greatestFiniteMagnitude),
+                        options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
+                    ).width)
+                    let radius = CaptionStyle.boxCornerRadius * styleScale
+                    boxColor.setFill()
+                    NSBezierPath(
+                        roundedRect: CGRect(x: rect.midX - textWidth / 2, y: rect.minY, width: textWidth, height: height)
+                            .insetBy(dx: -padding, dy: -padding),
+                        xRadius: radius, yRadius: radius
+                    ).fill()
+                }
             }
 
             let midX = rect.midX

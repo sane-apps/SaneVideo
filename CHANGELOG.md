@@ -4,6 +4,20 @@ All notable changes to SaneVideo are documented here.
 
 ---
 
+## [1.1.3] - 2026-12-19
+
+Fixes for exports, captions and green screens, and a tidier look.
+
+- Videos with no sound export again. Before, the export stopped with an error.
+- Caption styles with a box behind the text, such as Modern, Instagram, Snapchat and YouTube, now show the box in the editor and in the exported video.
+- Captions and text boxes land in the export where the editor shows them, at the same size.
+- Chroma now removes the background. Before, it changed nothing. It starts with green, for a green screen.
+- The bar of recording controls is smaller and evenly spaced, and text and buttons fit at every window size.
+- SaneVideo is always dark. The Theme setting is gone, because the light theme was hard to read.
+- The camera always turns off when you leave it or quit. Quitting works while a sheet is open, and the welcome window stays open until you finish it.
+
+---
+
 ## [1.1.2] - 2026-12-17
 
 - This update no longer sends anonymous usage counts.

@@ -149,7 +149,7 @@ setapp:
     setapp_url: "https://setapp.com/apps/sanevideo"
     privacy_policy_url: "https://sanevideo.com/privacy"
     support_url: "https://sanevideo.com/support"
-    screenshot_source: "real SaneVideo app-in-use screenshots, Light appearance, demo content only"
+    screenshot_source: "real SaneVideo app-in-use screenshots, demo content only"
     screenshot_asset_root: docs/images/setapp
     # screenshots / screenshot_roles: add the Setapp shots here before enabling.
   restrictions:

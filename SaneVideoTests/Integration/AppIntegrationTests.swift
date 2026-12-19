@@ -86,7 +86,13 @@ struct AppIntegrationTests {
     @MainActor
     func windowsStayDarkOnALightMac() {
         let before = NSApp.appearance
-        defer { NSApp.appearance = before }
+        // A choice saved by an older version, which had a Theme picker, is ignored.
+        let saved = UserDefaults.standard.object(forKey: "AppTheme")
+        UserDefaults.standard.set("Light", forKey: "AppTheme")
+        defer {
+            NSApp.appearance = before
+            UserDefaults.standard.set(saved, forKey: "AppTheme")
+        }
         func newWindowLook() -> NSAppearance.Name? {
             let window = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
             window.isReleasedWhenClosed = false

@@ -191,7 +191,7 @@ extension ProjectState {
         guard !shouldBlockOperation(transactionId: localTransactionId) else { return }
         guard let clickDataURL = clip.clickDataURL else {
             await MainActor.run {
-                ServiceContainer.shared.toastManager.show("No click data found for auto-zoom", type: .info)
+                ServiceContainer.shared.toastManager.show("Auto-Zoom works on screen recordings made in SaneVideo", type: .info)
             }
             return
         }
@@ -223,7 +223,7 @@ extension ProjectState {
             guard !clicks.isEmpty else {
                 await MainActor.run {
                     ServiceContainer.shared.toastManager.show(
-                        "No clicks recorded for auto-zoom", type: .info)
+                        "This recording has no clicks to zoom in on", type: .info)
                 }
                 return
             }

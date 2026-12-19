@@ -188,7 +188,25 @@ struct RecordingFileSurvivalTests {
         #expect(try await AVURLAsset(url: url).load(.isPlayable))
     }
 
-    @Test("When macOS cannot finish the file, the take is kept and not deleted")
+    @Test("An unfinished but playable movie is never a successful save")
+    func playableFragmentIsNotSuccess() async throws {
+        let folder = try TestMedia.makeTempDirectory("PartialFinish")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("partial.mp4")
+        // Simulate the callback arriving without the writer transitioning to completed.
+        let writer = VideoWriter(targetSize: Self.size, finishWriting: { _, done in done() })
+        try writer.start(outputURL: url, targetFrameRate: 30)
+        try await write(seconds: 15, withMic: true, to: writer)
+        let readable = try await eventually {
+            (try? await AVURLAsset(url: url).load(.isPlayable)) == true
+        }
+        try #require(readable)
+        let result = await writer.finish()
+        #expect(result == nil)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+ the file, the take is kept and not deleted")
     func failedFinishKeepsTheFile() async throws {
         let folder = try TestMedia.makeTempDirectory("FailedFinish")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -218,6 +236,23 @@ struct EveryStopKeepsTheTakeTests {
         let engine = try #require(state.engine)
         if waitsForStart { #expect(try await eventually { await engine.isRecording }) }
         return app
+    }
+
+    @Test("Failed saves display a warning instead of Recording Complete")
+    func failedSaveHidesSuccess() throws {
+        let folder = try TestMedia.makeTempDirectory("SaveWarning")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let partial = folder.appendingPathComponent("partial.mp4")
+        try Data([1, 2, 3]).write(to: partial)
+        let app = AppState()
+        let presenter = ServiceContainer.shared.errorPresenter
+        defer { presenter.dismiss() }
+        app.presentRecordingResult(nil, attemptedFile: partial)
+        #expect(app.recordingSaveFailed)
+        #expect(!app.showQuickAccessOverlay)
+        #expect(app.quickAccessRecordingURL == nil)
+        #expect(presenter.activeError?.localizedDescription.contains("partial file") == true)
+        #expect(FileManager.default.fileExists(atPath: partial.path))
     }
 
     @Test("Two low-space reports show one actionable alert")

@@ -228,7 +228,8 @@ class RecordingEngine: NSObject {
 
     // Set isRecording only after every service starts, so a partial failure never leaves it true.
     let renderingService = RenderingService.shared
-    self.videoWriter = VideoWriter(renderingService: renderingService, targetSize: targetSize)
+    self.videoWriter = VideoWriter(
+      renderingService: renderingService, targetSize: targetSize, includesMicrophone: includeMicrophoneAudio)
     var cameraWasStarted = false
     var screenWasStarted = false
 

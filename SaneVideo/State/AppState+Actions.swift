@@ -26,6 +26,7 @@ extension AppState {
     }
 
     func startRecording() {
+        recordingSaveFailed = false
         AppLogger.recording.info("🔴 AppState: Initiating recording sequence...")
 
         // RecordingState owns permission preflight. Starting the camera here creates
@@ -96,9 +97,21 @@ extension AppState {
         windowManager.updatePiPState(isCameraActive: false, isRecording: false)
         windowManager.hideFloatingControls()
 
+        presentRecordingResult(url, attemptedFile: RecordingInProgress.url)
+    }
+
+    func presentRecordingResult(_ url: URL?, attemptedFile: URL?) {
+        recordingSaveFailed = url == nil && attemptedFile != nil
         if let url {
             AppLogger.general.info("📹 Recording saved: \(url.lastPathComponent)")
             handleRecordingFinished(url: url)
+        } else if let attemptedFile {
+            showQuickAccessOverlay = false
+            let detail = FileManager.default.fileExists(atPath: attemptedFile.path)
+                ? "A partial file remains in Movies > SaneVideo > Recordings. It may be missing the end or may not play."
+                : "No recording file was found in Movies > SaneVideo > Recordings."
+            ServiceContainer.shared.errorPresenter.present(AppError.recordingEngineError(
+                "SaneVideo could not finish saving this recording. " + detail))
         } else {
             RecordingInProgress.clear()
             AppLogger.general.warning("⚠️ No recording URL returned")

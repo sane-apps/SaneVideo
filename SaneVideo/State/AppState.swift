@@ -122,6 +122,7 @@ class AppState {
     /// Turns the finished recording into a project; Edit and Share wait for it.
     var recordingImportTask: Task<Void, Never>?
     var recordingStopTask: Task<Void, Never>?
+    var recordingSaveFailed = false
 
     // MARK: - Timeline Selection (for multi-select and batch operations)
 

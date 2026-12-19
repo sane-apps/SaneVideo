@@ -44,6 +44,9 @@ final class VideoWriter: VideoWriterProtocol {
 
     private let targetSize: CGSize
 
+    private let includesMicrophone: Bool
+    private var frameDuration = CMTime(value: 1, timescale: 30)
+    private var videoEnd: CMTime = .invalid
     private var sessionStarted = false
     private var sessionStart: CMTime = .zero
     private var finishingTask: Task<URL?, Never>?
@@ -96,17 +99,21 @@ final class VideoWriter: VideoWriterProtocol {
     init(
         renderingService: RenderingService = .shared,
         targetSize: CGSize = CGSize(width: 1920, height: 1080),
+        includesMicrophone: Bool = true,
         finishWriting: @escaping @Sendable (AVAssetWriter, @escaping @Sendable () -> Void) -> Void = {
             $0.finishWriting(completionHandler: $1)
         }
     ) {
         self.ciContext = renderingService.ciContext
         self.targetSize = targetSize
+        self.includesMicrophone = includesMicrophone
         self.finishWriting = finishWriting
     }
 
     func start(outputURL: URL, targetFrameRate: Double = 30.0) throws {
         sessionStarted = false
+        videoEnd = .invalid
+        frameDuration = CMTime(seconds: 1 / max(1, targetFrameRate), preferredTimescale: 60000)
         assetWriter = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
         // Optimizing for the network rewrites the whole file at the end, which takes longer the longer the take.
         assetWriter?.shouldOptimizeForNetworkUse = false
@@ -193,7 +200,7 @@ final class VideoWriter: VideoWriterProtocol {
         // Track 1: Microphone
         let mInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
         mInput.expectsMediaDataInRealTime = true
-        micInput = mInput
+        micInput = includesMicrophone ? mInput : nil
 
         // Track 2: System Audio
         let sInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
@@ -202,7 +209,7 @@ final class VideoWriter: VideoWriterProtocol {
 
         if let writer = assetWriter {
             if writer.canAdd(vInput) { writer.add(vInput) }
-            if writer.canAdd(mInput) { writer.add(mInput) }
+            if includesMicrophone, writer.canAdd(mInput) { writer.add(mInput) }
             if writer.canAdd(sInput) { writer.add(sInput) }
             writer.startWriting()
         }
@@ -391,6 +398,8 @@ final class VideoWriter: VideoWriterProtocol {
                 if success {
                     totalFramesWritten += 1
                     lastWrittenVideoTime = presentationTime
+                    let duration = CMSampleBufferGetDuration(sampleBuffer)
+                    videoEnd = presentationTime + (duration.isNumeric && duration > .zero ? duration : frameDuration)
                     fillSilentAudio(behind: presentationTime)
 
                     driftTracker?.recordVideoTimestamp(presentationTime)
@@ -601,6 +610,12 @@ final class VideoWriter: VideoWriterProtocol {
         }
 
         if writer.status == .writing {
+            // The engine has stopped accepting samples. End at the last accepted sample's
+            // trailing edge, including its duration, even when audio arrived last.
+            let ends = [videoEnd, micTrack.end, systemTrack.end].filter { $0.isNumeric }
+            if let end = ends.max(), end > sessionStart {
+                writer.endSession(atSourceTime: end)
+            }
             videoInput?.markAsFinished()
             micInput?.markAsFinished()
             systemAudioInput?.markAsFinished()
@@ -609,14 +624,15 @@ final class VideoWriter: VideoWriterProtocol {
                 finishWriting(uncheckedWriter.writer) { done.resume() }
             }
         }
-        if writer.status == .completed {
+        if writer.status == .completed, writer.error == nil {
             AppLogger.recording.info("VideoWriter: Successfully finished writing")
             return outputURL
         }
 
         AppLogger.recording.error("VideoWriter: file not finished: \(writer.error?.localizedDescription ?? "unknown")")
-        let playable = (try? await AVURLAsset(url: outputURL).load(.isPlayable)) ?? false
-        return playable ? outputURL : nil
+        // A readable fragment may be missing the tail. Leave it on disk for recovery,
+        // but never pass it to the Recording Complete flow.
+        return nil
     }
 
     private func cleanup() {

@@ -872,6 +872,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             await ExportActivity.shared.cancelAll()
             await container.appState.finishRecordingBeforeQuit()
+            if container.appState.recordingSaveFailed, container.errorPresenter.activeError != nil {
+                container.appState.recordingSaveFailed = false
+                sender.reply(toApplicationShouldTerminate: false)
+                return
+            }
             container.appState.windowManager.cleanupAllWindows()
             container.appState.saveCurrentState()
             await container.appState.projectState.finishSaving()

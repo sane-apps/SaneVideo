@@ -167,13 +167,15 @@ extension ProjectState {
             do {
                 try Task.checkCancellation()
                 processingStatus = "✂️ Analyzing for cuts (Silence & Fillers)..."
-                try await processCutsAndSmoothing(
+                let noSpeech = try await processCutsAndSmoothing(
                     for: readyForCutsClip, options: options, transactionId: transactionId)
                 updateTransactionProgress(transactionId, progress: 0.6)
 
                 updateTransactionProgress(transactionId, progress: 1.0)
-                processingStatus = "Clean Up done"
-                if speechSkipped {
+                processingStatus = noSpeech ? "No speech found" : "Clean Up done"
+                if noSpeech {
+                    ServiceContainer.shared.toastManager.show("No speech found", type: .info)
+                } else if speechSkipped {
                     // Said plainly so the user knows why the "um"s are still there.
                     ServiceContainer.shared.toastManager.show(
                         "Silences cut, but filler words and captions were skipped: the speech model didn't load. "
@@ -216,11 +218,13 @@ extension ProjectState {
 
     private func processCutsAndSmoothing(
         for clip: VideoClip, options: MagicFixOptions, transactionId: UUID
-    ) async throws {
+    ) async throws -> Bool {
+        var noSpeech = false
         AppLogger.project.info("✨ Magic Fix: Calling MagicFixService.applyMagicFix for cuts...")
         let keepRanges = try await MagicFixService.applyMagicFix(
             to: clip,
             options: options,
+            onNoSpeech: { noSpeech = true },
             progressHandler: { progressPercent, _ in
                 let subProgress = Double(progressPercent) / 100.0
                 Task { @MainActor in
@@ -232,6 +236,7 @@ extension ProjectState {
         AppLogger.project.info(
             "✨ Magic Fix: Received \(keepRanges.count) keep ranges from service")
 
+        if noSpeech { return true }
         let removedRanges = MagicFixService.calculateRemovedRanges(
             from: keepRanges, duration: clip.duration)
         let codableRemovals = removedRanges.map { CodableTimeRange($0) }
@@ -266,6 +271,7 @@ extension ProjectState {
                 }
             }
         }
+        return false
     }
 
     private func enhanceAudioFirst(for clip: VideoClip) async throws {

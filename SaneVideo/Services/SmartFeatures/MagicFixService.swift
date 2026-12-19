@@ -20,6 +20,7 @@ enum MagicFixService {
     @MainActor static func applyMagicFix(
         to clip: VideoClip,
         options: MagicFixOptions,
+        onNoSpeech: @MainActor () -> Void = {},
         progressHandler: @escaping @Sendable (Int, Int) -> Void
     ) async throws -> [CMTimeRange] {
         // Respect existing manual cuts
@@ -41,6 +42,17 @@ enum MagicFixService {
                                 progressHandler: { p, _ in progressHandler(Int(Double(p)/100.0 * 30.0), 100) }
                             )
                         }
+                    }
+                    let proposed = calculateKeepRanges(removals: rangesToRemove + silenceRanges, duration: clip.duration)
+                    let window = CMTimeRange(start: clip.trimStart, end: clip.trimEnd)
+                    let remaining = proposed.reduce(0.0) { total, range in
+                        let overlap = range.intersection(window)
+                        return total + (overlap.isValid ? overlap.duration.seconds : 0)
+                    }
+                    if !silenceRanges.isEmpty, remaining < 0.5 {
+                        onNoSpeech()
+                        progressHandler(100, 100)
+                        return calculateKeepRanges(removals: rangesToRemove, duration: clip.duration)
                     }
                     rangesToRemove.append(contentsOf: silenceRanges)
                 } catch {

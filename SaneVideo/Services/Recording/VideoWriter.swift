@@ -466,7 +466,7 @@ final class VideoWriter: VideoWriterProtocol {
 
     /// macOS writes the fragments that make a cut-off file playable only once every track has reached them, so a
     /// muted microphone, or a camera take without system sound, would leave the whole file unprotected. Tracks that
-    /// fall two seconds behind the picture get silence. A take without any sound stays without any sound.
+    /// fall two seconds behind the picture get silence. At finish, every configured track gets silence through the end.
     private func fillSilentAudio(behind time: CMTime) {
         guard micTrack.end.isValid || systemTrack.end.isValid else { return }
         let limit = CMTime(value: 2, timescale: 1), step = CMTime(value: 1, timescale: 1)
@@ -600,25 +600,26 @@ final class VideoWriter: VideoWriterProtocol {
 
     // A fragmented movie needs data on each configured input. Interleave one-second
     // buffers so long muted takes neither allocate a take-sized buffer nor stall one encoder.
-    private func coverEmptyInputs(until end: CMTime) async -> Bool {
-        let mic = micTrack.samples == 0 ? micInput : nil
-        let system = systemTrack.samples == 0 ? systemAudioInput : nil
-        if mic != nil { micTrack.end = sessionStart }
-        if system != nil { systemTrack.end = sessionStart }
-        // Round once to the silence format. A sub-sample remainder cannot make another buffer.
-        let target = sessionStart + CMTimeConvertScale(end - sessionStart, timescale: 48000, method: .roundAwayFromZero)
+    private func padAudioTails(until end: CMTime) async -> Bool {
+        if micInput != nil, micTrack.samples == 0 { micTrack.end = sessionStart }
+        if systemAudioInput != nil, systemTrack.samples == 0 { systemTrack.end = sessionStart }
+        // Match silence(from:to:like:) so a fractional sample cannot stall finish.
+        func needsPadding(_ track: SoundTrack) -> Bool {
+            let rate = track.format.flatMap { CMAudioFormatDescriptionGetStreamBasicDescription($0)?.pointee.mSampleRate } ?? 48000
+            return ((end - track.end).seconds * rate).rounded() > 0
+        }
         let step = CMTime(value: 1, timescale: 1)
         var stalls = 0
         while assetWriter?.status == .writing {
-            let needsMic = mic != nil && micTrack.end < target
-            let needsSystem = system != nil && systemTrack.end < target
+            let needsMic = micInput != nil && needsPadding(micTrack)
+            let needsSystem = systemAudioInput != nil && needsPadding(systemTrack)
             if !needsMic && !needsSystem { return true }
             let before = micTrack.samples + systemTrack.samples
-            if needsMic, let mic, mic.isReadyForMoreMediaData {
-                appendSilence(to: mic, track: &micTrack, until: min(target, micTrack.end + step))
+            if needsMic, let mic = micInput, mic.isReadyForMoreMediaData {
+                appendSilence(to: mic, track: &micTrack, until: min(end, micTrack.end + step))
             }
-            if needsSystem, let system, system.isReadyForMoreMediaData {
-                appendSilence(to: system, track: &systemTrack, until: min(target, systemTrack.end + step))
+            if needsSystem, let system = systemAudioInput, system.isReadyForMoreMediaData {
+                appendSilence(to: system, track: &systemTrack, until: min(end, systemTrack.end + step))
             }
             if before == micTrack.samples + systemTrack.samples {
                 stalls += 1
@@ -662,7 +663,7 @@ final class VideoWriter: VideoWriterProtocol {
             // trailing edge, including its duration, even when audio arrived last.
             let ends = [videoEnd, micTrack.end, systemTrack.end].filter { $0.isNumeric }
             if let end = ends.max(), end > sessionStart {
-                if !(await coverEmptyInputs(until: end)) {
+                if !(await padAudioTails(until: end)) {
                     // Still let AVFoundation finalize the video if a sound encoder stalled.
                     AppLogger.recording.error("VideoWriter: could not finish padding silent inputs")
                     guard writer.status == .writing else {

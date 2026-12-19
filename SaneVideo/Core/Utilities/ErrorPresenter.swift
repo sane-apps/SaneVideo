@@ -82,8 +82,12 @@ class ErrorPresenter {
             if let indexToRemove = errorQueue.firstIndex(where: { !isCriticalError($0) }) {
                 let removed = errorQueue.remove(at: indexToRemove)
                 AppLogger.general.warning("⚠️ Error queue full, dropped: \(removed.localizedDescription)")
-            } else {
-                let removed = errorQueue.removeLast()
+            } else if let index = errorQueue.lastIndex(where: {
+                if case .recordingSaveIncomplete = $0 { return false }
+                return true
+            }) {
+                // If every alert represents a lost or partial take, allow overflow until dismissal.
+                let removed = errorQueue.remove(at: index)
                 AppLogger.general.warning("⚠️ Error queue full (all critical), dropped oldest: \(removed.localizedDescription)")
             }
         }

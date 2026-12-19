@@ -16,7 +16,7 @@ struct RecordingFileSurvivalTests {
 
     /// Feeds made-up frames, and a tone if asked, as fast as the writer takes them.
     /// The microphone delivers nothing during `micGap`, counted in sound samples.
-    private func write(seconds: Int, withMic: Bool, micGap: Range<Int> = 0 ..< 0, to writer: VideoWriter) async throws {
+    private func write(seconds: Int, withMic: Bool, systemTone: Bool = false, micGap: Range<Int> = 0 ..< 0, to writer: VideoWriter) async throws {
         writer.startSession(at: .zero)
         var audioFrame = 0
         for index in 0 ..< seconds * 30 {
@@ -26,6 +26,13 @@ struct RecordingFileSurvivalTests {
             for _ in 0 ..< 2000 {
                 if writer.writeVideo(sampleBuffer: sample, presentationTime: time, source: .camera) { break }
                 try await Task.sleep(for: .milliseconds(1))
+            }
+            if systemTone, index < 60 {
+                let pcm = try TestMedia.pcmSampleBuffer(frames: 1600, startFrame: index * 1600)
+                for _ in 0 ..< 2000 {
+                    if writer.writeSystemAudio(sampleBuffer: pcm) { break }
+                    try await Task.sleep(for: .milliseconds(1))
+                }
             }
             // The microphone is muted for the last part, so its track falls behind the picture.
             while withMic, audioFrame < min((index + 1) * 1600, 8 * 48000) {
@@ -80,6 +87,54 @@ struct RecordingFileSurvivalTests {
             let range = try await track.load(.timeRange)
             #expect(abs(range.start.seconds) < 0.1)
             #expect(abs(range.duration.seconds - 12) < 0.1)
+        }
+    }
+
+    @Test("Clean Up keeps silent takes and hears system sound behind a muted mic", arguments: [false, true])
+    func cleanUpMutedTake(systemTone: Bool) async throws {
+        let folder = try TestMedia.makeTempDirectory("MutedMic")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VideoWriter(targetSize: Self.size)
+        try writer.start(outputURL: folder.appendingPathComponent("take.mp4"), targetFrameRate: 30)
+        try await write(seconds: 5, withMic: false, systemTone: systemTone, to: writer)
+        let finished = try #require(await writer.finish())
+        let clip = VideoClip(url: finished, duration: CMTime(value: 5, timescale: 1))
+        try await Self.checkCleanUp(clip, systemTone: systemTone)
+    }
+
+    @MainActor
+    private static func checkCleanUp(_ clip: VideoClip, systemTone: Bool) async throws {
+        var noSpeech = false
+        let keep = try await MagicFixService.applyMagicFix(
+            to: clip, options: .minimal, onNoSpeech: { noSpeech = true }
+        ) { _, _ in }
+        #expect(noSpeech == !systemTone)
+        let seconds = keep.reduce(0.0) { $0 + $1.duration.seconds }
+        if systemTone {
+            #expect(keep.first?.start == .zero)
+            #expect(seconds >= 1.9 && seconds < 2.5)
+        } else {
+            #expect(seconds == 5)
+        }
+    }
+
+    @Test("Every audio track reaches the last video frame", arguments: [5, 12])
+    func audioTails(seconds: Int) async throws {
+        let folder = try TestMedia.makeTempDirectory("AudioTails")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VideoWriter(targetSize: Self.size)
+        try writer.start(outputURL: folder.appendingPathComponent("take.mp4"), targetFrameRate: 30)
+        try await write(seconds: seconds, withMic: true, micGap: 96000 ..< 144_000, to: writer)
+        let finished = try #require(await writer.finish())
+        let asset = AVURLAsset(url: finished)
+        let video = try await asset.loadTracks(withMediaType: .video)
+        let duration = try await video.first?.load(.timeRange).duration.seconds ?? 0
+        #expect(abs(duration - Double(seconds)) < 0.04)
+        let tracks = try await asset.loadTracks(withMediaType: .audio)
+        #expect(tracks.count == 2)
+        for track in tracks {
+            let length = try await track.load(.timeRange).duration.seconds
+            #expect(abs(length - duration) <= 1600.0 / 48000)
         }
     }
 
@@ -268,7 +323,22 @@ struct EveryStopKeepsTheTakeTests {
         #expect(presenter.activeError?.localizedDescription.contains("partial file") == true)
         presenter.dismiss()
         #expect(presenter.activeError?.localizedDescription.contains("camera stopped") == true)
+        presenter.dismiss()
+        #expect(presenter.activeError == nil)
         #expect(FileManager.default.fileExists(atPath: partial.path))
+    }
+
+    @Test("A full critical queue keeps the failed save")
+    func fullQueueKeepsSaveWarning() {
+        let presenter = ErrorPresenter()
+        presenter.present(AppError.recordingSaveIncomplete("partial file"))
+        for _ in 0 ..< 10 { presenter.present(AppError.diskSpaceLow) }
+        var warnings = 0
+        while let error = presenter.activeError {
+            if case .recordingSaveIncomplete = error { warnings += 1 }
+            presenter.dismiss()
+        }
+        #expect(warnings == 1)
     }
 
     @Test("Two low-space reports show one actionable alert")

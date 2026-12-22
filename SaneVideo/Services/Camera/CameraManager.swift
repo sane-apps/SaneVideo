@@ -90,8 +90,25 @@ final class CameraManager: NSObject, CameraServiceProtocol {
 
   // MARK: - Camera Switching
 
+  nonisolated static let chosenCameraKey = "lastUsedCameraID"
+
+  struct CameraChoice: Equatable {
+    let id: String
+    let isSuspended: Bool
+  }
+
+  /// Every recording ends by closing the session, and the next one opens a camera again. It must be the one the
+  /// person picked, not simply the first in the list, which on a laptop is the built-in one even with the lid closed.
+  nonisolated static func cameraToOpen(from cameras: [CameraChoice], chosenID: String?) -> String? {
+    let chosen = cameras.first { $0.id == chosenID }
+    if let chosen, !chosen.isSuspended { return chosen.id }
+    return (cameras.first { !$0.isSuspended } ?? chosen ?? cameras.first)?.id
+  }
+
   func switchCamera(to device: AVCaptureDevice) {
     let deviceID = device.uniqueID
+    // Saved first, so a camera picked while the camera is off is used when it turns on.
+    UserDefaults.standard.set(deviceID, forKey: Self.chosenCameraKey)
     let deviceName = device.localizedName
 
     Task.detached(priority: .userInitiated) { [weak self] in
@@ -112,7 +129,6 @@ final class CameraManager: NSObject, CameraServiceProtocol {
           session.addInput(newInput)
           await MainActor.run {
             self.currentCameraID = deviceID
-            UserDefaults.standard.set(deviceID, forKey: "lastUsedCameraID")
           }
           AppLogger.camera.info("Switched to camera: \(deviceName)")
         }
@@ -481,7 +497,10 @@ final class CameraManager: NSObject, CameraServiceProtocol {
       AppLogger.camera.info("Discovered camera: \(device.localizedName) [\(deviceTypeStr)]")
     }
 
-    guard let camera = devices.first else {
+    let cameraID = Self.cameraToOpen(
+      from: devices.map { CameraChoice(id: $0.uniqueID, isSuspended: $0.isSuspended) },
+      chosenID: UserDefaults.standard.string(forKey: Self.chosenCameraKey))
+    guard let camera = devices.first(where: { $0.uniqueID == cameraID }) else {
       AppLogger.camera.error("❌ NO CAMERA DEVICES FOUND! Discovery session was empty.")
       Task { @MainActor in
         self.lastError = .noCameraFound

@@ -153,6 +153,10 @@ class CameraState {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] session in
                 self?.currentSession = session
+                // Check the camera really in use in the Devices menu, also when the app picked it.
+                if let input = session?.inputs.lazy.compactMap({ $0 as? AVCaptureDeviceInput }).first {
+                    self?.currentCameraID = input.device.uniqueID
+                }
                 self?.currentHasVideoSignal = self?.cameraService.hasVideoSignal ?? false
                 self?.handlePreviewWarmup(for: session)
             }

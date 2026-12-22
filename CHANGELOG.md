@@ -4,6 +4,13 @@ All notable changes to SaneVideo are documented here.
 
 ---
 
+## [1.1.4] - 2026-12-22
+
+- SaneVideo keeps using the camera you picked in the Devices menu. Before, it went back to the first camera after a recording, so the preview could go dark.
+- With a laptop's lid closed, SaneVideo picks a camera that can see you.
+
+---
+
 ## [1.1.3] - 2026-12-19
 
 Safer recordings, working captions and green screens in exports, and a tidier look.

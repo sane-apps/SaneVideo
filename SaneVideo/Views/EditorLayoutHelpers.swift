@@ -1,3 +1,4 @@
+import CoreMedia
 import SwiftUI
 
 // MARK: - Video Display Modes
@@ -48,8 +49,18 @@ struct GridPattern: Shape {
 // MARK: - Collapse Button
 
 struct CollapseButton: View {
+    static let width: CGFloat = 16
+
     @Binding var isCollapsed: Bool
     let edge: HorizontalEdge
+
+    /// A tab on the outside edge of an open panel; a plain bar button once the panel is folded.
+    private var tabShape: UnevenRoundedRectangle {
+        let outer: CGFloat = isCollapsed ? 0 : 6
+        return edge == .leading
+            ? UnevenRoundedRectangle(bottomTrailingRadius: outer, topTrailingRadius: outer)
+            : UnevenRoundedRectangle(topLeadingRadius: outer, bottomLeadingRadius: outer)
+    }
 
     var body: some View {
         Button {
@@ -60,8 +71,8 @@ struct CollapseButton: View {
             Image(systemName: chevronName)
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(Theme.Colors.textSecondary)
-                .frame(width: 16, height: 44)
-                .background(Theme.Colors.editorPanelElevated)
+                .frame(width: Self.width, height: 44)
+                .background(isCollapsed ? Color.clear : Theme.Colors.editorPanelElevated, in: tabShape)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -200,5 +211,28 @@ struct EditorPanels: Equatable {
         case .sidebar: inspectorCollapsed = true; foldedToFit = .inspector
         case .inspector: sidebarCollapsed = true; foldedToFit = .sidebar
         }
+    }
+}
+
+// MARK: - Preview Captions
+
+extension VideoProject {
+    /// The caption to show over the preview, and its time in the source media.
+    /// Reads the clip from the project by id: the editor's selected clip is a copy, and it goes
+    /// stale when captions are added or words are cut.
+    func previewCaption(at time: CMTime, preferring selectedClipId: UUID?) -> (Caption, CMTime)? {
+        let clips = timeline.tracks.flatMap(\.clips).filter {
+            time >= $0.startTime && time < CMTimeAdd($0.startTime, $0.effectiveDuration)
+        }
+        let ordered = clips.filter { $0.id == selectedClipId } + clips.filter { $0.id != selectedClipId }
+        for clip in ordered {
+            // Accounts for trimStart and removedRanges.
+            let mediaTime = clip.originalTime(forEffectiveTime: CMTimeSubtract(time, clip.startTime))
+            if let caption = clip.captions.first(where: { mediaTime >= $0.startTime && mediaTime < $0.endTime })?
+                .removingWords(in: clip.removedRanges) {
+                return (caption, mediaTime)
+            }
+        }
+        return nil
     }
 }

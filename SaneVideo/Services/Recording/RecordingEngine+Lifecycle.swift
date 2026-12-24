@@ -17,14 +17,10 @@ extension RecordingEngine {
     diskSpaceMonitor.onLowDiskSpace = { [weak self] error in
       guard let self = self else { return }
 
-      Task {
+      // The owner stops the recording, so the file it saves becomes a project like any other take.
+      Task { @MainActor in
         AppLogger.recording.error("Low disk space - stopping recording: \(error)")
-        _ = await self.stopRecording()
-
-        await MainActor.run {
-          self.onError?(
-            error as? AppError ?? AppError.recordingEngineError(error.localizedDescription))
-        }
+        self.onError?(.diskSpaceLow)
       }
     }
   }
@@ -55,31 +51,36 @@ extension RecordingEngine {
       name: .AVAudioEngineConfigurationChange, object: nil)
   }
 
+  /// A few frames may wait while the recorder is busy; holding more would starve the camera or screen of buffers.
+  private nonisolated static let waitingFrames = 3
+  /// Sound is small and every piece matters: about a minute of it may wait.
+  private nonisolated static let waitingSounds = 3000
+
   func setupSubscriptions() {
     Task { @RecordingActor [weak self] in
       guard let self = self else { return }
-      for await buffer in cameraService.sampleBufferSubject.values {
+      for await buffer in cameraService.sampleBufferSubject.keeping(Self.waitingFrames).values {
         self.processSample(buffer, source: .camera)
       }
     }
 
     Task { @RecordingActor [weak self] in
       guard let self = self else { return }
-      for await buffer in screenRecorder.sampleBufferSubject.values {
+      for await buffer in screenRecorder.sampleBufferSubject.keeping(Self.waitingFrames).values {
         self.processSample(buffer, source: .screen)
       }
     }
 
     Task { @RecordingActor [weak self] in
       guard let self = self else { return }
-      for await buffer in screenRecorder.audioSampleBufferSubject.values {
+      for await buffer in screenRecorder.audioSampleBufferSubject.keeping(Self.waitingSounds).values {
         self.processSystemAudioSample(buffer)
       }
     }
 
     Task { @RecordingActor [weak self] in
       guard let self = self else { return }
-      for await buffer in audioService.sampleBufferSubject.values {
+      for await buffer in audioService.sampleBufferSubject.keeping(Self.waitingSounds).values {
         self.processAudioSample(buffer)
       }
     }
@@ -457,5 +458,12 @@ extension RecordingEngine {
       isMicMuted = muted
       AppLogger.recording.info("Mic muting set to: \(muted)")
     }
+  }
+}
+
+private extension Publisher where Failure == Never {
+  /// `values` alone throws away everything that arrives while its reader is busy. This keeps the newest `count`.
+  func keeping(_ count: Int) -> Publishers.Buffer<Self> {
+    buffer(size: count, prefetch: .byRequest, whenFull: .dropOldest)
   }
 }

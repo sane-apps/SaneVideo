@@ -4,7 +4,6 @@ import SwiftUI
 struct ErrorDisplayView: View {
     let error: Error
     let onDismiss: () -> Void
-    let onRetry: (() -> Void)?
 
     @State private var showingDetails = false
 
@@ -22,7 +21,7 @@ struct ErrorDisplayView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(alignment: .top, spacing: 12) {
                 Image(systemName: errorIcon)
                     .font(.title2)
                     .foregroundColor(errorColor)
@@ -31,8 +30,9 @@ struct ErrorDisplayView: View {
                     Text(errorTitle)
                         .font(.headline)
                     Text(errorMessage)
-                        .font(.subheadline)
-                        .foregroundColor(Color.stone)
+                        .font(Theme.Typography.support)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer()
@@ -41,7 +41,7 @@ struct ErrorDisplayView: View {
                     onDismiss()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(Color.stone)
+                        .foregroundStyle(.primary)
                 }
                 .buttonStyle(.plain)
             }
@@ -49,18 +49,18 @@ struct ErrorDisplayView: View {
             if let suggestions = recoverySuggestions, !suggestions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Try this:")
-                        .font(.caption)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .fontWeight(.semibold)
-                        .foregroundColor(Color.stone)
+                        .foregroundStyle(.primary)
 
                     ForEach(suggestions, id: \.self) { suggestion in
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.caption)
+                                .font(.system(size: Theme.Typography.fontSizeXS))
                                 .foregroundColor(.green)
                             Text(suggestion)
-                                .font(.caption)
-                                .foregroundColor(Color.stone)
+                                .font(.system(size: Theme.Typography.fontSizeXS))
+                                .foregroundStyle(.primary)
                         }
                     }
                 }
@@ -73,17 +73,13 @@ struct ErrorDisplayView: View {
                         openPermissionSettings()
                     }
                     .buttonStyle(.borderedProminent)
-                } else if let onRetry {
-                    Button("Retry") {
-                        onRetry()
-                    }
-                    .buttonStyle(.borderedProminent)
                 }
 
                 Button("Dismiss") {
                     onDismiss()
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
 
                 if showingDetails {
                     Button("Hide Details") {
@@ -92,6 +88,7 @@ struct ErrorDisplayView: View {
                         }
                     }
                     .buttonStyle(.borderless)
+                    .tint(Theme.Colors.accentSoft)
                 } else {
                     Button("Show Details") {
                         withAnimation {
@@ -99,6 +96,7 @@ struct ErrorDisplayView: View {
                         }
                     }
                     .buttonStyle(.borderless)
+                    .tint(Theme.Colors.accentSoft)
                 }
             }
             .padding(.top, 8)
@@ -106,12 +104,12 @@ struct ErrorDisplayView: View {
             if showingDetails {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Technical Details:")
-                        .font(.caption)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .fontWeight(.semibold)
-                        .foregroundColor(Color.stone)
+                        .foregroundStyle(.primary)
                     Text(error.localizedDescription)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundColor(Color.stone)
+                        .font(.system(size: Theme.Typography.fontSizeXS, design: .monospaced))
+                        .foregroundStyle(.primary)
                         .textSelection(.enabled)
                 }
                 .padding()
@@ -120,10 +118,7 @@ struct ErrorDisplayView: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding()
-        .background(.ultraThinMaterial)
-        .cornerRadius(12)
-        .shadow(radius: 8)
+        .padding(20)
     }
 
     private var errorIcon: String {

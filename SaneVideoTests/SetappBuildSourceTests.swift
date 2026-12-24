@@ -198,6 +198,8 @@ struct SetappBuildSourceTests {
         #expect(app.contains("#if !APP_STORE && !SETAPP\n                CommandGroup(after: .appInfo)"))
         #expect(app.contains("SetappIntegration.showReleaseNotesIfNeeded()"))
         #expect(app.contains("freeTierTitle: OpenSourceRelease.welcomeIncludedTitle"))
+        // The app unlocks every tool as the first window opens. Without this the welcome closes itself in half a second.
+        #expect(app.contains("autoDismissOnPro: false"))
 
         let release = try Self.read("SaneVideo/Core/OpenSourceRelease.swift")
         #expect(release.contains("SetappIntegration.activate()"))
@@ -252,7 +254,8 @@ struct SetappBuildSourceTests {
     func saneUIPinCarriesSetappFix() throws {
         // 574baa3: Setapp welcome pages show no price/trial/subscription text.
         // 389ec1f/0ad8f60: EventTracker is a no-op in every channel (owner, 17 Dec 2026).
-        let pin = "0ad8f600d1c704d79787a909027680659e6c6be1"
+        // f5b8ad9 contains both, plus the welcome wording for a free video app and the centred short pages.
+        let pin = "f5b8ad9c9db1fe7bedb1eac0e8a3621ca8820153"
         #expect(try Self.read("project.yml").contains("revision: \(pin)"))
         #expect(try Self.read("SaneVideo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved").contains(pin))
     }

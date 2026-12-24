@@ -36,22 +36,6 @@ final class VideoWriter: VideoWriterProtocol {
         let writer: AVAssetWriter
     }
 
-    private final class FinishWritingState: @unchecked Sendable {
-        private let lock = NSLock()
-        private var hasResumed = false
-
-        func resumeOnce(_ body: () -> Void) {
-            let shouldResume = lock.withLock {
-                guard !hasResumed else { return false }
-                hasResumed = true
-                return true
-            }
-
-            guard shouldResume else { return }
-            body()
-        }
-    }
-
     private var assetWriter: AVAssetWriter?
     private var videoInput: AVAssetWriterInput?
     private var micInput: AVAssetWriterInput?
@@ -60,7 +44,11 @@ final class VideoWriter: VideoWriterProtocol {
 
     private let targetSize: CGSize
 
+    private let includesMicrophone: Bool
+    private var frameDuration = CMTime(value: 1, timescale: 30)
+    private var videoEnd: CMTime = .invalid
     private var sessionStarted = false
+    private var sessionStart: CMTime = .zero
     private var finishingTask: Task<URL?, Never>?
 
     // Use shared CIContext from RenderingService to prevent VFX corruption
@@ -106,18 +94,31 @@ final class VideoWriter: VideoWriterProtocol {
         return videoInput?.isReadyForMoreMediaData == true
     }
 
+    private let finishWriting: @Sendable (AVAssetWriter, @escaping @Sendable () -> Void) -> Void
+
     init(
         renderingService: RenderingService = .shared,
-        targetSize: CGSize = CGSize(width: 1920, height: 1080)
+        targetSize: CGSize = CGSize(width: 1920, height: 1080),
+        includesMicrophone: Bool = true,
+        finishWriting: @escaping @Sendable (AVAssetWriter, @escaping @Sendable () -> Void) -> Void = {
+            $0.finishWriting(completionHandler: $1)
+        }
     ) {
         self.ciContext = renderingService.ciContext
         self.targetSize = targetSize
+        self.includesMicrophone = includesMicrophone
+        self.finishWriting = finishWriting
     }
 
     func start(outputURL: URL, targetFrameRate: Double = 30.0) throws {
         sessionStarted = false
+        videoEnd = .invalid
+        frameDuration = CMTime(seconds: 1 / max(1, targetFrameRate), preferredTimescale: 60000)
         assetWriter = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
-        assetWriter?.shouldOptimizeForNetworkUse = true
+        // Optimizing for the network rewrites the whole file at the end, which takes longer the longer the take.
+        assetWriter?.shouldOptimizeForNetworkUse = false
+        // After a crash or power cut the file still plays up to the last of these.
+        assetWriter?.movieFragmentInterval = CMTime(seconds: 10, preferredTimescale: 600)
 
         // Create format hint with NCLC color space metadata for proper playback
         // Without these tags, videos may appear "washed out" in some players
@@ -199,7 +200,7 @@ final class VideoWriter: VideoWriterProtocol {
         // Track 1: Microphone
         let mInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
         mInput.expectsMediaDataInRealTime = true
-        micInput = mInput
+        micInput = includesMicrophone ? mInput : nil
 
         // Track 2: System Audio
         let sInput = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
@@ -208,7 +209,7 @@ final class VideoWriter: VideoWriterProtocol {
 
         if let writer = assetWriter {
             if writer.canAdd(vInput) { writer.add(vInput) }
-            if writer.canAdd(mInput) { writer.add(mInput) }
+            if includesMicrophone, writer.canAdd(mInput) { writer.add(mInput) }
             if writer.canAdd(sInput) { writer.add(sInput) }
             writer.startWriting()
         }
@@ -218,6 +219,7 @@ final class VideoWriter: VideoWriterProtocol {
         guard let writer = assetWriter, writer.status == .writing else { return }
         writer.startSession(atSourceTime: sourceTime)
         sessionStarted = true
+        sessionStart = sourceTime
     }
 
     /// Update the latest camera frame for PiP overlay during screen recording
@@ -396,6 +398,9 @@ final class VideoWriter: VideoWriterProtocol {
                 if success {
                     totalFramesWritten += 1
                     lastWrittenVideoTime = presentationTime
+                    let duration = CMSampleBufferGetDuration(sampleBuffer)
+                    videoEnd = presentationTime + (duration.isNumeric && duration > .zero ? duration : frameDuration)
+                    fillSilentAudio(behind: presentationTime)
 
                     driftTracker?.recordVideoTimestamp(presentationTime)
 
@@ -426,11 +431,96 @@ final class VideoWriter: VideoWriterProtocol {
             return false  // Skip out-of-order audio sample
         }
 
-        let appended = input.append(sampleBuffer)
+        let appended = append(sampleBuffer, to: input, track: &micTrack)
         if appended {
             lastWrittenMicTime = pts
         }
         return appended
+    }
+
+    /// Where a sound track ends so far, invalid until it holds something, and the kind of samples it takes.
+    private struct SoundTrack {
+        var end: CMTime = .invalid
+        var format: CMFormatDescription?
+        var samples = 0
+    }
+
+    private var micTrack = SoundTrack()
+    private var systemTrack = SoundTrack()
+
+    /// The file holds sound back to back, so a missing stretch (a muted microphone, a lost buffer) would pull all later
+    /// sound forward, out of step with the picture. Silence takes its place.
+    private func append(_ sample: CMSampleBuffer, to input: AVAssetWriterInput, track: inout SoundTrack) -> Bool {
+        let start = CMSampleBufferGetPresentationTimeStamp(sample)
+        // Silence already stands here: adding this late sound as well would push everything after it back.
+        if track.end.isValid, start + CMSampleBufferGetDuration(sample) <= track.end { return false }
+        if track.end.isValid, start - track.end > CMTime(value: 5, timescale: 1000) {
+            appendSilence(to: input, track: &track, until: start)
+        }
+        guard input.isReadyForMoreMediaData, input.append(sample) else { return false }
+        track.samples += CMSampleBufferGetNumSamples(sample)
+        track.end = start + CMSampleBufferGetDuration(sample)
+        track.format = CMSampleBufferGetFormatDescription(sample)
+        return true
+    }
+
+    /// macOS writes the fragments that make a cut-off file playable only once every track has reached them, so a
+    /// muted microphone, or a camera take without system sound, would leave the whole file unprotected. Tracks that
+    /// fall two seconds behind the picture get silence. At finish, every configured track gets silence through the end.
+    private func fillSilentAudio(behind time: CMTime) {
+        guard micTrack.end.isValid || systemTrack.end.isValid else { return }
+        let limit = CMTime(value: 2, timescale: 1), step = CMTime(value: 1, timescale: 1)
+        // The microphone track is only there to fill if the microphone was recording.
+        if micTrack.end.isValid, time - micTrack.end > limit, let micInput, micInput.isReadyForMoreMediaData {
+            appendSilence(to: micInput, track: &micTrack, until: micTrack.end + step)
+        }
+        if !systemTrack.end.isValid { systemTrack.end = sessionStart }
+        if time - systemTrack.end > limit, let systemAudioInput, systemAudioInput.isReadyForMoreMediaData {
+            appendSilence(to: systemAudioInput, track: &systemTrack, until: systemTrack.end + step)
+        }
+    }
+
+    private func appendSilence(to input: AVAssetWriterInput, track: inout SoundTrack, until end: CMTime) {
+        guard let silence = Self.silence(from: track.end, to: end, like: track.format), input.append(silence) else { return }
+        AppLogger.recording.info("Silence written for \((end - track.end).seconds) s without sound")
+        track.samples += CMSampleBufferGetNumSamples(silence)
+        track.end = end
+    }
+
+    /// Silence in the format the track already uses, or in the one screen recordings deliver.
+    private static func silence(from start: CMTime, to end: CMTime, like format: CMFormatDescription?) -> CMSampleBuffer? {
+        var screenSound = AudioStreamBasicDescription(
+            mSampleRate: 48000, mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved,
+            mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 2, mBitsPerChannel: 32, mReserved: 0
+        )
+        var format = format
+        if format == nil {
+            CMAudioFormatDescriptionCreate(
+                allocator: nil, asbd: &screenSound, layoutSize: 0, layout: nil,
+                magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &format
+            )
+        }
+        guard let format, let sound = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee,
+              sound.mFormatID == kAudioFormatLinearPCM else { return nil }
+        let frames = Int(((end - start).seconds * sound.mSampleRate).rounded())
+        let planes = sound.mFormatFlags & kAudioFormatFlagIsNonInterleaved == 0 ? 1 : Int(sound.mChannelsPerFrame)
+        let bytes = frames * Int(sound.mBytesPerFrame) * planes
+        guard frames > 0 else { return nil }
+        var block: CMBlockBuffer?
+        CMBlockBufferCreateWithMemoryBlock(
+            allocator: nil, memoryBlock: nil, blockLength: bytes, blockAllocator: nil, customBlockSource: nil,
+            offsetToData: 0, dataLength: bytes, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block
+        )
+        guard let block,
+              CMBlockBufferFillDataBytes(with: 0, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes) == noErr
+        else { return nil }
+        var sample: CMSampleBuffer?
+        CMAudioSampleBufferCreateReadyWithPacketDescriptions(
+            allocator: nil, dataBuffer: block, formatDescription: format, sampleCount: frames,
+            presentationTimeStamp: start, packetDescriptions: nil, sampleBufferOut: &sample
+        )
+        return sample
     }
 
     /// The camera filled into `targetRect`, cropped to it, with rounded corners like the on-screen bubble.
@@ -471,7 +561,7 @@ final class VideoWriter: VideoWriterProtocol {
             return false  // Skip out-of-order audio sample
         }
 
-        let appended = input.append(sampleBuffer)
+        let appended = append(sampleBuffer, to: input, track: &systemTrack)
         if appended {
             lastWrittenSystemAudioTime = pts
         }
@@ -485,10 +575,6 @@ final class VideoWriter: VideoWriterProtocol {
 
     private func setFinishingTask(_ task: Task<URL?, Never>) {
         finishingTask = task
-    }
-
-    private func getOutputURL() -> URL? {
-        return assetWriter?.outputURL
     }
 
     func finish() async -> URL? {
@@ -512,63 +598,98 @@ final class VideoWriter: VideoWriterProtocol {
         return task
     }
 
-    private static let finishWritingTimeout: TimeInterval = 30.0
+    // A fragmented movie needs data on each configured input. Interleave one-second
+    // buffers so long muted takes neither allocate a take-sized buffer nor stall one encoder.
+    private func padAudioTails(until end: CMTime) async -> Bool {
+        if micInput != nil, micTrack.samples == 0 { micTrack.end = sessionStart }
+        if systemAudioInput != nil, systemTrack.samples == 0 { systemTrack.end = sessionStart }
+        // Match silence(from:to:like:) so a fractional sample cannot stall finish.
+        func needsPadding(_ track: SoundTrack) -> Bool {
+            let rate = track.format.flatMap { CMAudioFormatDescriptionGetStreamBasicDescription($0)?.pointee.mSampleRate } ?? 48000
+            return ((end - track.end).seconds * rate).rounded() > 0
+        }
+        let step = CMTime(value: 1, timescale: 1)
+        var stalls = 0
+        while assetWriter?.status == .writing {
+            let needsMic = micInput != nil && needsPadding(micTrack)
+            let needsSystem = systemAudioInput != nil && needsPadding(systemTrack)
+            if !needsMic && !needsSystem { return true }
+            let before = micTrack.samples + systemTrack.samples
+            if needsMic, let mic = micInput, mic.isReadyForMoreMediaData {
+                appendSilence(to: mic, track: &micTrack, until: min(end, micTrack.end + step))
+            }
+            if needsSystem, let system = systemAudioInput, system.isReadyForMoreMediaData {
+                appendSilence(to: system, track: &systemTrack, until: min(end, systemTrack.end + step))
+            }
+            if before == micTrack.samples + systemTrack.samples {
+                stalls += 1
+                guard stalls < 500 else { return false }
+                try? await Task.sleep(for: .milliseconds(10))
+            } else {
+                stalls = 0
+            }
+        }
+        return false
+    }
 
+    private func logFinishFailure(_ writer: AVAssetWriter) {
+        let counts = "video \(totalFramesWritten) end \(videoEnd.seconds), mic \(micTrack.samples) end \(micTrack.end.seconds), system \(systemTrack.samples) end \(systemTrack.end.seconds)"
+        AppLogger.recording.error("VideoWriter: file not finished, status \(writer.status.rawValue), \(counts)")
+        var error = writer.error as NSError?
+        var seen = Set<ObjectIdentifier>()
+        while let current = error, seen.insert(ObjectIdentifier(current)).inserted {
+            let detail = "\(current.domain) code \(current.code) userInfo \(current.userInfo)"
+            AppLogger.recording.error("VideoWriter: \(detail)")
+            error = current.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+    }
+
+    /// Waits for as long as macOS needs. A file that holds frames is never deleted: if finishing fails, what
+    /// was written up to the last fragment still plays.
     private func performFinish() async -> URL? {
-        let outputURL = getOutputURL()
+        defer { cleanup() }
+        guard let writer = assetWriter else { return nil }
+        let outputURL = writer.outputURL
 
-        if !sessionStarted {
+        guard sessionStarted else {
             AppLogger.recording.warning("VideoWriter: Session never started, cancelling")
-            assetWriter?.cancelWriting()
-            if let url = outputURL { try? FileManager.default.removeItem(at: url) }
-            cleanup()
+            writer.cancelWriting()
+            try? FileManager.default.removeItem(at: outputURL)
             return nil
-        } else {
+        }
+
+        if writer.status == .writing {
+            // The engine has stopped accepting samples. End at the last accepted sample's
+            // trailing edge, including its duration, even when audio arrived last.
+            let ends = [videoEnd, micTrack.end, systemTrack.end].filter { $0.isNumeric }
+            if let end = ends.max(), end > sessionStart {
+                if !(await padAudioTails(until: end)) {
+                    // Still let AVFoundation finalize the video if a sound encoder stalled.
+                    AppLogger.recording.error("VideoWriter: could not finish padding silent inputs")
+                    guard writer.status == .writing else {
+                        logFinishFailure(writer)
+                        return nil
+                    }
+                }
+                writer.endSession(atSourceTime: end)
+            }
             videoInput?.markAsFinished()
             micInput?.markAsFinished()
             systemAudioInput?.markAsFinished()
-
-            if let writer = assetWriter, writer.status == .writing {
-                // finishWriting is callback-based; wrap it with a timeout so it cannot hang.
-                let timeoutSeconds = Self.finishWritingTimeout
-                let uncheckedWriter = UncheckedAssetWriter(writer: writer)
-                let finishState = FinishWritingState()
-
-                let success = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-                    let timer = DispatchSource.makeTimerSource(queue: .global())
-                    timer.schedule(deadline: .now() + timeoutSeconds)
-                    timer.setEventHandler {
-                        timer.cancel()
-                        finishState.resumeOnce {
-                            AppLogger.recording.error("VideoWriter: finishWriting timed out after \(timeoutSeconds)s")
-                            continuation.resume(returning: false)
-                        }
-                    }
-                    timer.resume()
-
-                    uncheckedWriter.writer.finishWriting {
-                        timer.cancel()
-                        finishState.resumeOnce {
-                            continuation.resume(returning: uncheckedWriter.writer.status == .completed)
-                        }
-                    }
-                }
-
-                if !success {
-                    uncheckedWriter.writer.cancelWriting()
-                    if let url = outputURL { try? FileManager.default.removeItem(at: url) }
-                    cleanup()
-                    return nil
-                }
-
-                AppLogger.recording.info("VideoWriter: Successfully finished writing")
-                cleanup()
-                return outputURL
+            let uncheckedWriter = UncheckedAssetWriter(writer: writer)
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                finishWriting(uncheckedWriter.writer) { done.resume() }
             }
-
-            cleanup()
-            return nil
         }
+        if writer.status == .completed, writer.error == nil {
+            AppLogger.recording.info("VideoWriter: Successfully finished writing")
+            return outputURL
+        }
+
+        logFinishFailure(writer)
+        // A readable fragment may be missing the tail. Leave it on disk for recovery,
+        // but never pass it to the Recording Complete flow.
+        return nil
     }
 
     private func cleanup() {
@@ -582,6 +703,8 @@ final class VideoWriter: VideoWriterProtocol {
         lastWrittenVideoTime = .invalid
         lastWrittenMicTime = .invalid
         lastWrittenSystemAudioTime = .invalid
+        micTrack = SoundTrack()
+        systemTrack = SoundTrack()
 
         if droppedFrameCount > 0 {
             AppLogger.recording.info("VideoWriter: Total dropped frames due to timestamp regression: \(droppedFrameCount)")

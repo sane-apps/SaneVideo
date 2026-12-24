@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import SaneUI
 @testable import SaneVideo
 import SwiftUI
 import Testing
@@ -48,6 +49,65 @@ struct AppIntegrationTests {
                 isTesting: isTesting
             )
         )
+    }
+
+    /// Closing the window asks to quit from a main-actor task. The quit then waits for cleanup that runs on
+    /// the main queue, so it must start outside that task. `false` shows the hang this guards against.
+    @Test("Quit leaves the main queue free for the cleanup it waits for", arguments: [true, false])
+    @MainActor
+    func appQuit_LetsCleanupRun(throughAppQuit: Bool) async {
+        let cleanupRan: Bool = await withCheckedContinuation { done in
+            let quit: @MainActor @Sendable () -> Void = {
+                nonisolated(unsafe) var ran = false
+                DispatchQueue.main.async { ran = true }
+                let deadline = Date().addingTimeInterval(1)
+                while !ran, Date() < deadline { RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.05)) }
+                done.resume(returning: ran)
+            }
+            DispatchQueue.main.async { throughAppQuit ? AppQuit.request(quit) : quit() }
+        }
+        #expect(cleanupRan == throughAppQuit)
+    }
+
+    @Test("Sheets show everything when the window has room, and still fit the smallest window", arguments: [
+        (700.0, 900.0, 700.0), // all of it fits
+        (1400.0, 900.0, 840.0), // as tall as the window allows, then scrolls
+        (700.0, 600.0, 540.0), // smallest window, still inside it
+        (300.0, 900.0, 520.0), // short sheets keep their size
+        (700.0, 0.0, 520.0) // window not known yet
+    ])
+    func sheetHeightFollowsTheWindow(content: Double, window: Double, expected: Double) {
+        // #expect calls a CGFloat and a Double unequal even when both are 700, so compare like with like.
+        let height = Double(SheetSizePolicy.height(content: content, minHeight: 520, windowHeight: window))
+        #expect(height == expected)
+    }
+
+    @Test("On a Mac set to Light, every window stays dark, so white text is never on a white sheet")
+    @MainActor
+    func windowsStayDarkOnALightMac() {
+        let before = NSApp.appearance
+        // A choice saved by an older version, which had a Theme picker, is ignored.
+        let saved = UserDefaults.standard.object(forKey: "AppTheme")
+        UserDefaults.standard.set("Light", forKey: "AppTheme")
+        defer {
+            NSApp.appearance = before
+            UserDefaults.standard.set(saved, forKey: "AppTheme")
+        }
+        func newWindowLook() -> NSAppearance.Name? {
+            let window = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            return window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua])
+        }
+        NSApp.appearance = NSAppearance(named: .aqua)
+        #expect(newWindowLook() == .aqua)
+        AppDelegate.keepDark()
+        #expect(newWindowLook() == .darkAqua)
+    }
+
+    @Test("Photo and test runs can block the camera and microphone")
+    func captureCanBeBlocked() {
+        #expect(TestEnvironment.blocksCapture(in: ["SANEVIDEO_NO_CAPTURE": "1"]))
+        #expect(!TestEnvironment.blocksCapture(in: [:]))
     }
 
     @Test("Welcome and license windows hug their content instead of the editor frame")
@@ -115,10 +175,101 @@ struct AppIntegrationTests {
             projectState: ProjectState(projectStore: MockProjectStore()),
             onSplit: {}
         )
+        .environment(AppState())
         let needed = NSHostingController(rootView: controls).sizeThatFits(in: CGSize(width: 1, height: 100)).width
         #expect(needed > 400)
         #expect(needed <= EditorPanels.centerMinimumWidth, "controls need \(needed) points")
         #expect(EditorPanels.bothFit(width: MainWindowLayoutPolicy.editorSize.width))
+    }
+
+    @Test("Project name and Export keep their full width when the toolbar squeezes them")
+    @MainActor
+    func toolbarProjectTitle_DoesNotTruncate() {
+        let host = NSHostingController(rootView: ProjectTitleButton(name: "Quarterly Numbers"))
+        let full = host.sizeThatFits(in: CGSize(width: 1000, height: 100)).width
+        #expect(full > 100)
+        #expect(host.sizeThatFits(in: CGSize(width: 30, height: 100)).width == full)
+    }
+
+    @Test("The preview clears the panel fold handles")
+    @MainActor
+    func preview_ClearsFoldHandles() {
+        let area = CGSize(width: EditorPanels.centerMinimumWidth, height: 300)
+        for size in [area, CGSize(width: 790, height: 620)] {
+            let video = VideoSizeCalculator.calculateVideoSize(availableSize: size)
+            #expect((size.width - video.width) / 2 > CollapseButton.width)
+            #expect(video.height < size.height)
+        }
+    }
+
+    @Test("Undo and redo show once, in the timeline bar, and drive the window's undo manager")
+    @MainActor
+    func undoRedo_OneSetThatWorks() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0 ..< 3 { root.deleteLastPathComponent() }
+        func source(_ path: String) throws -> String {
+            try String(contentsOf: root.appendingPathComponent("SaneVideo/Views/\(path)"), encoding: .utf8)
+        }
+        let window = try source("MainContentView.swift")
+        let bar = try source("TimelineControls.swift")
+        #expect(!window.contains("arrow.uturn"))
+        for needle in ["toolbar.undo", "toolbar.redo", "undoManager?.undo()", "undoManager?.redo()",
+                       ".keyboardShortcut(\"z\", modifiers: [.command])",
+                       ".keyboardShortcut(\"z\", modifiers: [.command, .shift])"] {
+            #expect(bar.components(separatedBy: needle).count == 2, "\(needle) should appear once")
+        }
+    }
+
+    @Test("Every icon named in the source exists, so no button or callout shows an empty gap")
+    func icons_AllExist() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0 ..< 3 { root.deleteLastPathComponent() }
+        let files = FileManager.default.enumerator(at: root.appendingPathComponent("SaneVideo"), includingPropertiesForKeys: nil)
+        let pattern = /(?:systemName|systemImage|icon): "([a-z0-9.]+)"/
+        var checked = 0
+        while let file = files?.nextObject() as? URL {
+            guard file.pathExtension == "swift" else { continue }
+            for match in try String(contentsOf: file, encoding: .utf8).matches(of: pattern) {
+                checked += 1
+                let name = String(match.output.1)
+                #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil, "\(file.lastPathComponent): \(name)")
+            }
+        }
+        #expect(checked > 100)
+    }
+
+    @Test("Every export choice shows at the smallest window without scrolling")
+    @MainActor
+    func exportChoices_FitSmallestWindow() {
+        let view = ExportConfigurationView(
+            exportSettings: .constant(SaneExportSettings()), selectedPreset: .constant(.youtube1080),
+            estimateFileSize: { "34.9 MB" }
+        )
+        // A 600 point window leaves 519 for the sheet; its title, buttons and margins take 185.
+        #expect(NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 520, height: 900)).height <= 334)
+    }
+
+    @Test("Trim handles fit the room the clip leaves at each end")
+    @MainActor
+    func trimHandle_FitsItsSlot() {
+        let clip = VideoClip(url: URL(fileURLWithPath: "/dev/null"), duration: CMTime(seconds: 5, preferredTimescale: 600))
+        let handle = ClipTrimHandle(
+            isLeft: true, clipHeight: 80, pixelsPerSecond: 30, clip: clip, playheadTime: .zero, snapThreshold: 5,
+            isDragging: .constant(false), trimOffset: .constant(0)
+        )
+        #expect(NSHostingController(rootView: handle).sizeThatFits(in: CGSize(width: 200, height: 80)).width == ClipTrimHandle.width)
+    }
+
+    @Test("Sliders without tick marks still land on whole steps")
+    @MainActor
+    func roundedBinding_SnapsToStep() {
+        final class Box: @unchecked Sendable { var value = -45.0 }
+        let box = Box()
+        let binding = Binding(get: { box.value }, set: { box.value = $0 }).rounded(to: 1)
+        binding.wrappedValue = -38.4
+        #expect(box.value == -38)
+        binding.wrappedValue = -20.6
+        #expect(box.value == -21)
     }
 
     @Test("Toolbar project name is shown in full unless it is very long")
@@ -185,5 +336,144 @@ struct AppIntegrationTests {
         #expect(LaunchRecordingPreviewPolicy.shouldScheduleRestore(appMode: .recording, isTesting: false))
         #expect(!LaunchRecordingPreviewPolicy.shouldScheduleRestore(appMode: .editing, isTesting: false))
         #expect(!LaunchRecordingPreviewPolicy.shouldScheduleRestore(appMode: .recording, isTesting: true))
+    }
+
+    @Test("An open sheet does not block Quit")
+    @MainActor
+    func openSheet_AllowsQuit() async throws {
+        SheetQuitPolicy.install()
+        func makeWindow() -> NSWindow {
+            let window = NSWindow(
+                contentRect: NSRect(x: -4000, y: -4000, width: 300, height: 200),
+                styleMask: .titled, backing: .buffered, defer: false
+            )
+            window.isReleasedWhenClosed = false
+            return window
+        }
+        let window = makeWindow()
+        let sheet = makeWindow()
+        #expect(sheet.preventsApplicationTerminationWhenModal, "macOS blocks Quit unless the sheet opts out")
+        window.orderBack(nil)
+        defer { window.close() }
+        window.beginSheet(sheet, completionHandler: nil)
+        #expect(try await eventually { !sheet.preventsApplicationTerminationWhenModal })
+        window.endSheet(sheet)
+    }
+
+    @Test("Rename Project opens with the project's name every time, not only the first")
+    @MainActor
+    func renameProject_KeepsNameWhenOpenedAgain() async throws {
+        let state = AppState()
+        state.projectState.currentProject = VideoProject(name: "Team Meeting")
+        let window = NSWindow(
+            contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 300),
+            styleMask: .borderless, backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: Color.clear.withGlobalSheets().environment(state))
+        window.orderBack(nil)
+        defer { window.close() }
+        func field(in view: NSView?) -> NSTextField? {
+            guard let view else { return nil }
+            if let field = view as? NSTextField, field.isEditable { return field }
+            return view.subviews.lazy.compactMap { field(in: $0) }.first
+        }
+        for attempt in 1 ... 3 {
+            try await Task.sleep(for: .milliseconds(800))
+            NotificationCenter.default.post(name: NSNotification.Name("ShowRenameProjectDialog"), object: nil)
+            try await Task.sleep(for: .milliseconds(1200))
+            let alert = try #require(window.attachedSheet, "Rename did not open, attempt \(attempt)")
+            #expect(field(in: alert.contentView)?.stringValue == "Team Meeting", "attempt \(attempt)")
+            window.endSheet(alert, returnCode: .alertSecondButtonReturn)
+        }
+    }
+
+    /// The app unlocks every tool as its first window opens. SaneUI reads that as a purchase and, unless told
+    /// not to, closes the welcome half a second later. The `true` case shows the fault this guards against.
+    @Test("The welcome stays open when the app unlocks itself at launch", arguments: [true, false])
+    @MainActor
+    func welcome_StaysOpenWhenToolsUnlock(closesOnUnlock: Bool) async throws {
+        final class Flag { var closed = false }
+        let flag = Flag()
+        let suite = "sanevideo.welcome-unlock.tests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "SANEAPPS_OPEN_SOURCE")
+        let license = LicenseService(
+            appName: "SaneVideo",
+            purchaseBackend: .direct(checkoutURL: LicenseService.directCheckoutURL(appSlug: "sanevideo")),
+            proTrial: .init(storageKeyPrefix: suite),
+            userDefaults: defaults
+        )
+        #expect(!license.isPro)
+        let host = NSHostingView(rootView: WelcomeGateView(
+            appName: "SaneVideo", appIcon: "play.tv", freeFeatures: [], proFeatures: [],
+            licenseService: license, autoDismissOnPro: closesOnUnlock, onComplete: { flag.closed = true }
+        ).onAppear { license.checkCachedLicense() })
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 720, height: 600), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
+        window.orderBack(nil)
+        defer { window.close() }
+        for _ in 0 ..< 30 where !flag.closed { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(license.isPro)
+        #expect(flag.closed == closesOnUnlock)
+    }
+
+    /// These screens hide from screen capture or appear only mid-recording, so no photo tour can reach them.
+    /// Each is drawn here and saved to the temporary folder for a person to look at.
+    @Test("Screens hidden from screen capture still draw their content")
+    @MainActor
+    func hiddenScreens_DrawTheirContent() async throws {
+        let teleprompter = TeleprompterWindow()
+        let controls = FloatingControlsWindow()
+        let camera = PiPCameraWindow()
+        var stages: [NSWindow] = []
+        defer { ([teleprompter, controls, camera] + stages).forEach { $0.close() } }
+        let finished = QuickAccessOverlay(
+            recordingURL: URL(fileURLWithPath: "/dev/null"), thumbnail: nil,
+            onEdit: {}, onSave: {}, onShare: {}, onDismiss: {}
+        )
+        .environment(AppState())
+        .frame(width: 900, height: 600)
+        let failed = ErrorDisplayView(error: AppError.cameraPermissionDenied, onDismiss: {}).frame(width: 480)
+
+        var screens: [(String, NSView)] = [
+            ("teleprompter", try #require(teleprompter.contentView)),
+            ("floating-controls", try #require(controls.contentView)),
+            ("camera", try #require(camera.contentView))
+        ]
+        for (name, view) in [("recording-complete", AnyView(finished)), ("error", AnyView(failed))] {
+            let host = NSHostingView(rootView: AnyView(view.background(Theme.Colors.editorPanel).environment(\.colorScheme, .dark)))
+            host.frame = NSRect(origin: .zero, size: host.fittingSize)
+            // The recording-complete card stays clear until it appears, and views appear only in a window on screen.
+            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
+            window.orderBack(nil)
+            stages.append(window)
+            screens.append((name, host))
+        }
+        // The recording-complete card fades in.
+        try await Task.sleep(for: .seconds(1))
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("SaneVideoScreens")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, view) in screens {
+            view.layoutSubtreeIfNeeded()
+            let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds), "\(name) has no size")
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try rep.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("\(name).png"))
+            var shades = Set<Int>()
+            for y in stride(from: 0, to: rep.pixelsHigh, by: 2) {
+                for x in stride(from: 0, to: rep.pixelsWide, by: 2) {
+                    guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                    shades.insert(Int((color.redComponent + color.greenComponent + color.blueComponent) * color.alphaComponent * 10))
+                }
+            }
+            #expect(shades.count > 5, "\(name) drew blank")
+        }
     }
 }

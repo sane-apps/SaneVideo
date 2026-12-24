@@ -1,10 +1,12 @@
 // Export file naming (ExportDestination) and native GIF export (GIFExporter), in temp folders only.
 
+import AppKit
 import AVFoundation
 import CoreMedia
 import Foundation
 import ImageIO
 @testable import SaneVideo
+import SwiftUI
 import Testing
 
 @Suite("Export Destination")
@@ -51,6 +53,180 @@ struct ExportDestinationTests {
 
         #expect(second.lastPathComponent == "Project 2026-10-16 at 21.46.57 2.mp4")
         #expect(third.lastPathComponent == "Project 2026-10-16 at 21.46.57 3.mp4")
+    }
+}
+
+@Suite("Export without sound")
+struct SilentExportTests {
+    @Test("A recording made without a microphone still exports")
+    @MainActor
+    func clipWithoutSoundExports() async throws {
+        let folder = try TestMedia.makeTempDirectory("SilentExport")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("silent.mp4")
+        try await TestMedia.writeVideo(to: video, width: 320, height: 240, fps: 30, frameCount: 60)
+
+        var project = VideoProject(name: "Silent")
+        let clip = VideoClip(url: video, duration: CMTime(value: 60, timescale: 30))
+        project.updateTimeline(Timeline(tracks: [Track(name: "Main Video", type: .video, clips: [clip], zIndex: 0)]))
+
+        let exported = try await ExportEngine().export(
+            project: project,
+            settings: SaneExportSettings(codec: .h264, resolution: .hd720, bitrate: 2_000_000, frameRate: 30),
+            outputURL: folder.appendingPathComponent("out.mp4")
+        ) { _ in }
+
+        let duration = try await AVURLAsset(url: exported).load(.duration).seconds
+        #expect(abs(duration - 2) < 0.1)
+    }
+
+    @Test("Silent clips beside clips with sound: the export keeps every sound and its volume")
+    @MainActor
+    func mixedClipsKeepTheirSound() async throws {
+        let folder = try TestMedia.makeTempDirectory("MixedExport")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("silent.mp4")
+        let tone = folder.appendingPathComponent("tone.wav")
+        try await TestMedia.writeVideo(to: video, width: 320, height: 240, fps: 30, frameCount: 120)
+        try TestMedia.writeToneAndSilence([(true, 1)], to: tone)
+
+        func clip(_ url: URL, at start: Double, seconds: Double, volume: Float = 1) -> VideoClip {
+            var clip = VideoClip(url: url, duration: CMTime(seconds: seconds, preferredTimescale: 600))
+            clip.startTime = CMTime(seconds: start, preferredTimescale: 600)
+            clip.volume = volume
+            return clip
+        }
+        // Sound in seconds 1 to 2 at full volume, and 3 to 4 at half; a track whose only clip has no sound, too.
+        var project = VideoProject(name: "Mixed")
+        project.updateTimeline(Timeline(tracks: [
+            Track(name: "Main Video", type: .video, clips: [clip(video, at: 0, seconds: 4)], zIndex: 0),
+            Track(name: "Music", type: .audio, clips: [clip(tone, at: 1, seconds: 1), clip(tone, at: 3, seconds: 1, volume: 0.5)], zIndex: 1),
+            Track(name: "Empty", type: .audio, clips: [clip(video, at: 0, seconds: 4)], zIndex: 2)
+        ]))
+        let exported = try await ExportEngine().export(
+            project: project,
+            settings: SaneExportSettings(codec: .h264, resolution: .hd720, bitrate: 2_000_000, frameRate: 30),
+            outputURL: folder.appendingPathComponent("out.mp4")
+        ) { _ in }
+
+        // Loudness of the middle of each second.
+        let asset = AVURLAsset(url: exported)
+        let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 1
+        ])
+        reader.add(output)
+        reader.startReading()
+        var samples: [Int16] = []
+        while let buffer = output.copyNextSampleBuffer(), let block = CMSampleBufferGetDataBuffer(buffer) {
+            let start = samples.count
+            samples.append(contentsOf: repeatElement(0, count: CMBlockBufferGetDataLength(block) / 2))
+            _ = samples.withUnsafeMutableBytes {
+                CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: CMBlockBufferGetDataLength(block), destination: $0.baseAddress! + start * 2)
+            }
+        }
+        func loudness(second: Int) -> Double {
+            let part = samples[(second * 48000 + 12000) ..< (second * 48000 + 36000)]
+            return (part.reduce(0.0) { $0 + pow(Double($1) / 32768, 2) } / Double(part.count)).squareRoot()
+        }
+        try #require(samples.count > 4 * 48000 - 4800)
+        let levels = (0 ..< 4).map { loudness(second: $0) }
+        #expect(levels[0] < 0.01 && levels[2] < 0.01, "\(levels)")
+        #expect(levels[1] > 0.25, "\(levels)")
+        #expect(abs(levels[3] / levels[1] - 0.5) < 0.1, "\(levels)")
+    }
+}
+
+@Suite("Exported picture")
+@MainActor
+struct ExportedPictureTests {
+    /// Exports half a second of one plain color through the real exporter and returns a frame of the result.
+    private func exportedFrame(
+        of color: SIMD3<Double>, style: CaptionStyle? = nil, background: BackgroundEffect? = nil
+    ) async throws -> NSBitmapImageRep {
+        let folder = try TestMedia.makeTempDirectory("ExportedPicture")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("plain.mp4")
+        try await TestMedia.writeVideo(to: video, width: 1280, height: 720, fps: 30, frameCount: 15, color: color)
+
+        let duration = CMTime(value: 15, timescale: 30)
+        var clip = VideoClip(url: video, duration: duration)
+        clip.backgroundEffect = background
+        if style != nil { clip.captions = [Caption(text: "Here is the take.", startTime: .zero, endTime: duration)] }
+        var project = VideoProject(name: "Plain")
+        if let style { project.captionStyle = style }
+        project.updateTimeline(Timeline(tracks: [Track(name: "Main Video", type: .video, clips: [clip], zIndex: 0)]))
+
+        let exported = try await ExportEngine().export(
+            project: project,
+            settings: SaneExportSettings(codec: .h264, resolution: .hd720, bitrate: 8_000_000, frameRate: 30),
+            outputURL: folder.appendingPathComponent("out.mp4")
+        ) { _ in }
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: exported))
+        return NSBitmapImageRep(cgImage: try await generator.image(at: CMTime(value: 6, timescale: 30)).image)
+    }
+
+    private func color(_ picture: NSBitmapImageRep, x: Int, y: Int) throws -> SIMD3<Double> {
+        let color = try #require(picture.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+        return SIMD3(Double(color.redComponent), Double(color.greenComponent), Double(color.blueComponent))
+    }
+
+    @Test(
+        "Caption styles with a box show it in the exported video, where the editor draws it",
+        arguments: [CaptionStyle.modern, .instagram, .snapchat, .youtube]
+    )
+    func captionBoxIsExported(style: CaptionStyle) async throws {
+        let size = CGSize(width: 1280, height: 720)
+        let caption = Caption(text: "Here is the take.", startTime: .zero, endTime: CMTime(value: 1, timescale: 1))
+        let renderer = ImageRenderer(content:
+            CaptionOverlayView(caption: caption, currentTime: .zero, style: style)
+                .frame(width: size.width, height: size.height)
+                .background(Color.white))
+        renderer.scale = 1
+        let editor = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+        let export = try await exportedFrame(of: SIMD3(1, 1, 1), style: style)
+
+        // Darkened pixels on the line through the middle of the box, and down its left padding.
+        func box(_ picture: NSBitmapImageRep) throws -> CGRect {
+            let middle = Int(size.height * 0.875)
+            let columns = try (0 ..< Int(size.width)).filter { try color(picture, x: $0, y: middle).x < 0.8 }
+            let left = try #require(columns.first, "no box"), right = try #require(columns.last)
+            let rows = try (0 ..< Int(size.height)).filter { try color(picture, x: left + 5, y: $0).x < 0.8 }
+            let top = try #require(rows.first), bottom = try #require(rows.last)
+            return CGRect(x: left, y: top, width: right - left, height: bottom - top)
+        }
+        let shown = try box(editor), exported = try box(export)
+        #expect(shown.width > 200 && shown.width < 700 && shown.height > 40, "editor box \(shown)")
+        #expect(abs(shown.minX - exported.minX) < 12 && abs(shown.maxX - exported.maxX) < 12, "\(shown) vs \(exported)")
+        #expect(abs(shown.minY - exported.minY) < 10 && abs(shown.maxY - exported.maxY) < 10, "\(shown) vs \(exported)")
+
+        // White behind a black box: what is left is the box's transparency.
+        let boxHex = try #require(style.boxColor)
+        let opacity = Double(try #require(NSColor(hex: boxHex)).alphaComponent)
+        let inside = try color(export, x: Int(exported.minX) + 5, y: Int(exported.midY))
+        #expect(abs(inside.x - (1 - opacity)) < 0.08, "box is \(inside), should let \(1 - opacity) through")
+    }
+
+    @Test(
+        "Chroma removes the key color and nothing else",
+        arguments: [
+            (SIMD3(0.0, 1.0, 0.0), BackgroundEffect.greenScreen, true),
+            (SIMD3(0.0, 0.694, 0.251), .greenScreen, true),
+            (SIMD3(0.05, 0.45, 0.17), .greenScreen, true),
+            (SIMD3(0.86, 0.67, 0.57), .greenScreen, false),
+            (SIMD3(0.36, 0.24, 0.18), .greenScreen, false),
+            // A key color saved in a project from before green was offered.
+            (SIMD3(0.22, 0.45, 1.0), .chromaKey(red: 0.22, green: 0.45, blue: 1, sensitivity: 0.2), true)
+        ]
+    )
+    func chromaRemovesTheKeyColor(shown: SIMD3<Double>, effect: BackgroundEffect, removed: Bool) async throws {
+        let middle = try color(try await exportedFrame(of: shown, background: effect), x: 640, y: 360)
+        let expected = removed ? SIMD3(0.0, 0.0, 0.0) : shown
+        for channel in 0 ..< 3 {
+            #expect(abs(middle[channel] - expected[channel]) < 0.08, "\(shown) came out as \(middle)")
+        }
     }
 }
 
@@ -138,5 +314,26 @@ struct GIFExporterTests {
 
         let frames = try readGIF(gif).frameCount
         #expect(frames == Int((clipDuration.seconds - 1.0) * 10), "the 1 s cut must not be in the GIF")
+    }
+}
+
+@Suite("Export window's starting choice")
+struct ExportStartingChoiceTests {
+    @Test("Automatic follows the recording; a choice in Settings > Export wins", arguments: [
+        (1280.0, nil, nil, ExportPreset.youtube1080, SaneExportSettings.ExportResolution.hd1080, AVVideoCodecType.h264),
+        (3840, nil, nil, .youtube4K, .uhd4K, .hevc),
+        (1280, .uhd4K, nil, .youtube4K, .uhd4K, .hevc),
+        (3840, .hd1080, nil, .youtube1080, .hd1080, .h264),
+        (1280, nil, .hevc, .custom, .hd1080, .hevc)
+    ] as [(Double, SaneExportSettings.ExportResolution?, AVVideoCodecType?, ExportPreset, SaneExportSettings.ExportResolution, AVVideoCodecType)])
+    func startingChoice(
+        width: Double, resolution: SaneExportSettings.ExportResolution?, codec: AVVideoCodecType?,
+        preset: ExportPreset, expected: SaneExportSettings.ExportResolution, expectedCodec: AVVideoCodecType
+    ) {
+        let (chosen, settings) = SaneExportSettings.youTube(
+            matchingWidth: width, height: width * 9 / 16, fps: 30, resolution: resolution, codec: codec)
+        #expect(chosen == preset)
+        #expect(settings.resolution == expected)
+        #expect(settings.codec == expectedCodec)
     }
 }

@@ -9,6 +9,7 @@ enum AppError: LocalizedError, Identifiable {
     case cameraSetupFailed(Error)
 
     case recordingEngineError(String)
+    case recordingSaveIncomplete(String)
     case recordingStartFailed(Error)
     case recordingStopFailed(Error)
     case videoWriterError(Error)
@@ -51,6 +52,8 @@ enum AppError: LocalizedError, Identifiable {
             "Failed to setup camera: \(error.localizedDescription)"
         case .cameraPermissionPromptShown:
             "Camera permission requested"
+        case let .recordingSaveIncomplete(detail):
+            "SaneVideo could not finish saving this recording. " + detail
         case let .recordingEngineError(message):
             "Recording error: \(message)"
         case let .recordingStartFailed(error):
@@ -142,7 +145,7 @@ enum AppError: LocalizedError, Identifiable {
             "Vision analysis failed: \(reason). Try: 1) Ensure the video contains clear visuals, 2) Try a different clip."
         case let .recordingEngineError(message):
             "Recording error: \(message). Try: 1) Check permissions, 2) Restart the app, 3) Check disk space."
-        case .exportCancelled:
+        case .exportCancelled, .recordingSaveIncomplete:
             nil
         case .unknown:
             "An unexpected error occurred. Try: 1) Restart the app, 2) Check system logs (⌘L), 3) Contact support if it persists."
@@ -176,6 +179,8 @@ extension AppError {
             return "Not Enough Disk Space"
         case .exportFailed:
             return "Export Failed"
+        case .recordingSaveIncomplete:
+            return "Recording Save Incomplete"
         case .recordingEngineError:
             return "Recording Error"
         case .screenCaptureUnavailable:
@@ -198,7 +203,7 @@ extension AppError {
         case .screenCaptureUnavailable:
             return "SaneVideo needs Screen & System Audio Recording access before it can capture your screen. Enable it in System Settings, then restart SaneVideo."
         case .diskSpaceLow:
-            return "You don't have enough free space to complete this operation. Free up some disk space and try again."
+            return "Your Mac is almost out of space, so SaneVideo cannot record now. Check Projects for your latest recording."
         case .exportFailed:
             return "The export couldn't be completed. This might be due to disk space, file permissions, or system resources."
         case let .recordingEngineError(message):
@@ -232,6 +237,11 @@ extension AppError {
                 "Check that your camera/microphone is not in use by another app",
                 "Restart SaneVideo",
                 "Check System Settings → Privacy & Security for permissions",
+            ]
+        case .diskSpaceLow:
+            return [
+                "Empty the Trash",
+                "Move old recordings from Movies > SaneVideo to another disk",
             ]
         case .screenCaptureUnavailable:
             return [

@@ -10,8 +10,6 @@ struct ClipContextMenu: View {
     var onRemoveSilence: (() -> Void)?
     var onRemoveFillers: (() -> Void)?
     var onGenerateCaptions: (() -> Void)?
-    var onFindGestures: (() -> Void)?
-    var onPrivacyBlur: (() -> Void)?
     var onRelink: (() -> Void)?
     var onDeleteFile: (() -> Void)?
     var onSetTransition: ((TransitionType) -> Void)?
@@ -42,27 +40,6 @@ struct ClipContextMenu: View {
             })
             .disabled(clip.captions.isEmpty)
             .accessibilityIdentifier("clip.menu.remove_fillers")
-
-            // MARK: - Vision Analysis (unique features only)
-            Menu {
-                Button(action: {
-                    onFindGestures?()
-                    AppLogger.project.info("Find Gestures requested for clip")
-                }, label: {
-                    Label(String(localized: "clip.menu.find_gestures", defaultValue: "Find Gestures"), systemImage: "figure.wave")
-                })
-                .accessibilityIdentifier("clip.menu.find_gestures")
-
-                Button(action: {
-                    onPrivacyBlur?()
-                    AppLogger.project.info("Privacy Blur requested for clip")
-                }, label: {
-                    Label(String(localized: "clip.menu.privacy_blur", defaultValue: "Blur Sensitive Text"), systemImage: "eye.slash")
-                })
-                .accessibilityIdentifier("clip.menu.privacy_blur")
-            } label: {
-                Label(String(localized: "clip.menu.vision", defaultValue: "Vision Analysis"), systemImage: "eye")
-            }
 
             // MARK: - Captions
             Button(action: { onGenerateCaptions?() }, label: {

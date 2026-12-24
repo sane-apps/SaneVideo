@@ -44,9 +44,8 @@ struct EffectsPickerView: View {
                                 selectedCategory = category
                             }
                         }
-                        .font(.caption2)
-                        .fontWeight(selectedCategory == category ? .bold : .regular)
-                        .padding(.horizontal, 10)
+                        .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
+                        .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .background(selectedCategory == category ? Theme.Colors.accent : Color.stone.opacity(0.2))
                         .foregroundColor(selectedCategory == category ? .white : .primary)
@@ -64,7 +63,7 @@ struct EffectsPickerView: View {
                 }
             }
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 70), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8)], spacing: 12) {
                 ForEach(effectsForCategory) { effectType in
                     EffectTile(
                         effectType: effectType,
@@ -187,8 +186,8 @@ struct EffectTile: View {
     private var previewStroke: Color { isActive ? Theme.Colors.accent : Color.stone.opacity(0.3) }
     private var placeholderFill: Color { isActive ? Theme.Colors.accent.opacity(0.2) : Color.stone.opacity(0.15) }
     private var placeholderStroke: Color { isActive ? Theme.Colors.accent : Color.clear }
-    private var labelColor: Color { isActive ? Theme.Colors.accent : Color.stone }
-    private var labelWeight: Font.Weight { isActive ? .bold : .regular }
+    private var labelColor: Color { Theme.Colors.textPrimary }
+    private var labelWeight: Font.Weight { isActive ? .semibold : .regular }
     private var helpText: String {
         let verb = isActive
             ? String(localized: "effects.tile.remove", defaultValue: "Remove")
@@ -226,7 +225,7 @@ struct EffectTile: View {
 
                         Image(systemName: effectType.icon)
                             .font(.system(size: 20))
-                            .foregroundColor(isActive ? Theme.Colors.accent : .primary)
+                            .foregroundColor(isActive ? Theme.Colors.accentSoft : .primary)
                     }
 
                     if isActive {
@@ -246,8 +245,7 @@ struct EffectTile: View {
                 }
 
                 Text(effectType.displayName)
-                    .font(.system(size: 10))
-                    .fontWeight(labelWeight)
+                    .font(.system(size: 12, weight: labelWeight))
                     .foregroundColor(labelColor)
                     .lineLimit(1)
             }
@@ -313,8 +311,9 @@ struct ActiveEffectRow: View {
                 .frame(width: 18)
 
             Text(effect.type.displayName)
-                .font(.caption2)
-                .frame(width: 50, alignment: .leading)
+                .font(.system(size: Theme.Typography.fontSizeXS))
+                .lineLimit(1)
+                .frame(width: 84, alignment: .leading)
 
             if !effect.type.isBinary {
                 Slider(value: $intensity, in: effect.type.intensityRange)
@@ -327,20 +326,22 @@ struct ActiveEffectRow: View {
             } else {
                 Spacer()
                 Text(String(localized: "effects.active.status.on", defaultValue: "On"))
-                    .font(.caption2)
+                    .font(.system(size: Theme.Typography.fontSizeXS))
                     .foregroundColor(Color.stone)
             }
 
             Button(action: onRemove, label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(Color.stone)
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
             })
             .buttonStyle(.plain)
             .accessibilityIdentifier("effects.active.\(effect.type.rawValue).remove")
         }
         .padding(.vertical, 4)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 8)
         .background(Theme.Colors.accent.opacity(0.1))
         .cornerRadius(6)
         .overlay(

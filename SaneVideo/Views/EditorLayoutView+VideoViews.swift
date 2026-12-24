@@ -17,6 +17,7 @@ struct EditorEmptyStateView: View {
             VStack(spacing: 12) {
                 Text("Record or Drop a Video")
                     .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(Theme.Colors.textPrimary)
 
                 Text(String(localized: "editor.empty.subtitle", defaultValue: "Drop a video here, or press Record to start."))
                     .font(.system(size: 15))
@@ -49,6 +50,7 @@ struct EditorEmptyStateView: View {
                     }
                 )
                 .buttonStyle(.bordered)
+                .tint(.white)
                 .controlSize(.large)
                 .help("Open SaneVideo's recorder to capture a screen demo or camera recording.")
             }
@@ -64,7 +66,7 @@ enum VideoSizeCalculator {
         let videoAspect: CGFloat = 16.0 / 9.0
         let containerAspect = availableSize.width / availableSize.height
 
-        let padding: CGFloat = 16 // Total padding (8 per side)
+        let padding: CGFloat = 48 // 24 per side: clears the panel fold handles and the window edge
         let usableWidth = availableSize.width - padding
         let usableHeight = availableSize.height - padding
 
@@ -127,7 +129,7 @@ struct EditorThumbnailPreviewView: View {
                             .scaleEffect(0.7)
                             .tint(.white)
                         Text("Preparing preview...")
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                             .foregroundColor(.white)
                     }
                     .padding(8)

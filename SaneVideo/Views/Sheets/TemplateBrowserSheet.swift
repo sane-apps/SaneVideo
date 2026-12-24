@@ -12,6 +12,8 @@ struct TemplateBrowserSheet: View {
     @State private var newName = ""
     @State private var renaming: CustomTemplate?
     @State private var renameText = ""
+    /// Changes every time the alert opens, so it gets a new field filled with the name; a reused field opens empty.
+    @State private var renameFieldID = 0
 
     private let templateStore = TemplateStore()
 
@@ -46,14 +48,17 @@ struct TemplateBrowserSheet: View {
             if let currentSettings {
                 HStack {
                     TextField("Name for current settings", text: $newName)
+                    let canSave = !newName.trimmingCharacters(in: .whitespaces).isEmpty
                     Button("Save Current Settings") { save(currentSettings) }
-                        .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .buttonStyle(SaneSheetButtonStyle(isEnabled: canSave))
+                        .disabled(!canSave)
                 }
             }
 
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }
+                    .buttonStyle(SaneSheetButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -66,6 +71,7 @@ struct TemplateBrowserSheet: View {
             }
         })) {
             TextField("Name", text: $renameText)
+                .id(renameFieldID)
             Button("Rename") { rename() }
             Button("Cancel", role: .cancel) { renaming = nil }
         }
@@ -88,6 +94,7 @@ struct TemplateBrowserSheet: View {
         .contextMenu {
             Button("Rename") {
                 renameText = template.name
+                renameFieldID += 1
                 renaming = template
             }
             Button("Delete", role: .destructive) { delete(template) }

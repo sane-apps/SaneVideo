@@ -17,12 +17,12 @@ struct CaptionExportRegressionTests {
     }
 
     @Test(
-        "NSColor(hex:) parses RGB, RGB without hash, short RGB and ARGB",
+        "NSColor(hex:) parses RGB, RGB without hash, short RGB and RGBA",
         arguments: [
             ("#FFFFFF", 1.0, 1.0, 1.0, 1.0),
             ("FF0000", 1.0, 0.0, 0.0, 1.0),
             ("#0F0", 0.0, 1.0, 0.0, 1.0),
-            ("#80FFD700", 1.0, 215.0 / 255.0, 0.0, 128.0 / 255.0)
+            ("#FFD70080", 1.0, 215.0 / 255.0, 0.0, 128.0 / 255.0)
         ]
     )
     func hexParsesComponents(hex: String, red: Double, green: Double, blue: Double, alpha: Double) throws {

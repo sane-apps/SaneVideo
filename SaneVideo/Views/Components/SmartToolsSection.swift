@@ -51,7 +51,9 @@ struct SmartToolsSection: View {
           .font(.system(size: 13, weight: .medium))
       }
       .menuStyle(.borderlessButton)
+      .tint(Theme.Colors.accentSoft)
       .fixedSize()
+      .padding(.trailing, -6) // The menu keeps 6 points after its arrow; line it up with the arrows below.
       .accessibilityIdentifier(AccessibilityIdentifiers.presetsMenu)
   }
 
@@ -95,10 +97,10 @@ struct SmartToolsSection: View {
                 .foregroundColor(.white)
               Spacer()
               Text("\(Int(options.silenceThreshold)) dB")
-                .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold, design: .monospaced))
+                .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold).monospacedDigit())
                 .foregroundColor(.white)
             }
-            Slider(value: $options.silenceThreshold, in: -60 ... -20, step: 1)
+            Slider(value: $options.silenceThreshold.rounded(to: 1), in: -60 ... -20)
               .controlSize(.small)
               .tint(Theme.Colors.accent)
           }
@@ -179,6 +181,7 @@ struct SmartToolsSection: View {
               .font(.system(size: Theme.Typography.fontSizeSM))
           }
           .buttonStyle(.bordered)
+          .tint(Theme.Colors.accentSoft)
           .controlSize(.small)
           .accessibilityIdentifier(AccessibilityIdentifiers.magicFixCancelButton)
         }
@@ -211,7 +214,7 @@ struct SmartToolsSection: View {
             ? "Clip file is missing. Use 'Locate File' in Clip Info to relink the file."
             : (isOperationInProgress
               ? "Operation in progress..."
-              : "Automatically removes silence, filler words, and enhances your video")
+              : "Cuts silences and filler words and evens out your voice")
         )
         .accessibilityIdentifier(AccessibilityIdentifiers.magicFixButton)
         .accessibilityLabel("Clean Up")
@@ -220,7 +223,7 @@ struct SmartToolsSection: View {
             ? "Clip file is missing. Use 'Locate File' in Clip Info to relink the file."
             : (isOperationInProgress
               ? "Operation in progress"
-              : "Automatically removes silence, filler words, and enhances your video. Keyboard shortcut: Command Shift M")
+              : "Cuts silences and filler words and evens out your voice. Keyboard shortcut: Command Shift M")
         )
         .accessibilityValue(isOperationInProgress ? "Processing" : "")
       }
@@ -243,6 +246,7 @@ struct SmartToolsSection: View {
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(.borderless)
+      .tint(Theme.Colors.accentSoft)
       .disabled(isOperationInProgress)
       .help("Undo the last cleanup and run it again with these settings")
       .accessibilityIdentifier("magicFix.regenerateButton")

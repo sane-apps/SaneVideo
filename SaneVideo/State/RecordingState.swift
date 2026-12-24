@@ -17,9 +17,11 @@ class RecordingState {
 
     var isPaused = false
     var isPreparing = false // True during countdown (camera on, not yet recording)
-    private var isStopping = false // Prevents double-stop calls
-    @MainActor private var isPendingStop = false // Handles a stop that arrives during start
-    private var pendingStopCompletion: ((URL?) -> Void)? // Completion for a pending stop
+    private var isStopping = false
+    private var isPendingStop = false // A stop that arrived while recording was still starting
+    /// Everyone waiting for the file: Stop, Quit, a full disk. All are answered when it is really finished.
+    private var stopCallers: [(URL?) -> Void] = []
+    var isStopRequested: Bool { isStopping || isPendingStop }
     var isMicActive = true
     var isPresenterOverlayActive = false
     var recordingDuration: TimeInterval = 0
@@ -59,6 +61,8 @@ class RecordingState {
 
     // Callbacks for AppState coordination
     var onRequestScreenShareStop: (() -> Void)?
+    /// Recording has to end by itself (camera fault, full disk). Handled like the Stop button, so the take is kept.
+    var onMustStop: (() -> Void)?
     var onPresenterOverlayChanged: ((Bool) -> Void)?
     var onRecordingStateChanged: ((Bool) -> Void)?
     var onContentSelected: (() -> Void)?
@@ -87,7 +91,8 @@ class RecordingState {
                 AppLogger.recording.error("Engine reported error: \(error.localizedDescription)")
 
                 // Cleanup timer if recording failed to start
-                if let self = self, self.isPreparing || (self.isRecording && self.recordingDuration < 0.5) {
+                let engineIsRecording = await self?.recordingEngine?.isRecording ?? false
+                if let self = self, !engineIsRecording, !self.isStopRequested, self.isPreparing || self.isRecording {
                     self.recordingTimer?.invalidate()
                     self.recordingTimer = nil
                     self.isPreparing = false
@@ -100,7 +105,7 @@ class RecordingState {
                     errorMessage.contains("switch timed out")
 
                 if !isSourceSwitchTimeout {
-                    self?.stopRecording { _ in }
+                    if let onMustStop = self?.onMustStop { onMustStop() } else { self?.stopRecording { _ in } }
                 } else {
                     AppLogger.recording.warning("Source switch timeout - continuing recording on previous source")
                 }
@@ -428,12 +433,7 @@ class RecordingState {
                 if self.isPendingStop {
                     AppLogger.recording.info("🎬 Initialized stop request detected. Stopping now.")
                     self.isPendingStop = false
-                    self.stopRecording { url in
-                        Task { @MainActor in
-                            self.pendingStopCompletion?(url)
-                            self.pendingStopCompletion = nil
-                        }
-                    }
+                    if self.isRecording { self.beginStopping() } else { self.answerStopCallers(nil) }
                 }
             }
         }
@@ -447,15 +447,13 @@ class RecordingState {
             AppLogger.recording.warning(
                 "🎬 User hit stop while recording was still starting. Queueing stop... [VERSION_FIXED_V1]")
             isPendingStop = true
-
-            // Last writer wins: a newer pending completion replaces the old one.
-            pendingStopCompletion = completion
+            stopCallers.append(completion)
             return
         }
 
         guard !isStopping else {
-            AppLogger.recording.debug("🛑 stopRecording ignored (already stopping)")
-            completion(nil) // Call completion even if ignored, to unblock caller
+            AppLogger.recording.debug("🛑 stopRecording: already stopping, will answer when the file is finished")
+            stopCallers.append(completion)
             return
         }
 
@@ -471,6 +469,17 @@ class RecordingState {
             return
         }
 
+        stopCallers.append(completion)
+        beginStopping()
+    }
+
+    private func answerStopCallers(_ url: URL?) {
+        let callers = stopCallers
+        stopCallers = []
+        callers.forEach { $0(url) }
+    }
+
+    private func beginStopping() {
         // Set at once to block concurrent calls.
         isStopping = true
 
@@ -494,7 +503,7 @@ class RecordingState {
             await MainActor.run {
                 self.isRecording = false
                 self.isStopping = false
-                completion(url)
+                self.answerStopCallers(url)
             }
         }
     }

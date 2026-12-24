@@ -45,4 +45,9 @@ struct UpdaterServiceTests {
 
         #expect(!UpdaterService.looksLikeAppcastFeed(Data(html.utf8)))
     }
+
+    @Test("A fresh install of the direct download looks for updates by itself")
+    func freshInstallChecksForUpdates() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "SUEnableAutomaticChecks") as? Bool == true)
+    }
 }

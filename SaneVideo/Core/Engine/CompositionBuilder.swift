@@ -12,9 +12,14 @@ enum CompositionBuilder {
 
     /// Builds a composition and returns it along with the video composition and audio mix for playback
     /// - Parameters:
+    ///   - drawsCaptions: False for the editor's player: the editor draws the caption over it, so it would show twice.
     ///   - renderSize: Target render size for transforms. Defaults to 1080p for playback. Export should pass actual export resolution.
     @MainActor
-    static func build(from project: VideoProject, renderSize: CGSize = CGSize(width: 1920, height: 1080)) async throws -> CompositionResult {
+    static func build(
+        from project: VideoProject,
+        renderSize: CGSize = CGSize(width: 1920, height: 1080),
+        drawsCaptions: Bool = true
+    ) async throws -> CompositionResult {
         let timeline = project.timeline
 
         // AVAssetReaderVideoCompositionOutput asserts "[videoTracks count] >= 1" (Signal 10) on a timeline with no video, so check first.
@@ -79,6 +84,7 @@ enum CompositionBuilder {
         )
 
         let textLayers = TextLayerBuilder.build(from: visualTimelineTracks, project: project)
+            .filter { drawsCaptions || !$0.isCaption }
         let interactionLayers = TextLayerBuilder.buildInteractionLayers(from: visualTimelineTracks)
 
         var audioMixParams: [AVMutableAudioMixInputParameters] = []

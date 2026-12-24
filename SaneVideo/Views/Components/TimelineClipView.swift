@@ -15,8 +15,6 @@ struct TimelineClipView: View {
     var onRemoveSilence: (() -> Void)?
     var onRemoveFillers: (() -> Void)?
     var onGenerateCaptions: (() -> Void)?
-    var onFindGestures: (() -> Void)?
-    var onPrivacyBlur: (() -> Void)?
     var onDeleteFile: (() -> Void)?
     var onRelink: (() -> Void)?
     var onSetTransition: ((TransitionType) -> Void)?
@@ -34,7 +32,7 @@ struct TimelineClipView: View {
 
     @State private var waveformLoadTask: Task<Void, Never>?
 
-    private let handleWidth: CGFloat = 14
+    private let handleWidth = ClipTrimHandle.width
     private let clipHeight: CGFloat = 80
     private let snapThreshold: CGFloat = 10
 
@@ -47,6 +45,13 @@ struct TimelineClipView: View {
         guard !clip.removedRanges.isEmpty else { return originalSamples }
         return ClipWaveformCalculator.computeStitchedSamples(originalSamples: originalSamples, clip: clip)
     }
+
+    /// Silent clips get the full height for pictures instead of an empty band.
+    private var hasWaveform: Bool {
+        waveformSamples?.contains { $0 > 0.001 } ?? false
+    }
+
+    private var pictureHeight: CGFloat { hasWaveform ? clipHeight * 0.55 : clipHeight }
 
     var stitchMarkers: [Double] {
         ClipWaveformCalculator.computeStitchMarkers(clip: clip)
@@ -125,8 +130,6 @@ struct TimelineClipView: View {
                 onRemoveSilence: onRemoveSilence,
                 onRemoveFillers: onRemoveFillers,
                 onGenerateCaptions: onGenerateCaptions,
-                onFindGestures: onFindGestures,
-                onPrivacyBlur: onPrivacyBlur,
                 onRelink: onRelink,
                 onDeleteFile: { showingDeleteFileConfirmation = true },
                 onSetTransition: onSetTransition
@@ -135,7 +138,7 @@ struct TimelineClipView: View {
         .alert(String(localized: "timeline.clip.delete_file.title", defaultValue: "Delete File?"), isPresented: $showingDeleteFileConfirmation) {
             Button(String(localized: "action.cancel", defaultValue: "Cancel"), role: .cancel) { }
                 .accessibilityIdentifier("timeline.clip.delete_file.cancel")
-            Button(String(localized: "action.delete_forever", defaultValue: "Delete Forever"), role: .destructive) { onDeleteFile?() }
+            Button(String(localized: "action.move_to_trash", defaultValue: "Move to Trash"), role: .destructive) { onDeleteFile?() }
                 .accessibilityIdentifier("timeline.clip.delete_file.confirm")
         } message: {
             Text(String(localized: "timeline.clip.delete_file.message", defaultValue: "This will move the file to the Trash") + ": '\(clip.url.lastPathComponent)'.")
@@ -160,7 +163,7 @@ struct TimelineClipView: View {
                             .font(.system(size: 16))
                             .foregroundColor(.white)
                         Text("MEDIA OFFLINE")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 11, weight: .bold))
                             .foregroundColor(.white)
                     }
                 }
@@ -170,12 +173,23 @@ struct TimelineClipView: View {
                     thumbnailStrip
                     clipLabel
                 }
-                .frame(height: clipHeight * 0.55)
+                .frame(height: pictureHeight)
                 .clipped()
 
-                ZStack(alignment: .bottom) {
-                    Rectangle().fill(Color(white: 0.15))
-                    waveformDisplay
+                if hasWaveform {
+                    ZStack {
+                        Rectangle().fill(Color(white: 0.15))
+                        waveformDisplay
+                    }
+                    .frame(height: clipHeight * 0.45)
+                    .clipped()
+                }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if !clip.isMissing {
+                // Markers are offsets from the clip's left edge.
+                ZStack(alignment: .bottomLeading) {
                     smoothCutOverlay
                     stitchMarkerOverlay
                     durationLabel
@@ -213,7 +227,7 @@ struct TimelineClipView: View {
                     time: originalTime,
                     size: CGSize(width: singleThumbWidth * 2, height: 80 * 2) // Request retina quality
                 )
-                .frame(width: singleThumbWidth, height: clipHeight * 0.55)
+                .frame(width: singleThumbWidth, height: pictureHeight)
                 .clipped()
             }
         }
@@ -223,9 +237,10 @@ struct TimelineClipView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(clip.url.deletingPathExtension().lastPathComponent)
-                    .font(.caption2.bold()).foregroundColor(.white).shadow(color: .black, radius: 2)
+                    .font(.system(size: 11, weight: .semibold)).foregroundColor(.white).shadow(color: .black, radius: 2)
+                    .lineLimit(1)
                 if !clip.removedRanges.isEmpty {
-                    Image(systemName: "scissors.badge.ellipsis").font(.system(size: 8)).foregroundColor(.orange)
+                    Image(systemName: "scissors.badge.ellipsis").font(.system(size: 11)).foregroundColor(.orange)
                 }
             }
             Spacer()
@@ -278,7 +293,11 @@ struct TimelineClipView: View {
         HStack {
             Spacer()
             Text(formatDuration(clip.effectiveDuration))
-                .font(.system(size: 9)).foregroundColor(.white.opacity(0.6)).padding(2)
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .foregroundColor(.white)
+                .padding(.horizontal, 4)
+                .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 3))
+                .padding(4)
         }
     }
 

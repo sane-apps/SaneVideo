@@ -12,6 +12,8 @@ actor SilenceDetector {
         /// Fraction of loud samples allowed within a "silent" region (0.0-1.0)
         var tolerance: Double = 0.1
 
+        var maxProcessingTime: TimeInterval = 300
+
         // -45dB = more sensitive to quiet pauses, -35dB = only very quiet
         static let `default` = Configuration(
             dbThreshold: -45.0, minDuration: 0.3
@@ -31,16 +33,19 @@ actor SilenceDetector {
             AppLogger.project.debug("Silence detection: threshold=\(config.dbThreshold)dB, minDuration=\(config.minDuration)s, duration=\(String(format: "%.1f", totalDuration))s")
         }
         
-        // Use enhanced audio if available for better detection accuracy
-        let audioURL = clip.enhancedAudioURL ?? clip.url
+        // An enhanced mic file can omit system audio. Keep both sources for screen takes.
+        var asset = AVURLAsset(url: clip.url)
+        var tracks = try await asset.loadTracks(withMediaType: .audio)
+        if tracks.count < 2, let enhanced = clip.enhancedAudioURL {
+            asset = AVURLAsset(url: enhanced)
+            tracks = try await asset.loadTracks(withMediaType: .audio)
+        }
+        let audioURL = asset.url
         await MainActor.run {
              AppLogger.project.debug("Silence detection using source: \(audioURL.lastPathComponent)")
         }
         
-        let asset = AVURLAsset(url: audioURL)
-
-        let tracks = try await asset.loadTracks(withMediaType: .audio)
-        guard let track = tracks.first else {
+        guard let first = tracks.first else {
             await MainActor.run {
                 AppLogger.project.warning("⚠️ Silence detection: No audio track found - skipping silence detection")
             }
@@ -60,7 +65,12 @@ actor SilenceDetector {
         ]
 
         let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
+        let output: AVAssetReaderOutput
+        if tracks.count == 1 {
+            output = AVAssetReaderTrackOutput(track: first, outputSettings: settings)
+        } else {
+            output = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: settings)
+        }
         reader.add(output)
 
         guard reader.startReading() else {
@@ -86,25 +96,16 @@ actor SilenceDetector {
 
         var lastProgressUpdate = Date()
         var processedBuffers = 0
-        let startTime = Date()
-        let maxProcessingTime: TimeInterval = 300.0
-        AppLogger.project.debug("🔇 SilenceDetector: Starting buffer loop...")
+        let deadline = ContinuousClock.now + .seconds(config.maxProcessingTime)
+        defer { if reader.status == .reading { reader.cancelReading() } }
+
+        func checkDeadline() throws {
+            try Task.checkCancellation()
+            if ContinuousClock.now >= deadline { throw URLError(.timedOut) }
+        }
 
         while reader.status == .reading {
-            if Date().timeIntervalSince(startTime) > maxProcessingTime {
-                await MainActor.run {
-                    AppLogger.project.warning("⚠️ Silence detection: Timeout after 5 minutes, stopping analysis")
-                }
-                break
-            }
-            
-            if Task.isCancelled {
-                await MainActor.run {
-                    AppLogger.project.info("🔇 Silence detection: Cancelled by user")
-                }
-                break
-            }
-            
+            try checkDeadline()
             if processedBuffers % 1000 == 0 {
                 await Task.yield()
             }
@@ -171,6 +172,11 @@ actor SilenceDetector {
                     }
                 }
             }
+        }
+
+        try checkDeadline()
+        guard reader.status == .completed else {
+            throw reader.error ?? CocoaError(.fileReadUnknown)
         }
 
         // Close a silence region still open at the end.

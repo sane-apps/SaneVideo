@@ -59,6 +59,20 @@ enum TestEnvironment {
         isTesting || env["SANEAPPS_PERMISSIONLESS_AUTOMATION"] == "1"
     }
 
+    /// Photo and test runs set this: the camera and microphone then never start, whatever is pressed.
+    static var blocksCapture: Bool {
+        blocksCapture(in: env)
+    }
+
+    static func blocksCapture(in environment: [String: String]) -> Bool {
+        environment["SANEVIDEO_NO_CAPTURE"] == "1"
+    }
+
+    /// Proof runs set this to act as if the disk filled up this many seconds into a take.
+    static var lowDiskAfter: Double? {
+        env["SANEVIDEO_LOW_DISK_AFTER"].flatMap(Double.init)
+    }
+
     /// True only for explicit opt-in hardware test runs.
     static var allowsHardwareIntegration: Bool {
         env["SANEVIDEO_ENABLE_HARDWARE_TESTS"] == "1"

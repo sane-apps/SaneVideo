@@ -19,7 +19,9 @@ struct VoiceoverSettingsSheet: View {
         return VStack(spacing: 0) {
             SheetHeader(
                 title: String(localized: "voiceover.header.title", defaultValue: "Generate Voiceover"),
-                subtitle: "\(captions.count) captions - ~\(formattedDuration)",
+                subtitle: captions.isEmpty
+                    ? "Generate captions first, then come back"
+                    : "\(captions.count) caption\(captions.count == 1 ? "" : "s") · about \(formattedDuration)",
                 dismissAction: { dismiss() },
                 accessibilityID: "voiceover.sheet.close"
             )
@@ -29,7 +31,7 @@ struct VoiceoverSettingsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     HelperText(
-                        text: "Voiceover uses Apple system voices to turn the current captions into a narration track. It saves an audio file locally for this project.",
+                        text: "Voiceover reads your captions aloud in an Apple system voice and saves an audio file. To use it in this project, import the file.",
                         icon: "waveform.badge.mic"
                     )
 
@@ -42,7 +44,7 @@ struct VoiceoverSettingsSheet: View {
                     if let error = errorMessage {
                         Text(error)
                             .foregroundStyle(.red)
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                     }
                 }
                 .padding(20)
@@ -61,7 +63,7 @@ struct VoiceoverSettingsSheet: View {
                 onAction: { generateVoiceover() }
             )
         }
-        .frame(width: 450, height: 520)
+        .sheetSize(width: 450, minHeight: 520)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
         .onAppear {
@@ -77,7 +79,7 @@ struct VoiceoverSettingsSheet: View {
                 String(localized: "voiceover.voice.header", defaultValue: "Voice"),
                 systemImage: "person.wave.2.fill"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Pick the voice that best matches the tone of the demo. Premium Apple voices usually sound the most natural.",
@@ -88,7 +90,7 @@ struct VoiceoverSettingsSheet: View {
                 GridItem(.flexible()),
                 GridItem(.flexible())
             ], spacing: 8) {
-                ForEach(voiceoverService.availableVoices.prefix(8)) { voice in
+                ForEach(voiceoverService.availableVoices) { voice in
                     VoiceButton(
                         voice: voice,
                         isSelected: voiceoverService.selectedVoiceId == voice.identifier,
@@ -117,7 +119,7 @@ struct VoiceoverSettingsSheet: View {
                 String(localized: "voiceover.settings.header", defaultValue: "Settings"),
                 systemImage: "slider.horizontal.3"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Use speed to match pacing and pitch to adjust tone. Small moves usually sound better than dramatic ones.",
@@ -154,7 +156,7 @@ struct VoiceoverSettingsSheet: View {
                 String(localized: "voiceover.preview.header", defaultValue: "Preview"),
                 systemImage: "play.circle.fill"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Play a short sample before generating the full file so you can hear the current voice, speed, and pitch together.",
@@ -171,6 +173,7 @@ struct VoiceoverSettingsSheet: View {
                     )
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .accessibilityIdentifier("voiceover.preview.play")
                 .help("Play a short system voice sample with the current settings.")
 
@@ -183,6 +186,7 @@ struct VoiceoverSettingsSheet: View {
                     )
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .accessibilityIdentifier("voiceover.preview.stop")
                 .help("Stop the sample playback.")
             }
@@ -301,16 +305,17 @@ private struct VoiceButton: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Text(voice.name)
-                            .font(.caption.weight(.medium))
+                            .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
                             .lineLimit(1)
                         if voice.quality == .premium {
                             Image(systemName: "star.fill")
-                                .font(.caption2)
+                                .font(.system(size: Theme.Typography.fontSizeXS))
                                 .foregroundStyle(Theme.Colors.accent)
                         }
                     }
-                    Text(genderLabel)
-                        .font(.caption2)
+                    Text(detail)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
+                        .lineLimit(1)
                         .foregroundStyle(Color.stone)
                 }
                 Spacer()
@@ -320,20 +325,25 @@ private struct VoiceButton: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(8)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .saneChoiceTile(isSelected: isSelected)
         }
-        .buttonStyle(.bordered)
-        .tint(isSelected ? Theme.Colors.accent : Color.stone)
+        .buttonStyle(.plain)
         .accessibilityIdentifier("voiceover.voice.\(voice.identifier).button")
     }
 
-    private var genderLabel: String {
-        switch voice.gender {
-        case .male: return String(localized: "voiceover.voice.gender.male", defaultValue: "Male")
-        case .female: return String(localized: "voiceover.voice.gender.female", defaultValue: "Female")
-        case .unspecified: return String(localized: "voiceover.voice.gender.neutral", defaultValue: "Neutral")
-        @unknown default: return ""
+    /// "Female · United Kingdom". Voices with no stated gender show only their region.
+    private var detail: String {
+        let gender: String? = switch voice.gender {
+        case .male: String(localized: "voiceover.voice.gender.male", defaultValue: "Male")
+        case .female: String(localized: "voiceover.voice.gender.female", defaultValue: "Female")
+        default: nil
         }
+        let region = Locale(identifier: voice.language).region.flatMap {
+            Locale.current.localizedString(forRegionCode: $0.identifier)
+        }
+        return [gender, region].compactMap(\.self).joined(separator: " · ")
     }
 }
 

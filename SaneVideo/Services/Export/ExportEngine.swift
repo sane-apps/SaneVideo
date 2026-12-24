@@ -81,11 +81,13 @@ class ExportEngine: ExportServiceProtocol {
         currentExportTask = exportTask
 
         do {
-            let resultURL = try await withTaskCancellationHandler {
-                try await exportTask.value
-            } onCancel: {
-                state.cancel()
-                exportTask.cancel()
+            let resultURL = try await ExportActivity.track {
+                try await withTaskCancellationHandler {
+                    try await exportTask.value
+                } onCancel: {
+                    state.cancel()
+                    exportTask.cancel()
+                }
             }
             handleExportCompletion(error: nil)
             progressHandler(1.0)
@@ -132,8 +134,6 @@ class ExportEngine: ExportServiceProtocol {
             settings: settings,
             smartCropKeyframes: smartCropKeyframes
         )
-        let audioMix = compositionResult.audioMix
-
         let reader = try AVAssetReader(asset: composition)
 
         // Guard against empty video tracks - crashes with "videoTracks count >= 1" assertion
@@ -162,7 +162,9 @@ class ExportEngine: ExportServiceProtocol {
         }
 
         var readerAudioOutput: AVAssetReaderAudioMixOutput?
-        if !composition.tracks(withMediaType: .audio).isEmpty {
+        // The timeline always has sound tracks, even when no clip has sound. Reading only empty ones fails the whole export.
+        let audioTracks = composition.tracks(withMediaType: .audio).filter { $0.segments.contains { !$0.isEmpty } }
+        if !audioTracks.isEmpty {
             let audioSettings: [String: Any] = [
                 AVFormatIDKey: kAudioFormatLinearPCM,
                 AVLinearPCMBitDepthKey: 16,
@@ -171,10 +173,14 @@ class ExportEngine: ExportServiceProtocol {
                 AVLinearPCMIsNonInterleaved: false
             ]
             let audioOutput = AVAssetReaderAudioMixOutput(
-                audioTracks: composition.tracks(withMediaType: .audio),
+                audioTracks: audioTracks,
                 audioSettings: audioSettings
             )
-            audioOutput.audioMix = audioMix
+            // Volume settings for a track that is not read stop the whole app.
+            let readTracks = Set(audioTracks.map(\.trackID))
+            let mix = AVMutableAudioMix()
+            mix.inputParameters = compositionResult.audioMix.inputParameters.filter { readTracks.contains($0.trackID) }
+            audioOutput.audioMix = mix
 
             if reader.canAdd(audioOutput) {
                 reader.add(audioOutput)

@@ -27,9 +27,8 @@ private func collectSaneVideoSettings() -> String {
       screenRecording: \(String(describing: permissions.screenRecordingStatus))
 
     preferences:
-      theme: \(prefs.appTheme.rawValue)
-      defaultResolution: \(prefs.defaultResolution.rawValue)
-      defaultCodec: \(prefs.defaultCodec)
+      defaultResolution: \(prefs.defaultResolution?.rawValue ?? "automatic")
+      defaultCodec: \(prefs.defaultCodec ?? "automatic")
       recordingResolution: \(prefs.recordingResolution.rawValue)
       recordingFPS: \(prefs.recordingFPS)
       transcriptionEngine: \(prefs.transcriptionEngine.rawValue)

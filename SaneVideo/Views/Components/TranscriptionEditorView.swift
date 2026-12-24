@@ -58,7 +58,8 @@ struct TranscriptionEditorView: View {
                     .disabled(isRefining)
                 }
             }
-            .padding(10)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .background(Color.black.opacity(0.2))
 
             Divider()
@@ -138,7 +139,7 @@ struct TranscriptionEditorView: View {
             Text(
                 String(
                     localized: "transcript.empty.helper",
-                    defaultValue: "First run can take longer while on-device transcription warms up."
+                    defaultValue: "The first run takes longer because SaneVideo downloads its speech model (about 600 MB)."
                 )
             )
             .multilineTextAlignment(.center)
@@ -228,15 +229,15 @@ struct TranscriptionEditorView: View {
         VStack(spacing: 0) {
             HStack {
                 Label("Caption Style", systemImage: "textformat")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
                     .foregroundColor(Color.stone)
 
                 Spacer()
 
                 if let project = appState.projectState.currentProject {
                     Text(project.captionStyle.name)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.Colors.accent)
+                        .font(.system(size: Theme.Typography.fontSizeXS, weight: .semibold))
+                        .foregroundColor(Theme.Colors.accentSoft)
                 }
 
                 Button {
@@ -245,13 +246,13 @@ struct TranscriptionEditorView: View {
                     }
                 } label: {
                     Image(systemName: showStylePicker ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(Color.stone)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .background(Color.black.opacity(0.1))
             .contentShape(Rectangle())
             .onTapGesture {
@@ -278,11 +279,11 @@ struct TranscriptionEditorView: View {
                     } label: {
                         VStack(spacing: 4) {
                             CaptionStylePreview(style: style)
-                                .frame(width: 60, height: 40)
+                                .frame(width: 72, height: 44)
 
                             Text(style.name)
-                                .font(.system(size: 9, weight: isSelected ? .bold : .regular))
-                                .foregroundColor(isSelected ? Theme.Colors.accent : Color.stone)
+                                .font(.system(size: Theme.Typography.fontSizeXS, weight: isSelected ? .semibold : .regular))
+                                .foregroundColor(isSelected ? Theme.Colors.accentSoft : Color.stone)
                                 .lineLimit(1)
                         }
                         .padding(4)
@@ -296,7 +297,7 @@ struct TranscriptionEditorView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
         .background(Color.black.opacity(0.15))
@@ -355,8 +356,8 @@ struct CaptionEditorRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Text(formatTime(caption.startTime))
-                .font(.system(.caption2, design: .monospaced))
-                .foregroundColor(isCurrent ? Theme.Colors.accent : Color.stone)
+                .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
+                .foregroundColor(isCurrent ? Theme.Colors.accentSoft : Color.stone)
                 .frame(width: 45, alignment: .leading)
             
             // TextEditor reports a one-line ideal height, so sizing it with fixedSize cut every wrapped
@@ -389,7 +390,7 @@ struct CaptionEditorRow: View {
             if isCurrent {
                 Button(action: onDelete) {
                     Image(systemName: "scissors")
-                        .font(.caption)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundColor(.red)
                 }
                 .buttonStyle(.plain)

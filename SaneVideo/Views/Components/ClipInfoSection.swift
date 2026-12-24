@@ -16,14 +16,14 @@ struct ClipInfoSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             InfoRow(label: "Name", value: displayName)
             InfoRow(label: "Duration", value: String(format: "%.2fs", clip.duration.seconds))
             InfoRow(label: "Resolution", value: resolution)
             
-            if let filePath = filePathDisplay {
-                InfoRow(label: "Location", value: filePath)
-            }
+            // Cut from the front, so the file name always shows.
+            InfoRow(label: "Location", value: clip.url.path, truncation: .head)
+                .help(clip.url.path)
             
             if let fileSize = fileSizeDisplay {
                 InfoRow(label: "Size", value: fileSize)
@@ -35,7 +35,7 @@ struct ClipInfoSection: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundColor(.orange)
                         Text("File Missing")
-                            .font(.caption.bold())
+                            .font(.system(size: Theme.Typography.fontSizeXS, weight: .semibold))
                             .foregroundColor(.orange)
                     }
                     
@@ -43,10 +43,11 @@ struct ClipInfoSection: View {
                         locateMissingFile()
                     } label: {
                         Label("Locate File", systemImage: "magnifyingglass")
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
+                    .tint(Theme.Colors.accentSoft)
                     .controlSize(.small)
                     .accessibilityIdentifier("clip_info.locate_file")
                     .accessibilityLabel("Locate missing file")
@@ -66,17 +67,6 @@ struct ClipInfoSection: View {
             await loadResolution()
             await loadFileInfo()
         }
-    }
-    
-    private var filePathDisplay: String? {
-        let path = clip.url.path
-        if path.count > 50 {
-            let components = path.components(separatedBy: "/")
-            if components.count > 3 {
-                return ".../\(components.suffix(3).joined(separator: "/"))"
-            }
-        }
-        return path
     }
     
     @State private var fileSizeDisplay: String?

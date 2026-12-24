@@ -7,7 +7,7 @@ struct RecordingSettingsView: View {
 
     var body: some View {
         SaneSettingsPage {
-            Text("Defaults for new camera recordings. Existing clips keep their original settings.")
+            Text("Defaults for new recordings. Existing clips keep their original settings.")
                 .saneReadableSupportText()
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -19,6 +19,7 @@ struct RecordingSettingsView: View {
                         Text("4K UHD").tag(SaneExportSettings.ExportResolution.uhd4K)
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .help("Choose the resolution for new camera recordings.")
                     .accessibilityIdentifier("settings.recording.resolution_picker")
                 }
@@ -29,6 +30,7 @@ struct RecordingSettingsView: View {
                         Text("60 fps").tag(60.0)
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .help("30 fps suits most videos. Use 60 fps for fast movement.")
                     .accessibilityIdentifier("settings.recording.fps_picker")
                 }
@@ -40,7 +42,7 @@ struct RecordingSettingsView: View {
 
             CompactSection("Screen Recording", icon: "display", iconColor: .cyan) {
                 HelperText(
-                    text: "Screen resolution follows the screen or window you select.",
+                    text: "Screen recordings use the resolution and frame rate chosen above. The picture is scaled to fit.",
                     icon: "viewfinder"
                 )
                 .padding(12)

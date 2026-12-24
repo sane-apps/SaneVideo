@@ -72,7 +72,7 @@
             Task { @MainActor in
                 guard await hasLiveAppcastFeed() else {
                     ServiceContainer.shared.toastManager.show(
-                        "Automatic updates are not configured for this build yet. Install newer builds manually for now.",
+                        "Couldn't reach the update server. Check your internet connection and try again.",
                         type: .info
                     )
                     return

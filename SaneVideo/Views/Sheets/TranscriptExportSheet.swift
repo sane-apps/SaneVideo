@@ -63,13 +63,16 @@ struct TranscriptExportSheet: View {
         VStack(spacing: 0) {
             SheetHeader(
                 title: String(localized: "transcript.header.title", defaultValue: "Export Transcript"),
-                subtitle: "\(captions.count) captions",
+                subtitle: captions.isEmpty
+                    ? "Generate captions first, then come back"
+                    : "\(captions.count) caption\(captions.count == 1 ? "" : "s")",
                 dismissAction: { dismiss() },
                 accessibilityID: "transcript.sheet.close"
             )
 
             Divider()
 
+            ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HelperText(
                     text: "Choose a transcript format based on where it is going next. PDF is best for notes, SRT and VTT are for subtitles, and TXT is plain copy.",
@@ -84,10 +87,11 @@ struct TranscriptExportSheet: View {
                 if let error = errorMessage {
                     Text(error)
                         .foregroundStyle(.red)
-                        .font(.caption)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                 }
             }
             .padding(20)
+            }
 
             Divider()
 
@@ -103,7 +107,7 @@ struct TranscriptExportSheet: View {
                 onAction: { exportTranscript() }
             )
         }
-        .frame(width: 450, height: 480)
+        .sheetSize(width: 450, minHeight: 520)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
     }
@@ -116,7 +120,7 @@ struct TranscriptExportSheet: View {
                 String(localized: "transcript.format.header", defaultValue: "Format"),
                 systemImage: "doc.badge.gearshape"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Pick PDF when a human will read it, or subtitle formats when another editor or player needs the timing data.",
@@ -129,6 +133,7 @@ struct TranscriptExportSheet: View {
                 }
             }
             .pickerStyle(.menu)
+            .tint(Theme.Colors.accentSoft)
             .labelsHidden()
         }
     }
@@ -139,18 +144,18 @@ struct TranscriptExportSheet: View {
                 String(localized: "transcript.options.header", defaultValue: "Options"),
                 systemImage: "slider.horizontal.3"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             Toggle(
                 String(localized: "transcript.options.timestamps", defaultValue: "Include timestamps"),
                 isOn: $includeTimestamps
             )
-            .font(.caption)
+            .font(.system(size: Theme.Typography.fontSizeXS))
             .accessibilityIdentifier("transcript.options.timestamps")
             .help("Shows the timing for each line when the selected format supports it.")
 
             Text(optionsDescription)
-                .font(.caption)
+                .font(.system(size: Theme.Typography.fontSizeXS))
                 .foregroundStyle(Color.stone)
 
             HelperText(
@@ -191,11 +196,11 @@ struct TranscriptExportSheet: View {
                 String(localized: "transcript.preview.header", defaultValue: "Preview"),
                 systemImage: "eye"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             ScrollView {
                 Text(generatePreview())
-                    .font(.system(.caption, design: .monospaced))
+                    .font(.system(size: Theme.Typography.fontSizeXS, design: .monospaced))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(height: 100)
@@ -414,9 +419,9 @@ private struct FormatButton: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(format.displayName)
-                        .font(.caption.weight(.medium))
+                        .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
                     Text(".\(format.fileExtension)")
-                        .font(.caption2)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundStyle(Color.stone)
                 }
 

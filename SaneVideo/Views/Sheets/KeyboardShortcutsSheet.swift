@@ -21,8 +21,7 @@ struct KeyboardShortcutsSheet: View {
                 .help("Close")
             }
             .padding()
-            .background(Color(NSColor.controlBackgroundColor))
-
+            
             Divider()
 
             ScrollView {
@@ -34,12 +33,14 @@ struct KeyboardShortcutsSheet: View {
 
                     ShortcutSection(title: "Project", shortcuts: [
                         ("New Recording", "⌘N"),
+                        ("Start / Stop Recording (recorder open)", "⌘R"),
                         ("Show Projects", "⌘O"),
                         ("Save Project", "⌘S"),
                         ("Import Video", "⌘I"),
                         ("Share", "⇧⌘S"),
                         ("Toggle Sidebar", "⌥⌘S"),
-                        ("Toggle Inspector", "⌥⌘I")
+                        ("Toggle Inspector", "⌥⌘I"),
+                        ("Show App Logs", "⌘L")
                     ])
 
                     ShortcutSection(title: "Playback", shortcuts: [
@@ -74,7 +75,7 @@ struct KeyboardShortcutsSheet: View {
 
                     ShortcutSection(title: "Timeline", shortcuts: [
                         ("Zoom In / Out", "⌘= / ⌘-"),
-                        ("Fit Timeline", "⌘0"),
+                        ("Fit Timeline", "⌘0 / ⇧Z"),
                         ("Toggle Snapping", "N"),
                         ("Toggle Magnetic", "M")
                     ])
@@ -91,7 +92,7 @@ struct KeyboardShortcutsSheet: View {
                 .padding()
             }
         }
-        .frame(width: 500, height: 800)
+        .sheetSize(width: 500, minHeight: 560)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
     }
@@ -112,7 +113,8 @@ struct ShortcutSection: View {
                         .saneReadableBody()
                     Spacer()
                     Text(key)
-                        .font(.system(size: Theme.Typography.fontSizeSM, weight: .medium, design: .monospaced))
+                        .font(.system(size: Theme.Typography.fontSizeSM, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.Colors.textPrimary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Theme.Colors.editorPanelElevated)

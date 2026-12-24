@@ -30,12 +30,14 @@ struct EditorLayoutView: View {
                 HStack(spacing: 0) {
                     sidebarPane
                         .frame(width: panels.sidebarCollapsed ? EditorPanels.collapsedWidth : EditorPanels.sidebarWidth)
+                        .zIndex(1) // The fold handle reaches over the center pane.
 
                     centerPane
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     inspectorPane
                         .frame(width: panels.inspectorCollapsed ? EditorPanels.collapsedWidth : EditorPanels.inspectorWidth)
+                        .zIndex(1)
                 }
                 .onChange(of: proxy.size.width, initial: true) { _, width in
                     editorWidth = width
@@ -268,7 +270,7 @@ struct EditorLayoutView: View {
     // MARK: - Layout Panes
 
     private var sidebarPane: some View {
-        ZStack(alignment: .trailing) {
+        ZStack(alignment: panels.sidebarCollapsed ? .center : .trailing) {
             if !panels.sidebarCollapsed {
                 SidebarView(selectedClip: $selectedClip)
                     .frame(width: EditorPanels.sidebarWidth, alignment: .leading)
@@ -278,7 +280,7 @@ struct EditorLayoutView: View {
 
             CollapseButton(isCollapsed: $panels.sidebarCollapsed, edge: .leading)
                 .accessibilityIdentifier(AccessibilityIdentifiers.sidebarToggle)
-                .offset(x: 8)
+                .offset(x: panels.sidebarCollapsed ? 0 : CollapseButton.width)
                 .zIndex(1)
         }
         .background(SaneVideoEditorPanelBackground())
@@ -336,10 +338,10 @@ struct EditorLayoutView: View {
     }
 
     private var inspectorPane: some View {
-        ZStack(alignment: .leading) {
+        ZStack(alignment: panels.inspectorCollapsed ? .center : .leading) {
             CollapseButton(isCollapsed: $panels.inspectorCollapsed, edge: .trailing)
                 .accessibilityIdentifier(AccessibilityIdentifiers.inspectorToggle)
-                .offset(x: -8)
+                .offset(x: panels.inspectorCollapsed ? 0 : -CollapseButton.width)
                 .zIndex(1)
 
             if !panels.inspectorCollapsed {
@@ -626,37 +628,6 @@ struct EditorLayoutView: View {
 
     /// Returns the caption and the corresponding media time that should be displayed at the given time for the selected clip
     private func currentCaption(for clip: VideoClip?, at time: CMTime) -> (Caption, CMTime)? {
-        guard let clip else {
-            // No clip selected - check all clips in timeline
-            guard let project = appState.projectState.currentProject else { return nil }
-            for track in project.timeline.tracks {
-                for trackClip in track.clips {
-                    let clipEnd = CMTimeAdd(trackClip.startTime, trackClip.effectiveDuration)
-                    if time >= trackClip.startTime, time < clipEnd {
-                        // Use the mapping helper to account for trimStart and removedRanges
-                        let timelineOffset = CMTimeSubtract(time, trackClip.startTime)
-                        let mediaTime = trackClip.originalTime(forEffectiveTime: timelineOffset)
-
-                        if let caption = trackClip.captions.first(where: { caption in
-                            mediaTime >= caption.startTime && mediaTime < caption.endTime
-                        })?.removingWords(in: trackClip.removedRanges) {
-                            return (caption, mediaTime)
-                        }
-                    }
-                }
-            }
-            return nil
-        }
-
-        let timelineOffset = CMTimeSubtract(time, clip.startTime)
-        let mediaTime = clip.originalTime(forEffectiveTime: timelineOffset)
-
-        if let caption = clip.captions.first(where: { caption in
-            mediaTime >= caption.startTime && mediaTime < caption.endTime
-        })?.removingWords(in: clip.removedRanges) {
-            return (caption, mediaTime)
-        }
-        return nil
+        appState.projectState.currentProject?.previewCaption(at: time, preferring: clip?.id)
     }
-
 }

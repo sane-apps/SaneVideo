@@ -178,8 +178,8 @@ struct SharedRecordingControls: View {
 
                     if showDevicePickers {
                         IconCircleButton(
-                            systemName: appState.cameraEnabled || appState.cameraState.isActive ? "video.fill" : "video.slash.fill",
-                            isActive: appState.cameraEnabled || appState.cameraState.isActive,
+                            systemName: appState.isCameraOn ? "video.fill" : "video.slash.fill",
+                            isActive: appState.isCameraOn,
                             size: buttonSize,
                             activeColor: Theme.Colors.accent,
                             helpText: appState.isScreenSharing ? "Show or hide your camera bubble" : "Turn the camera on or off",
@@ -388,8 +388,8 @@ private struct RecordingPermissionChip: View {
                 }
             }
             .buttonStyle(.borderless)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Theme.Colors.accent)
+            .font(Theme.Typography.label)
+            .foregroundStyle(Theme.Colors.accentSoft)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -453,15 +453,12 @@ private struct DeviceSelectionMenu: View {
             }
         } label: {
             Image(systemName: "gearshape.fill")
-                .font(.system(size: size.iconSize, weight: .medium))
-                .foregroundColor(.white.opacity(0.9))
-                .frame(width: size.diameter * 0.7, height: size.diameter * 0.7)
-                .background(
-                    Circle()
-                        .fill(Color.white.opacity(0.18))
-                )
+                .font(.system(size: size.iconSize, weight: .bold))
+                .foregroundColor(.white)
         }
-        .menuStyle(.borderlessButton)
+        // .borderlessButton redraws the label as a tiny blue symbol; .button keeps the round look of its neighbours.
+        .menuStyle(.button)
+        .buttonStyle(IconCircleButtonStyle(size: size, isActive: false, activeColor: Theme.Colors.accent))
         .menuIndicator(.hidden)
         .help("Choose a camera and microphone")
         .onAppear {

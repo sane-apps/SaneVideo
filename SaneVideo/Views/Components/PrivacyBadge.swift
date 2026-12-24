@@ -3,13 +3,14 @@ import SwiftUI
 /// Identifies the local editing workflow; optional cloud services are separate.
 struct PrivacyBadge: View {
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             Image(systemName: "lock.shield.fill")
-                .font(.caption2)
+                .font(.system(size: Theme.Typography.iconSizeXS))
                 .foregroundColor(.green)
 
             Text("Local Processing")
-                .saneReadableBodyStrong()
+                .font(.system(size: Theme.Typography.fontSizeXS, weight: .medium))
+                .foregroundStyle(Theme.Colors.textPrimary)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
@@ -29,7 +30,7 @@ struct CompactPrivacyBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "lock.shield.fill")
-                .font(.caption2)
+                .font(.system(size: Theme.Typography.iconSizeXS))
                 .foregroundColor(.green)
             Text("Local Processing")
                 .saneReadableSupportText()

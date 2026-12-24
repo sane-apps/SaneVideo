@@ -13,7 +13,6 @@ struct ExportView: View {
     @State var showingError = false
     @State var exportSettings = SaneExportSettings()
     @State var selectedPreset: ExportPreset? = .youtube4K
-    @State var mlEffects = MLExportEffects()
     @State var speedTracker = ExportSpeedTracker()
     @State var estimatedTotalBytes: Int64 = 0
 
@@ -48,7 +47,7 @@ struct ExportView: View {
     // MARK: - Body
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             HStack(spacing: 12) {
                 if isExporting {
                     LoadingIndicator(
@@ -94,7 +93,7 @@ struct ExportView: View {
                         systemImage: hasMultipleClipsSelected ? "square.stack.3d.up.fill" : "square.and.arrow.up.fill"
                     )
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 5)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -110,9 +109,11 @@ struct ExportView: View {
                 } label: {
                     Image(systemName: "link")
                         .font(.system(size: 16))
-                        .padding(.vertical, 8)
+                        .frame(width: 18, height: 16) // Same height as Export File.
+                        .padding(.vertical, 5)
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .controlSize(.large)
                 .disabled(isExporting || isTimelineEmpty)
                 .accessibilityIdentifier("export.action.share_link")
@@ -124,7 +125,6 @@ struct ExportView: View {
                     ExportConfigurationView(
                         exportSettings: $exportSettings,
                         selectedPreset: $selectedPreset,
-                        mlEffects: $mlEffects,
                         estimateFileSize: estimateFileSize
                     )
                     .disabled(isExporting)
@@ -133,6 +133,7 @@ struct ExportView: View {
             }
             .scrollIndicators(.visible)
             .frame(maxHeight: 560)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     
             HStack {
                 Menu {
@@ -144,6 +145,7 @@ struct ExportView: View {
                         .accessibilityIdentifier(AccessibilityIdentifiers.moreOptionsButton)
                 }
                 .menuStyle(.borderlessButton)
+                .tint(Theme.Colors.accentSoft)
                 .frame(width: 120)
                 .help("Thumbnail, GIF and voiceover.")
     
@@ -159,7 +161,8 @@ struct ExportView: View {
                 .controlSize(.regular)
             }
         }
-        .padding(20)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
         .frame(width: 560)
         .task { await matchSourceFootage() }
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
@@ -176,13 +179,17 @@ struct ExportView: View {
         })
     }
 
-    /// Start from the YouTube preset that fits the main clip instead of always 4K/60.
+    /// Start from the YouTube preset that fits the main clip, or from what Settings > Export says.
     private func matchSourceFootage() async {
         guard let clip = appState.currentProject?.timeline.tracks.flatMap(\.clips)
             .max(by: { $0.effectiveDuration.seconds < $1.effectiveDuration.seconds }),
               let track = try? await AVURLAsset(url: clip.url).loadTracks(withMediaType: .video).first,
               let (size, fps) = try? await track.load(.naturalSize, .nominalFrameRate) else { return }
-        let (preset, settings) = SaneExportSettings.youTube(matchingWidth: abs(size.width), height: abs(size.height), fps: fps)
+        let prefs = ServiceContainer.shared.userPreferences
+        let (preset, settings) = SaneExportSettings.youTube(
+            matchingWidth: abs(size.width), height: abs(size.height), fps: fps,
+            resolution: prefs.defaultResolution, codec: prefs.defaultAVCodec
+        )
         exportSettings = settings
         // After the settings: changing resolution flips the picker to Custom.
         await Task.yield()

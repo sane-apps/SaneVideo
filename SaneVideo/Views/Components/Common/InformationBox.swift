@@ -30,7 +30,7 @@ struct EstimateBox: View {
     let label: String
     let value: String
     var icon: String = "doc.fill"
-    var color: Color = .orange
+    var color: Color = Theme.Colors.accentSoft
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -44,7 +44,7 @@ struct EstimateBox: View {
             }
 
             HelperText(
-                text: "Use this estimate to sanity-check file size before you export.",
+                text: "Check the file size before you export.",
                 icon: "externaldrive.fill.badge.checkmark",
                 color: color
             )

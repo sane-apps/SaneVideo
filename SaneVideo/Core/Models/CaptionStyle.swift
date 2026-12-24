@@ -10,7 +10,7 @@ struct CaptionStyle: Identifiable, Codable, Equatable, Hashable, Sendable {
     var isBold: Bool
     var isItalic: Bool
 
-    var backgroundColor: String? // Hex, nil = none
+    var backgroundColor: String? // Hex, with opacity last (RRGGBBAA); nil = none
     var strokeColor: String? // Hex
     var strokeWidth: CGFloat
     var shadowRadius: CGFloat
@@ -58,6 +58,16 @@ struct CaptionStyle: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.activeTextColor = activeTextColor
         self.highlightStyle = highlightStyle
     }
+
+    // MARK: - Caption Box
+
+    /// Space around the text and corner radius of the box, in pixels of a 1080-line frame.
+    /// The editor and the export both use these, so the box looks the same in each.
+    static let boxPadding: CGFloat = 14
+    static let boxCornerRadius: CGFloat = 8
+
+    /// Styles that mark the active word get that highlight instead of a box behind the whole line.
+    var boxColor: String? { highlightStyle == .background ? nil : backgroundColor }
 
     // MARK: - Factory Methods
 

@@ -18,34 +18,24 @@ struct ClipTrimHandle: View {
 
     var onHoverChange: ((Bool) -> Void)?
 
-    var body: some View {
-        ZStack {
-            // Touch target - Transparent but wide for easy grabbing
-            Rectangle()
-                .fill(Theme.Colors.accent.opacity(0.01))
-                .frame(width: 20, height: clipHeight)
+    /// The room the clip leaves at each end. A wider handle gets its grip cut by the clip's edge.
+    static let width: CGFloat = 14
 
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color.white)
-                .frame(width: 12, height: clipHeight * 0.6)
-                .shadow(color: .black.opacity(0.4), radius: 2)
-                .overlay(
-                    HStack(spacing: 2) {
-                        ForEach(0..<3) { _ in
-                            Capsule()
-                                .fill(Theme.Colors.accent)
-                                .frame(width: 2, height: 12)
-                        }
-                    }
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .stroke(Theme.Colors.accent, lineWidth: 1)
-                )
-        }
+    var body: some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(Color.white)
+            .frame(width: 8, height: clipHeight * 0.5)
+            .shadow(color: .black.opacity(0.4), radius: 2)
+            .overlay(
+                Capsule()
+                    .fill(Theme.Colors.accent)
+                    .frame(width: 2, height: 12)
+            )
+            .frame(width: Self.width, height: clipHeight)
         // Offset the handle during a drag so it stays under the cursor as the clip resizes.
         .offset(x: isDragging ? trimOffset : 0)
-        .contentShape(Rectangle())
+        // Grab area: 3 points wider than the handle on each side.
+        .contentShape(Rectangle().inset(by: -3))
         .cursor(NSCursor.resizeLeftRight)
         .onHover { hovering in
             // Tell the parent when the handle is hovered so the clip doesn't scale while the user grabs it.

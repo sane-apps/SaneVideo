@@ -27,7 +27,7 @@ struct CollapsibleSection<Content: View>: View {
                     if let badge {
                         Text(badge)
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Theme.Colors.accent)
+                            .foregroundStyle(Theme.Colors.accentSoft)
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
@@ -107,7 +107,7 @@ struct SmartToolButton: View {
                 } else {
                     Image(systemName: "chevron.right")
                         .font(.system(size: Theme.Typography.fontSizeXS))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
                 }
             }
             .padding(Theme.Dimensions.paddingSM)
@@ -163,7 +163,7 @@ struct AIToolButton: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: Theme.Typography.fontSizeXS))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.Colors.textPrimary.opacity(0.75))
             }
             .padding(.horizontal, Theme.Dimensions.paddingMD)
             .padding(.vertical, Theme.Dimensions.paddingSM)
@@ -232,6 +232,7 @@ struct EmptySelectionView: View {
 struct InfoRow: View {
     let label: String
     let value: String
+    var truncation: Text.TruncationMode = .middle
 
     var body: some View {
         HStack {
@@ -241,7 +242,7 @@ struct InfoRow: View {
             Text(value)
                 .saneReadableMeta()
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(truncation)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(label): \(value)")

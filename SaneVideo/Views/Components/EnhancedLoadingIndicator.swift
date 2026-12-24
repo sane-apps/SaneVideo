@@ -19,20 +19,20 @@ struct EnhancedLoadingIndicator: View {
                 
                 if let operation = currentOperation {
                     Text(operation)
-                        .font(.caption)
+                        .font(.system(size: Theme.Typography.fontSizeXS))
                         .foregroundStyle(Color.stone)
                 }
                 
                 HStack(spacing: 16) {
                     if let speed = speedMBps, speed > 0 {
                         Label("\(String(format: "%.1f", speed)) MB/s", systemImage: "speedometer")
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                             .foregroundStyle(Color.stone)
                     }
                     
                     if let remaining = timeRemaining, remaining > 0 {
                         Label(formatTime(remaining), systemImage: "clock")
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                             .foregroundStyle(Color.stone)
                     }
                 }

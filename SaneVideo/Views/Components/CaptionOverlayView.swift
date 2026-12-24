@@ -17,18 +17,19 @@ struct CaptionOverlayView: View {
         if let caption = caption {
             GeometryReader { geo in
                 let band = Self.band.offsetBy(dx: offset.width, dy: offset.height)
+                // Export sizes text in pixels of the video frame; scale to this preview so it matches.
+                let scale = geo.size.height / Self.referenceHeight
                 KaraokeTextRenderer(
                     caption: caption,
                     currentTime: currentTime,
                     style: style,
-                    // Export sizes text in pixels of the video frame; scale to this preview so it matches.
-                    scale: geo.size.height / Self.referenceHeight
+                    scale: scale
                 )
-                .padding(8)
+                .padding(CaptionStyle.boxPadding * scale)
                 .background {
-                    if let bgColor = style.backgroundColor, style.highlightStyle != .background {
-                        RoundedRectangle(cornerRadius: Theme.Dimensions.smallCornerRadius)
-                            .fill(Color(hex: bgColor))
+                    if let boxColor = style.boxColor {
+                        RoundedRectangle(cornerRadius: CaptionStyle.boxCornerRadius * scale)
+                            .fill(Color(hex: boxColor))
                     }
                 }
                 .frame(width: band.width * geo.size.width)
@@ -128,7 +129,8 @@ struct FlowLayout: Layout {
             widest = max(widest, x - spacing)
         }
 
-        return CGSize(width: proposal.width ?? widest, height: y + rowHeight)
+        // Take only the width the words need, so a box behind them fits the text.
+        return CGSize(width: min(ceil(widest), width), height: y + rowHeight)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

@@ -187,6 +187,13 @@ extension VideoClip {
         return CMTimeRange(start: start, end: finish)
     }
 
+    /// Where a moment of the source file plays on the timeline, after trims, cuts and speed.
+    func timelineSeconds(forSource seconds: Double, forward: Bool) -> Double? {
+        let inside = min(max(seconds, trimStart.seconds), trimEnd.seconds)
+        return effectiveTime(forOriginalTime: playedTime(inside, forward: forward))
+            .map { startTime.seconds + $0.seconds / speed }
+    }
+
     /// Moves a time that falls inside a cut to the nearest edge that plays.
     private func playedTime(_ seconds: Double, forward: Bool) -> CMTime {
         for removal in removedRanges.map(\.timeRange)

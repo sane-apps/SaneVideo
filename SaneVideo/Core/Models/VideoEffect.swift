@@ -10,7 +10,7 @@ enum EffectCategory: String, CaseIterable {
 
   var displayName: String {
     switch self {
-    case .magic: return String(localized: "effect.category.magic", defaultValue: "✨ Auto")
+    case .magic: return String(localized: "effect.category.magic", defaultValue: "Auto")
     case .looks: return String(localized: "effect.category.looks", defaultValue: "Looks")
     case .adjustments:
       return String(localized: "effect.category.adjustments", defaultValue: "Adjust")

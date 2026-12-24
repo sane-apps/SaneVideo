@@ -10,6 +10,15 @@ struct GlobalSheetModifier: ViewModifier {
     @State private var showingRenameAlert = false
     @State private var newProjectName = ""
 
+    /// Changes every time the alert opens, so it gets a new field filled with the name; a reused field opens empty.
+    @State private var renameFieldID = 0
+
+    private func askForNewName(current: String) {
+        renameFieldID += 1
+        newProjectName = current
+        showingRenameAlert = true
+    }
+
     func body(content: Content) -> some View {
         @Bindable var appState = appState
         return content
@@ -28,6 +37,7 @@ struct GlobalSheetModifier: ViewModifier {
 
             .alert(String(localized: "global.rename.title", defaultValue: "Rename Project"), isPresented: $showingRenameAlert) {
                 TextField(String(localized: "global.rename.placeholder", defaultValue: "Project Name"), text: $newProjectName)
+                    .id(renameFieldID)
                     .accessibilityIdentifier("global.rename_field")
                 Button(String(localized: "global.action.rename", defaultValue: "Rename")) {
                     appState.projectState.renameProject(newProjectName)
@@ -48,8 +58,7 @@ struct GlobalSheetModifier: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ShowRenameProjectDialog"))) { _ in
                 appState.performProjectCommand {
                     if let currentName = appState.projectState.currentProject?.name {
-                        newProjectName = currentName
-                        showingRenameAlert = true
+                        askForNewName(current: currentName)
                     }
                 }
             }
@@ -83,8 +92,7 @@ struct GlobalSheetModifier: ViewModifier {
                        let project = appState.projectState.projects.first(where: { $0.id == projectId }) {
                         // Switch to this project first, then show rename dialog
                         appState.projectState.openProject(project)
-                        newProjectName = project.name
-                        showingRenameAlert = true
+                        askForNewName(current: project.name)
                     }
                 }
             }

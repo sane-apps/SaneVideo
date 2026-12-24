@@ -1,3 +1,5 @@
+import AVFoundation
+import CoreImage
 import CoreMedia
 import Foundation
 @testable import SaneVideo
@@ -155,6 +157,22 @@ struct CaptionTests {
         #expect(try silent.writeCaptionFile(beside: folder.appendingPathComponent("Quiet.mp4")) == nil)
         #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("Quiet.srt").path))
     }
+
+    @Test("Preview shows captions added after the clip was selected")
+    func previewCaptionReadsTheProjectNotTheSelectedCopy() {
+        func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
+        let selected = VideoClip(url: URL(fileURLWithPath: "/tmp/take.mov"), duration: time(10))
+        var captioned = selected
+        captioned.captions = [Caption(text: "Hello", startTime: time(0), endTime: time(2))]
+        var project = VideoProject(name: "Talk")
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [captioned], zIndex: 0)]
+
+        #expect(selected.captions.isEmpty)
+        #expect(project.previewCaption(at: .zero, preferring: selected.id)?.0.text == "Hello")
+        #expect(project.previewCaption(at: .zero, preferring: nil)?.0.text == "Hello")
+        #expect(project.previewCaption(at: time(3), preferring: selected.id) == nil)
+        #expect(project.previewCaption(at: time(10), preferring: selected.id) == nil)
+    }
 }
 
 @Suite("Caption preview placement")
@@ -191,6 +209,104 @@ struct CaptionPreviewPlacementTests {
         )
         #expect(!rows.isEmpty, "the caption must be visible")
         #expect((rows.min() ?? 0) > 0.6, "caption must sit low in the frame, top row at \(rows.min() ?? 0)")
+    }
+
+    /// First and last row with ink, as fractions of the height from the top of the exported picture.
+    private func exportedInk(_ project: VideoProject, size: CGSize) throws -> (top: Double, bottom: Double) {
+        let layers = TextLayerBuilder.build(from: project.timeline.tracks, project: project)
+        let picture = try #require(TextLayerRenderer.renderTextLayers(layers, size: size))
+        let width = Int(size.width), height = Int(size.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        // The same call the exporter makes, into memory whose first row is the top of the picture.
+        CIContext(options: [.useSoftwareRenderer: true]).render(
+            picture, toBitmap: &pixels, rowBytes: width * 4, bounds: CGRect(origin: .zero, size: size),
+            format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)
+        )
+        let rows = (0 ..< height).filter { row in (0 ..< width).contains { pixels[(row * width + $0) * 4 + 3] > 128 } }
+        return (Double(try #require(rows.first)) / size.height, Double(try #require(rows.last)) / size.height)
+    }
+
+    private func project(caption text: String? = nil, textBoxAt y: CGFloat? = nil) -> VideoProject {
+        let end = CMTime(seconds: 2, preferredTimescale: 600)
+        var clip = VideoClip(url: URL(fileURLWithPath: "/tmp/take.mov"), duration: end)
+        if let text { clip.captions = [Caption(text: text, startTime: .zero, endTime: end)] }
+        if let y { clip.overlays = [.init(text: "Title", startTime: 0, duration: 2, position: CGPoint(x: 0.5, y: y))] }
+        var project = VideoProject(name: "Talk")
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [clip], zIndex: 0)]
+        return project
+    }
+
+    @Test("An exported caption sits where the editor shows it, at the same size, in 1080p and 4K", arguments: [1080.0, 2160.0])
+    func exportedCaptionMatchesPreview(height: Double) throws {
+        let text = "Here is the take."
+        let preview = try inkRows(
+            CaptionOverlayView(
+                caption: Caption(text: text, startTime: .zero, endTime: CMTime(seconds: 2, preferredTimescale: 600)),
+                currentTime: .zero, style: .classic
+            ),
+            size: CGSize(width: 1920, height: 1080)
+        )
+        let exported = try exportedInk(project(caption: text), size: CGSize(width: height * 16 / 9, height: height))
+        #expect(abs(exported.top - (try #require(preview.min()))) < 0.02, "export starts at \(exported.top)")
+        #expect(abs(exported.bottom - (try #require(preview.max()))) < 0.02, "export ends at \(exported.bottom)")
+    }
+
+    @Test("Moving a caption or text box up in the editor moves it up in the export")
+    func exportFollowsTheEditor() throws {
+        let size = CGSize(width: 1920, height: 1080)
+        var moved = project(caption: "Here is the take.")
+        moved.captionOffset = CGSize(width: 0, height: -0.7)
+        #expect(try exportedInk(moved, size: size).bottom < 0.3)
+        #expect(try exportedInk(project(textBoxAt: 0.15), size: size).bottom < 0.4)
+        #expect(try exportedInk(project(textBoxAt: 0.85), size: size).top > 0.6)
+    }
+
+    @Test("Exports highlight the spoken word in trimmed, cut, sped-up and later clips")
+    func wordTimesFollowTheTimeline() throws {
+        func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
+        // Source seconds 4 to 5 and 7 to 8; the clip starts at source second 3, seconds 5 to 6 are cut, it plays at
+        // double speed and begins 10 seconds into the timeline.
+        var clip = VideoClip(url: URL(fileURLWithPath: "/tmp/take.mov"), duration: time(20))
+        clip.trimStart = time(3)
+        clip.removedRanges = [CodableTimeRange(CMTimeRange(start: time(5), duration: time(1)))]
+        clip.speed = 2
+        clip.startTime = time(10)
+        var caption = Caption(text: "first second", startTime: time(4), endTime: time(8))
+        caption.words = [
+            CaptionWord(text: "first", start: 4, end: 5, probability: 1),
+            CaptionWord(text: "second", start: 7, end: 8, probability: 1)
+        ]
+        clip.captions = [caption]
+        var project = VideoProject(name: "Talk")
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [clip], zIndex: 0)]
+        let words = try #require(TextLayerBuilder.build(from: project.timeline.tracks, project: project).first?.words)
+        let expected = [(10.5, 11.0), (11.5, 12.0)]
+        try #require(words.count == 2)
+        for (word, want) in zip(words, expected) {
+            #expect(abs(word.start - want.0) < 0.01 && abs(word.end - want.1) < 0.01, "\(word.text) \(word.start)-\(word.end)")
+        }
+    }
+
+    @Test("The editor's player leaves captions to the editor, so they never show twice; exports keep them")
+    func playerDoesNotDrawCaptionsTwice() async throws {
+        let folder = try TestMedia.makeTempDirectory("CaptionTwice")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("source.mp4")
+        try await TestMedia.writeVideo(to: video, width: 320, height: 240, fps: 30, frameCount: 60)
+        let end = try await AVURLAsset(url: video).load(.duration)
+        var clip = VideoClip(url: video, duration: end)
+        clip.captions = [Caption(text: "Here is the take.", startTime: .zero, endTime: end)]
+        clip.overlays = [.init(text: "Title", startTime: 0, duration: 1, position: CGPoint(x: 0.5, y: 0.2))]
+        var project = VideoProject(name: "Talk")
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [clip], zIndex: 0)]
+        func drawn(_ composition: AVVideoComposition?) throws -> [String] {
+            let instruction = try #require(composition?.instructions.first as? SaneVideoCompositionInstruction)
+            return instruction.textLayers.map(\.text).sorted()
+        }
+
+        let item = try await TimelineEngine().composePlayerItem(for: project)
+        #expect(try drawn(item.videoComposition) == ["Title"])
+        #expect(try drawn(try await CompositionBuilder.build(from: project).videoComposition) == ["Here is the take.", "Title"])
     }
 
     @Test("A long caption wraps inside the frame instead of running off both edges")

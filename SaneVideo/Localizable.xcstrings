@@ -45,9 +45,6 @@
     "%lld" : {
 
     },
-    "%lld Candidates" : {
-
-    },
     "%lld clips" : {
 
     },
@@ -148,17 +145,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Close"
-          }
-        }
-      }
-    },
-    "action.delete_forever" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Delete Forever"
           }
         }
       }
@@ -1209,17 +1195,6 @@
         }
       }
     },
-    "clip.menu.find_gestures" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Find Gestures"
-          }
-        }
-      }
-    },
     "clip.menu.find_highlights" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -1249,17 +1224,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Generate Captions"
-          }
-        }
-      }
-    },
-    "clip.menu.privacy_blur" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Blur Sensitive Text"
           }
         }
       }
@@ -1381,17 +1345,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Add Transition"
-          }
-        }
-      }
-    },
-    "clip.menu.vision" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Vision"
           }
         }
       }
@@ -1542,7 +1495,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "✨ Auto"
+            "value" : "Auto"
           }
         }
       }
@@ -2153,17 +2106,6 @@
         }
       }
     },
-    "export.ml.header" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "AI Enhancement"
-          }
-        }
-      }
-    },
     "export.ml.interpolation" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -2573,17 +2515,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "FFmpeg not installed. Run: brew install ffmpeg"
-          }
-        }
-      }
-    },
-    "gif.fps.footer.low" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Lower = smaller file"
           }
         }
       }
@@ -3237,9 +3168,6 @@
     "Next" : {
 
     },
-    "No candidates yet" : {
-
-    },
     "No projects synced yet" : {
 
     },
@@ -3425,9 +3353,6 @@
     "Resolution" : {
 
     },
-    "Retry" : {
-
-    },
     "Rotate 90° clockwise" : {
 
     },
@@ -3526,28 +3451,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "OK"
-          }
-        }
-      }
-    },
-    "settings.appearance.header" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Appearance"
-          }
-        }
-      }
-    },
-    "settings.appearance.theme" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Theme"
           }
         }
       }
@@ -4957,7 +4860,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Delete from Disk"
+            "value" : "Move File to Trash"
           }
         }
       }
@@ -4968,7 +4871,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Do you want to remove the clip from the project, or permanently delete the file from your disk?"
+            "value" : "Do you want to remove the clip from the project, or also move its file to the Trash?"
           }
         }
       }
@@ -6104,17 +6007,6 @@
         }
       }
     },
-    "voiceover.voice.gender.neutral" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Neutral"
-          }
-        }
-      }
-    },
     "voiceover.voice.header" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -6137,6 +6029,17 @@
     },
     "Word Level" : {
 
+    },
+    "action.move_to_trash" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move to Trash"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

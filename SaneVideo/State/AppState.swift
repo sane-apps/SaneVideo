@@ -51,8 +51,7 @@ class AppState {
                 return
             }
             guard appMode == .editing, oldValue != .editing, !recordingState.isRecording else { return }
-            cameraEnabled = false
-            cameraState.stopCamera()
+            turnCameraOff()
             audioService.stop()
         }
     }
@@ -94,6 +93,18 @@ class AppState {
         }
     }
 
+    var isCameraOn: Bool { cameraEnabled || cameraState.isOn }
+
+    /// Stops the camera whoever started it. A recording starts the camera by itself, with `cameraEnabled` still
+    /// false, so setting `cameraEnabled` to false would change nothing and leave it running.
+    func turnCameraOff() {
+        if cameraEnabled {
+            cameraEnabled = false
+        } else {
+            cameraState.stopCamera()
+        }
+    }
+
     // MARK: - Error Handling
 
     // Delegated to ServiceContainer.shared.errorPresenter
@@ -110,6 +121,8 @@ class AppState {
     var quickAccessThumbnail: NSImage?
     /// Turns the finished recording into a project; Edit and Share wait for it.
     var recordingImportTask: Task<Void, Never>?
+    var recordingStopTask: Task<Void, Never>?
+    var recordingSaveFailed = false
 
     // MARK: - Timeline Selection (for multi-select and batch operations)
 
@@ -161,6 +174,13 @@ class AppState {
             NSLog("🧪 AppState: Test Environment Detected")
         }
 
+        if !isTesting, !TestEnvironment.shouldOpenEditor {
+            Task {
+                while projectState.isLoadingProjects { try? await Task.sleep(for: .milliseconds(50)) }
+                await recoverUnfinishedRecording()
+            }
+        }
+
         if TestEnvironment.shouldOpenEditor {
             NSLog("🧪 AppState: Calling bootstrapEditorForTesting()...")
             Task {
@@ -194,7 +214,7 @@ class AppState {
     /// Only runs when access is already granted, so it never raises a permission prompt.
     func restoreCameraIfWanted() {
         let wanted = UserDefaults.standard.object(forKey: Self.cameraWantedKey) as? Bool ?? true
-        guard !isTesting, wanted, !isScreenSharing, !cameraEnabled,
+        guard !isTesting, !TestEnvironment.blocksCapture, wanted, !isScreenSharing, !cameraEnabled,
               AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
         AppLogger.camera.info("Recorder opened: turning the camera on")
         cameraEnabled = true
@@ -321,6 +341,8 @@ class AppState {
     }
 
     private func setupStateCoordination() {
+        recordingState.onMustStop = { [weak self] in self?.stopRecording() }
+
         recordingState.onRequestScreenShareStop = { [weak self] in
             if self?.windowManager.isScreenSharing == true {
                 self?.toggleScreenShare()
@@ -416,7 +438,7 @@ class AppState {
         }
 
         if TestEnvironment.shouldQuitAfterAutomation {
-            NSApplication.shared.terminate(nil)
+            AppQuit.request()
         }
     }
 

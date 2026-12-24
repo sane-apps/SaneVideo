@@ -64,7 +64,7 @@ struct CompactProjectBrowserView: View {
         if selectedIds.count > 1 {
             Text("\(selectedIds.count) selected")
                 .font(.system(size: 13))
-                .foregroundColor(Theme.Colors.accent)
+                .foregroundColor(Theme.Colors.accentSoft)
         } else {
             Text("\(projects.count) project\(projects.count == 1 ? "" : "s")")
                 .font(.system(size: 13))
@@ -78,10 +78,12 @@ struct CompactProjectBrowserView: View {
             appState.projectState.startNewProject()
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .frame(width: 20, height: 20)
+        .tint(Theme.Colors.accentSoft)
         .help("New Project")
     }
 
@@ -93,7 +95,7 @@ struct CompactProjectBrowserView: View {
                     Text(group.title)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.Colors.textPrimary.opacity(0.7))
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 6)
                         .padding(.top, 10)
                         .padding(.bottom, 2)
                     ForEach(group.projects) { project in

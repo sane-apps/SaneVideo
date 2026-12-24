@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: October 17, 2026**
+**Last updated: December 19, 2026**
 
 SaneVideo is designed with privacy as a core principle. This document explains how the app handles your data.
 
@@ -17,25 +17,26 @@ SaneVideo is designed with privacy as a core principle. This document explains h
 
 ### What Stays Local
 - **Video files** - Processed entirely on your device
+- **Clicks, pointer and shortcut keys** - When you record your screen, SaneVideo also saves where you click, where the pointer moves and, if macOS allows it, the shortcut and navigation keys you press, such as Command-C, Return and the arrow keys. It never saves the letters you type. Auto-Zoom follows your clicks, and your video can show the clicks and shortcuts. All this sits in small files next to the recording in Movies/SaneVideo/Recordings and never leave your Mac unless you share them. Delete them with the recording.
 - **Preferences** - Stored in macOS defaults system
-- **Temporary files** - Cleaned up after processing
+- **Working files** - Logs, thumbnails and voice-enhanced audio stay in the app's own folder on your Mac. The uninstall steps below remove them.
 
 ### Limited Network Uses
 - **Updates** - Sparkle checks whether a newer app build exists
 - **Licensing** - A license from an older paid version may be checked when you activate it
-- **No usage counts** - The app sends no usage counts or analytics in any edition. Earlier versions sent a few anonymous counts; current versions send none
-- **Speech model download** - The first time you make captions or run Clean Up, SaneVideo downloads the Parakeet speech model (about 600 MB) from Hugging Face once. Your audio never leaves your Mac; the model runs locally. Apple's on-device engine (Settings > Privacy) needs no download.
+- **Usage counts** - The direct download and App Store editions send no usage counts or analytics. The Setapp edition tells Setapp when you start or stop a recording, export or share. Setapp links this to your Setapp account and device, and may also receive technical details such as the app and macOS version. It never receives your video, audio or file names.
+- **Speech model download** - The first time you make captions or run Clean Up, SaneVideo downloads the Parakeet speech model (about 600 MB) from Hugging Face once. Your audio never leaves your Mac; the model runs locally. If you choose Apple's engine (Settings > Privacy & AI), macOS may download Apple's speech model once.
 
 ## Permissions Used
 
 ### File System Access
 - **App container** - Preferences and the speech model live in `~/Library/Containers/com.sanevideo.app`
 - **User-selected files** - Only files you explicitly open
-- **Movies** - To save projects, recordings, and exports (Movies/SaneVideo)
+- **Movies** - To save projects, recordings, exports, Shorts and export templates (Movies/SaneVideo)
 
 ### Camera/Microphone/Screen Recording
-- Only accessed when you explicitly record or enable camera/screen capture
-- Never accessed in background
+- The camera turns on for your preview when the recorder opens, once you have allowed it, unless you turned it off last time. Nothing is saved until you press Record. The microphone and screen are used only when you record or choose what to share.
+- Screen recordings include the sound your Mac plays, such as music, calls and alerts.
 - No data transmitted
 - Screen Recording is controlled by macOS System Settings and may require restarting SaneVideo after approval
 

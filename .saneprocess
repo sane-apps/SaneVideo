@@ -149,7 +149,7 @@ setapp:
     setapp_url: "https://setapp.com/apps/sanevideo"
     privacy_policy_url: "https://sanevideo.com/privacy"
     support_url: "https://sanevideo.com/support"
-    screenshot_source: "real SaneVideo app-in-use screenshots, Light appearance, demo content only"
+    screenshot_source: "real SaneVideo app-in-use screenshots, demo content only"
     screenshot_asset_root: docs/images/setapp
     # screenshots / screenshot_roles: add the Setapp shots here before enabling.
   restrictions:
@@ -193,8 +193,8 @@ appstore:
           Record your screen and camera, then let one click cut the silences and the um's.
   
           CLEAN UP: one click removes silences and filler words, evens out your voice and smooths each cut. Real words stay, and every cut can be undone.
-          RECORD: screen or window with your camera in a movable bubble, or camera alone. Switch mid-take. Option-Command-R starts and stops from any app. A teleprompter stays out of the video.
-          CAPTIONS: captions and a searchable transcript made on your Mac, with an SRT file beside every export.
+          RECORD: screen or window with your camera in a movable bubble, or camera alone. Switch mid-take. While the recorder is open, Option-Command-R starts and stops from any app. A teleprompter stays out of the video.
+          CAPTIONS: captions and a searchable transcript made on your Mac, with an SRT file beside every captioned video.
           EXPORT: full videos, vertical Shorts, GIFs, thumbnails and a transcript PDF.
           PRIVATE: no account, no uploads. The speech model downloads once (about 600 MB).
   
@@ -223,13 +223,13 @@ appstore:
 
         CLEAN UP: One click cuts the silences and the "um"s and "uh"s, evens out your voice, and smooths each cut. Real words are never cut, and every cut can be undone.
 
-        CAPTIONS: Captions and a searchable transcript are made on your Mac. Every export comes with a matching SRT caption file for YouTube; VTT and PDF transcripts too.
+        CAPTIONS: Captions and a searchable transcript are made on your Mac. Video exports with captions come with a matching SRT file for YouTube; VTT and PDF transcripts too.
 
-        EXPORT: YouTube-ready files that match your recording, vertical Shorts, GIFs, thumbnails, and a transcript PDF.
+        EXPORT: YouTube-ready files that suit your recording, vertical Shorts, GIFs, thumbnails, and a transcript PDF.
 
         PRIVATE: No account. No uploads. Recording, editing, and speech recognition all run on your Mac. The speech model downloads once (about 600 MB) the first time you use Clean Up or captions.
       keywords: "screen recorder,camera,silence remover,filler words,captions,video editor,youtube,commentary"
-      whats_new: "This update no longer sends anonymous usage counts. Fixes for Clean Up, Shorts, GIFs and captions: Shorts and GIFs leave out what Clean Up cut, a caption you fix keeps your change, and the editor preview shows captions where the export puts them, wrapping long lines."
+      whats_new: "Recordings are safer on long takes, after a crash and when you quit. Videos with no sound export again. Caption boxes show in exports, text lands where the editor shows it, and Chroma removes a green background. The microphone turns off when a take ends, and quitting during an export asks first."
       marketing_url: "https://sanevideo.com"
   review_notes: >-
     The app is free: every feature is included, with no paywall and no in-app purchase. No account, sign-in, API key, credentials, or payment is required to launch or review.

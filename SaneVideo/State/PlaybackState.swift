@@ -335,6 +335,12 @@ class PlaybackState {
             return
         }
 
+        // Nothing loaded yet: build the player now, so Play always plays.
+        if player == nil, pendingProject == nil {
+            pendingProject = project
+            isCompositionReady = false
+        }
+
         if !isCompositionReady && pendingProject != nil {
             Task {
                 await ensureCompositionReady()

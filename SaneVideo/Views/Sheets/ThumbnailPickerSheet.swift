@@ -48,7 +48,7 @@ struct ThumbnailPickerSheet: View {
                         FeatureCallout(
                             title: "Pick the frame, then polish it",
                             message: "Use AI Pick for quick wins, switch to Custom Frame when you need a specific moment, and keep the text readable.",
-                            icon: "photo.badge.sparkles"
+                            icon: "wand.and.stars"
                         )
                         previewSection
                         Divider()
@@ -66,7 +66,7 @@ struct ThumbnailPickerSheet: View {
             Divider()
             footer
         }
-        .frame(width: 600, height: 700)
+        .frame(width: 600, height: 540) // Fits inside the smallest window.
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .task { await loadCandidates() }
         .onChange(of: selectedIndex) { _, _ in updateStyledPreview() }
@@ -99,7 +99,7 @@ struct ThumbnailPickerSheet: View {
 
             HelperText(
                 text: "Check crop, contrast, and text placement here before you save or copy the thumbnail.",
-                icon: "eye.fill"
+                icon: "viewfinder"
             )
 
             ZStack {
@@ -145,6 +145,7 @@ struct ThumbnailPickerSheet: View {
                     .font(Theme.Typography.meta)
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.Colors.accentSoft)
                 .accessibilityIdentifier("thumbnail.action.toggle_custom")
             }
 
@@ -205,6 +206,7 @@ struct ThumbnailPickerSheet: View {
                         VStack(spacing: 4) {
                             Image(systemName: style.icon)
                                 .font(.title3)
+                                .frame(height: 20)
                             Text(style.displayName)
                                 .font(Theme.Typography.meta)
                         }
@@ -289,7 +291,7 @@ struct ThumbnailPickerSheet: View {
                 .accessibilityIdentifier(id)
             Text(String(format: format, value.wrappedValue))
                 .saneReadableMeta(monospaced: true)
-                .frame(width: 44)
+                .frame(width: 44, alignment: .trailing)
         }
     }
 
@@ -341,6 +343,9 @@ struct ThumbnailPickerSheet: View {
             } label: {
                 Label(String(localized: "thumbnail.footer.options", defaultValue: "Options"), systemImage: "ellipsis.circle")
             }
+            .menuStyle(.borderlessButton)
+            .tint(Theme.Colors.accentSoft)
+            .fixedSize()
             .accessibilityIdentifier("thumbnail.action.options")
 
             Spacer()
@@ -348,6 +353,7 @@ struct ThumbnailPickerSheet: View {
             Button(String(localized: "thumbnail.action.cancel", defaultValue: "Cancel")) {
                 dismiss()
             }
+            .buttonStyle(SaneSheetButtonStyle(kind: .secondary, isEnabled: true))
             .keyboardShortcut(.cancelAction)
             .accessibilityIdentifier("thumbnail.action.cancel")
 
@@ -357,7 +363,7 @@ struct ThumbnailPickerSheet: View {
                     systemImage: "checkmark.circle.fill"
                 )
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(SaneSheetButtonStyle(kind: .primary, isEnabled: true))
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("thumbnail.action.use")
         }

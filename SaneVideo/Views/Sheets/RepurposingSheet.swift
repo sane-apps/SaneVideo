@@ -13,6 +13,7 @@ struct RepurposingSheet: View {
 
     @State private var settings = RepurposingSettings.default
     @State private var candidates: [ShortCandidate] = []
+    @State private var hasAnalyzed = false
     @State private var selectedCandidateIds: Set<UUID> = []
     @State private var isAnalyzing = false
     @State private var analysisPhase: RepurposingPhase = .loading
@@ -57,7 +58,7 @@ struct RepurposingSheet: View {
 
             footerView
         }
-        .frame(width: 800, height: 600)
+        .frame(width: 800, height: 540)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .accessibilityIdentifier("repurposing.sheet")
         .alert("Analysis Error", isPresented: $showingError, actions: {
@@ -107,7 +108,7 @@ struct RepurposingSheet: View {
             }
 
             FeatureCallout(
-                title: "Local short variants",
+                title: "Made on your Mac",
                 message: "Find the best moments and export them as short clips.",
                 icon: "film.stack.fill"
             )
@@ -143,7 +144,7 @@ struct RepurposingSheet: View {
                                         .foregroundStyle(Theme.Colors.accentSoft)
                                 }
                             }
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 6)
                             .padding(.horizontal, 10)
                             .background(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -177,6 +178,7 @@ struct RepurposingSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .accessibilityIdentifier("repurposing.duration")
 
                     Text(settings.targetDuration.description)
@@ -193,6 +195,7 @@ struct RepurposingSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .accessibilityIdentifier("repurposing.aspect")
 
                     Text(settings.aspectRatio.description)
@@ -210,8 +213,8 @@ struct RepurposingSheet: View {
 
                     Slider(value: Binding(
                         get: { Double(settings.maxShorts) },
-                        set: { settings.maxShorts = Int($0) }
-                    ), in: 1...10, step: 1)
+                        set: { settings.maxShorts = Int($0.rounded()) }
+                    ), in: 1...10)
                     .accessibilityIdentifier("repurposing.max_shorts")
                     .help("Raise for more options; lower for a tighter shortlist.")
                 }
@@ -220,15 +223,25 @@ struct RepurposingSheet: View {
             .padding(14)
             .foregroundStyle(.white)
         }
+        // More settings sit below the fold; the bar shows that there is more to scroll to.
+        .scrollIndicatorsFlash(onAppear: true)
         .background(Theme.Colors.editorBase.opacity(0.55))
     }
 
     // MARK: - Candidates Panel
 
+    static func foundLabel(count: Int) -> String {
+        switch count {
+        case 0: "Clips"
+        case 1: "1 clip found"
+        default: "\(count) clips found"
+        }
+    }
+
     private var candidatesPanel: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("\(candidates.count) Candidates")
+                Text(verbatim: Self.foundLabel(count: candidates.count))
                     .saneReadableSectionTitle()
 
                 Spacer()
@@ -246,7 +259,7 @@ struct RepurposingSheet: View {
                 }
             }
             .padding(.horizontal)
-            .padding(.vertical, 8)
+            .padding(.vertical, 14)
 
             Divider()
 
@@ -256,12 +269,14 @@ struct RepurposingSheet: View {
                         .font(.system(size: 44, weight: .medium))
                         .foregroundStyle(.white)
 
-                    Text(isAnalyzing ? "Analyzing video..." : "No candidates yet")
+                    Text(isAnalyzing ? "Analyzing video..." : hasAnalyzed ? "No clips found" : "No clips yet")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.white)
 
                     if !isAnalyzing {
-                        Text("Choose a platform on the left, then click Analyze.")
+                        Text(hasAnalyzed
+                            ? "Try a different length on the left, then click Analyze again."
+                            : "Choose a platform on the left, then click Analyze.")
                             .font(Theme.Typography.support)
                             .foregroundStyle(.white)
                             .multilineTextAlignment(.center)
@@ -318,7 +333,9 @@ struct RepurposingSheet: View {
                     exportSelectedShorts()
                 } label: {
                     Label(
-                        "Export \(selectedCandidates.count) Short\(selectedCandidates.count == 1 ? "" : "s")",
+                        selectedCandidates.isEmpty
+                            ? "Export Shorts"
+                            : "Export \(selectedCandidates.count) Short\(selectedCandidates.count == 1 ? "" : "s")",
                         systemImage: "square.and.arrow.up"
                     )
                 }
@@ -364,6 +381,7 @@ struct RepurposingSheet: View {
 
             await MainActor.run {
                 self.candidates = results
+                self.hasAnalyzed = true
                 self.selectedCandidateIds = Set(results.prefix(settings.maxShorts).map { $0.id })
                 self.isAnalyzing = false
             }

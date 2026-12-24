@@ -97,6 +97,9 @@ class ScreenRecorder: NSObject, ScreenRecorderProtocol, SCContentSharingPickerOb
   }
 
   nonisolated func publishScreenSample(_ sampleBuffer: CMSampleBuffer) {
+    // Idle ScreenCaptureKit callbacks have no image. They must not evict real frames
+    // from the bounded queue or start the recording clock before the first picture.
+    guard CMSampleBufferGetImageBuffer(sampleBuffer) != nil else { return }
     screenSampleBufferBox.send(sampleBuffer)
   }
 

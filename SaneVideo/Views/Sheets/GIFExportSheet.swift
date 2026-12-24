@@ -40,7 +40,7 @@ struct GIFExportSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     HelperText(
-                        text: "Use GIF for short loops and lightweight previews. This writes a plain file to disk and does not host anything for the user.",
+                        text: "Use GIF for short loops and lightweight previews. It saves a plain file on your Mac; nothing is uploaded.",
                         icon: "photo.stack.fill"
                     )
 
@@ -58,7 +58,7 @@ struct GIFExportSheet: View {
                     if let error = errorMessage {
                         Text(error)
                             .foregroundStyle(.red)
-                            .font(.caption)
+                            .font(.system(size: Theme.Typography.fontSizeXS))
                     }
                 }
                 .padding(20)
@@ -76,7 +76,7 @@ struct GIFExportSheet: View {
                 onAction: { exportGIF() }
             )
         }
-        .frame(width: 420, height: 520)
+        .sheetSize(width: 420, minHeight: 520)
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .subtleGlass(radius: 12)
         .onAppear {
@@ -97,7 +97,7 @@ struct GIFExportSheet: View {
                 String(localized: "gif.presets.header", defaultValue: "Quality Presets"),
                 systemImage: "slider.horizontal.below.square.filled.and.square"
             )
-            .font(.subheadline.weight(.semibold))
+            .saneReadableLabel()
 
             HelperText(
                 text: "Start with a preset, then change frame rate or width only if you need a smaller file or smoother motion.",
@@ -133,7 +133,7 @@ struct GIFExportSheet: View {
     private var fpsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "gif.fps.header", defaultValue: "Frame Rate"))
-                .font(.caption)
+                .saneReadableLabel()
 
             HelperText(
                 text: "Lower frame rates keep the file small. Higher frame rates look smoother but grow fast.",
@@ -147,17 +147,13 @@ struct GIFExportSheet: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-
-            Text(String(localized: "gif.fps.footer.low", defaultValue: "Lower = smaller file"))
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
         }
     }
 
     private var widthSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(String(localized: "gif.width.header", defaultValue: "Width"))
-                .font(.caption)
+                .saneReadableLabel()
 
             HelperText(
                 text: "Width controls sharpness and file size together. Social previews usually look fine at 320px or 480px.",
@@ -170,6 +166,7 @@ struct GIFExportSheet: View {
                 }
             }
             .pickerStyle(.menu)
+            .tint(Theme.Colors.accentSoft)
             .labelsHidden()
         }
     }
@@ -178,18 +175,17 @@ struct GIFExportSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(String(localized: "gif.duration.header", defaultValue: "Duration"), systemImage: "clock")
-                    .font(.subheadline.weight(.semibold))
+                    .saneReadableLabel()
 
                 Spacer()
 
                 Toggle(String(localized: "gif.duration.full_video", defaultValue: "Full video"), isOn: $useFullVideo)
                     .toggleStyle(.switch)
-                    .labelsHidden()
                     .accessibilityIdentifier("gif.duration.full_video")
             }
 
             HelperText(
-                text: "Trim the GIF down to the exact moment you want. Shorter loops usually export faster and feel more polished.",
+                text: "Trim to the exact moment you want. Shorter loops export faster.",
                 icon: "scissors"
             )
 
@@ -197,14 +193,14 @@ struct GIFExportSheet: View {
                 VStack(spacing: 8) {
                     HStack {
                         Text("Start: \(formatTime(startTime))")
-                            .font(.caption.monospacedDigit())
+                            .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
                         Slider(value: $startTime, in: 0...max(0.1, endTime - 0.5))
                             .accessibilityIdentifier("gif.duration.start")
                     }
 
                     HStack {
                         Text("End: \(formatTime(endTime))")
-                            .font(.caption.monospacedDigit())
+                            .font(.system(size: Theme.Typography.fontSizeXS).monospacedDigit())
                         Slider(value: $endTime, in: startTime + 0.5...clipDuration)
                             .accessibilityIdentifier("gif.duration.end")
                     }
@@ -212,7 +208,7 @@ struct GIFExportSheet: View {
             }
 
             Text("Duration: \(formatTime(useFullVideo ? clipDuration : endTime - startTime))")
-                .font(.caption)
+                .font(.system(size: Theme.Typography.fontSizeXS))
                 .foregroundStyle(Color.stone)
         }
     }
@@ -310,10 +306,12 @@ private struct PresetButton: View {
                 Text(subtitle)
                     .foregroundStyle(Color.stone)
             }
-            .font(.caption2)
+            .font(.system(size: Theme.Typography.fontSizeXS))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .saneChoiceTile(isSelected: isSelected)
         }
-        .buttonStyle(.bordered)
-        .tint(isSelected ? .blue : Color.stone)
+        .buttonStyle(.plain)
         .accessibilityIdentifier(id)
     }
 }

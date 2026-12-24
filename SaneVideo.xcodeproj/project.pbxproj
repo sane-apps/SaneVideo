@@ -93,6 +93,7 @@
 		16C8C6B5DCA69DD79BC7A1EC /* TooltipModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9AF199415A2ABB6326640A8 /* TooltipModifier.swift */; };
 		178CEA80D2EEB5EC32D74C69 /* NewProjectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4F6F6ACD70E0C95C06F0504 /* NewProjectTests.swift */; };
 		17962BE299B341727AFA32D8 /* LogExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C3133221D1F4C8352C90D2 /* LogExportService.swift */; };
+		17D475BC6B5846B78EC905B1 /* SheetSizeModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BE40977F6C73F3624C5269C /* SheetSizeModifier.swift */; };
 		1815CD193D52A35EA9BFBAA5 /* UncheckedBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C25D7AA992537940C0ACEE7 /* UncheckedBox.swift */; };
 		185A60597A17A2E627DED05C /* PermissionManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDD2F77B7A0557D3B4EEC6A9 /* PermissionManagerTests.swift */; };
 		18638DC7F2759CDB24CB7093 /* ExportEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696F15FD74F17FAB87EE6DB8 /* ExportEngine.swift */; };
@@ -189,6 +190,7 @@
 		2DB958E44F938CEB8D95CEDA /* ScreenRecorderProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 855EAD4BF51FFC63F8A7BA3E /* ScreenRecorderProtocol.swift */; };
 		2E30CD6D5E454FF31AD769BD /* ThumbnailStylingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82ABC49F83907EFEF827C9BD /* ThumbnailStylingService.swift */; };
 		2E9CCB75EE163D2A53599CBF /* BatchCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5501D90EC5771351E146669C /* BatchCoordinator.swift */; };
+		2EB2E51996AEA4263837ACD6 /* ExportActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D255302F0CF9622AA0B6B709 /* ExportActivity.swift */; };
 		2F081AD87A0092DA146A7F76 /* ErrorDisplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F161716C379B6F6D56D7CFE1 /* ErrorDisplayView.swift */; };
 		2F545A2E0F4318448D71322D /* IMG_6091.MOV in Resources */ = {isa = PBXBuildFile; fileRef = 7C4EEE12A6A5D421E7418341 /* IMG_6091.MOV */; };
 		2F9D4F7A2409179A58B96933 /* ClipContextMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52AED578D28DE2FAA70CA777 /* ClipContextMenu.swift */; };
@@ -208,6 +210,7 @@
 		3428A5F6B1203CFAECF0EEFF /* SaneVideoCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31BDEC6AAB2C0D05E6B51B10 /* SaneVideoCompositor.swift */; };
 		343CA6129E722768A0C9CEEF /* ProjectSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E099898E2B6798C1ADCF76AD /* ProjectSelectionTests.swift */; };
 		3481AD01B383C1C5FD27A93E /* ServiceContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF6AFC3AD3F0B7C8340415ED /* ServiceContainer.swift */; };
+		34BD30EA6DD6509750D6F4D6 /* KeepEveryRecordingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D167D545D2EF56E99E1F9ED2 /* KeepEveryRecordingTests.swift */; };
 		34F9271CA450BA31D440B8E7 /* AIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 320D50EB6C70DB9427AD7BDA /* AIService.swift */; };
 		35494916C07A5203458EE096 /* CursorInterpolatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0A4059D22B5B98842EA2B /* CursorInterpolatorTests.swift */; };
 		35532C6A7CB50276ABDA1445 /* ProgressTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 006E966828594CCE5A5971C1 /* ProgressTracker.swift */; };
@@ -440,6 +443,7 @@
 		7620A2435951AF59F9288B40 /* AIProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C1191F648F864278EFF1DA /* AIProviders.swift */; };
 		76325016C00A1E809E96B67C /* VideoEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91E7AAA374D94BC7FB7C993E /* VideoEffect.swift */; };
 		76D5C8080DDB7237478B0FD5 /* SmartCropService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E07DE9813E61231FFCD43C /* SmartCropService.swift */; };
+		7731E602C576C957D04E8812 /* ExportActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D255302F0CF9622AA0B6B709 /* ExportActivity.swift */; };
 		774C9C383320FC26FEAFED4D /* MagicFixService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D12515A45FEEFCBB8B160DC7 /* MagicFixService.swift */; };
 		7787FF5EDA9FBF09A64C018A /* VisionServiceProtocols.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53AA6E85596A68ED5179A1F /* VisionServiceProtocols.swift */; };
 		77B85F2F4654E3D5B926EBEA /* EnhancedMagicOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 316C3392559EFD9BAAFFC90B /* EnhancedMagicOverlayView.swift */; };
@@ -518,6 +522,7 @@
 		8C95BE696750A3ACD1DB068D /* MainContentView+Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7489F1751D38A8D26192F517 /* MainContentView+Export.swift */; };
 		8CDAE1220190C4760ED79722 /* AudioService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD4647817F5C13F256F99F17 /* AudioService.swift */; };
 		8D093D5FDD08BE81DB2002B6 /* StylesInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC3D4945C14811375FAD9B65 /* StylesInspectorView.swift */; };
+		8D37DF9053748255ECB3CDDB /* SheetSizeModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BE40977F6C73F3624C5269C /* SheetSizeModifier.swift */; };
 		8DA818DADCBFF89FA63E65E3 /* CaptionStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F78323D41C6D9B08FA7C5565 /* CaptionStyle.swift */; };
 		8DCBFC25D2DA6124F032AF7E /* ExportProgressTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3D2099532ECEF7D01E92197 /* ExportProgressTracker.swift */; };
 		8E8C9D29820876AAD36392CB /* CaptionsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D349DDB3C2885DBD0B17DB30 /* CaptionsSection.swift */; };
@@ -708,6 +713,7 @@
 		C833952F01A12F8BBC920FC6 /* MainContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6529494C8E30F32EBE78FFDD /* MainContentView.swift */; };
 		C85C4E58C978740BDF212804 /* SoundAnalysisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6543727F0AB062A985A0A27E /* SoundAnalysisService.swift */; };
 		C88DC992BFE69D7AB767D70C /* ToastManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CFB079EA41F214E254EE5A7 /* ToastManagerTests.swift */; };
+		C8B5082396A0D5CBFC60ED7D /* SheetSizeModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BE40977F6C73F3624C5269C /* SheetSizeModifier.swift */; };
 		C977F23EDA5BCA83B95678F0 /* FileImporterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A01837B81316A4F6E6F4EE /* FileImporterView.swift */; };
 		C980BE104AD213442D284655 /* AppleFoundationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1CC59CF603AAFC1B9BDC37 /* AppleFoundationProvider.swift */; };
 		C9C6E1EF4B63B8EC30A07D36 /* RecordingEngine+Lifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B60F92BEE6CE482407656D /* RecordingEngine+Lifecycle.swift */; };
@@ -816,6 +822,7 @@
 		E4CE08797C52D32D93C52916 /* CompositionBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97B878485B43B311DA351F79 /* CompositionBuilder.swift */; };
 		E50A90E2D9B6F723E5F99B7A /* VideoEffectGenerators.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B71585E1BB771ED66DFC8CC /* VideoEffectGenerators.swift */; };
 		E610E644DFC249FC21EDADA0 /* UserPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82A94CE154EC1D47BD510F01 /* UserPreferences.swift */; };
+		E674004373008059D522D30F /* ExportActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D255302F0CF9622AA0B6B709 /* ExportActivity.swift */; };
 		E6961F5D0838FFF16D6AB9AE /* TemplateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE40E8E5CDDE0749BECD9AAD /* TemplateStore.swift */; };
 		E69C2CD390C5F9371DF005C7 /* AccessibilityIdentifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F700582E0D4DEFD73769BDC /* AccessibilityIdentifiers.swift */; };
 		E7B27477316F5AFA9E947D75 /* CaptionBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B063AF998CF2E9C28C99D62B /* CaptionBuilder.swift */; };
@@ -1057,6 +1064,7 @@
 		5A1CC59CF603AAFC1B9BDC37 /* AppleFoundationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleFoundationProvider.swift; sourceTree = "<group>"; };
 		5ACB33C5F11E3281E949E9AC /* VideoTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoTransition.swift; sourceTree = "<group>"; };
 		5BE09C67EEBA2A35499133DD /* CameraStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraStateTests.swift; sourceTree = "<group>"; };
+		5BE40977F6C73F3624C5269C /* SheetSizeModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetSizeModifier.swift; sourceTree = "<group>"; };
 		5C25D7AA992537940C0ACEE7 /* UncheckedBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UncheckedBox.swift; sourceTree = "<group>"; };
 		5CBA9ECDF9E31D7CBF88683F /* ThumbnailPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailPickerSheet.swift; sourceTree = "<group>"; };
 		5E1A884F3032E1F8B4929A87 /* OverlayModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayModels.swift; sourceTree = "<group>"; };
@@ -1217,6 +1225,8 @@
 		D10749AB8283009EA0A56E0D /* RecordingBenchmarkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingBenchmarkTests.swift; sourceTree = "<group>"; };
 		D10C84F58DA58EDE1C23E896 /* MagicProgressOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagicProgressOverlay.swift; sourceTree = "<group>"; };
 		D12515A45FEEFCBB8B160DC7 /* MagicFixService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagicFixService.swift; sourceTree = "<group>"; };
+		D167D545D2EF56E99E1F9ED2 /* KeepEveryRecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepEveryRecordingTests.swift; sourceTree = "<group>"; };
+		D255302F0CF9622AA0B6B709 /* ExportActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportActivity.swift; sourceTree = "<group>"; };
 		D26089F8A0F2424F8FCBE5BE /* AudioTrackBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioTrackBuilder.swift; sourceTree = "<group>"; };
 		D286A101C2DD529BFB26684E /* ProjectState+Utilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProjectState+Utilities.swift"; sourceTree = "<group>"; };
 		D349DDB3C2885DBD0B17DB30 /* CaptionsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionsSection.swift; sourceTree = "<group>"; };
@@ -1413,6 +1423,7 @@
 				9FEB8C995CC33B257FDEE4E6 /* CameraConcurrencyRegressionTests.swift */,
 				F8E5C304C5B12CD032AEB0C7 /* CaptionExportRegressionTests.swift */,
 				61A7CDCD56010E47232E9B91 /* InspectorRegressionTests.swift */,
+				D167D545D2EF56E99E1F9ED2 /* KeepEveryRecordingTests.swift */,
 				2B54863F4B18A43BA9D96989 /* KeyboardNavigationRegressionTests.swift */,
 				FB62CE34AA404CA0A6FBA407 /* MagicFixRegressionTests.swift */,
 				429373C06BA2340465ADD4BD /* PiPRegressionTests.swift */,
@@ -1574,6 +1585,7 @@
 			isa = PBXGroup;
 			children = (
 				588BFAFEFBFBF1A8D3DB7F8D /* BatchExportService.swift */,
+				D255302F0CF9622AA0B6B709 /* ExportActivity.swift */,
 				254FEF114636938F613CB171 /* ExportCompositor.swift */,
 				696F15FD74F17FAB87EE6DB8 /* ExportEngine.swift */,
 				A3D2099532ECEF7D01E92197 /* ExportProgressTracker.swift */,
@@ -1955,6 +1967,7 @@
 				2C76317CB735B7F0A55493E8 /* FocusNavigationModifier.swift */,
 				DEA963FF610EC2437BAB0E0E /* GlobalSheetModifier.swift */,
 				FECB30CD6B23E716BDE282B8 /* LoadingStateModifier.swift */,
+				5BE40977F6C73F3624C5269C /* SheetSizeModifier.swift */,
 				6B962D11F86A94D932866A67 /* StateChangePipeline.swift */,
 				EA0A67634DE6F89E913A74AD /* ToastOverlayModifier.swift */,
 			);
@@ -2239,6 +2252,20 @@
 			path = Logging;
 			sourceTree = "<group>";
 		};
+		"TEMP_6257337B-C63C-4A6B-89B0-416F49CCE407" /* .claude */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = .claude;
+			sourceTree = "<group>";
+		};
+		"TEMP_682CE7B7-E6DF-467F-A6DF-048E7BB52310" /* .claude */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = .claude;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -2511,6 +2538,7 @@
 				B978027F1D6F1A1DDD220839 /* ExportTypesTests.swift in Sources */,
 				3036BF704FEF3D934D01144D /* GlobalHotkeyManagerTests.swift in Sources */,
 				5D41D4C4A38B839CDC1054F6 /* InspectorRegressionTests.swift in Sources */,
+				34BD30EA6DD6509750D6F4D6 /* KeepEveryRecordingTests.swift in Sources */,
 				552FA5B5372205CB25E359D2 /* KeyboardNavigationRegressionTests.swift in Sources */,
 				34031FCD08E5C30C348C67A1 /* LegacyDataCleanupTests.swift in Sources */,
 				13A873C9579D1624A4D2FB49 /* MLEffectsServiceTests.swift in Sources */,
@@ -2638,6 +2666,7 @@
 				D5B671B6AE27D02E6E03D014 /* ErrorDisplayView.swift in Sources */,
 				B28F39AF5EB4BC237961CC29 /* ErrorPresenter.swift in Sources */,
 				81717D6FA6B695DE93F87E42 /* ErrorRecovery.swift in Sources */,
+				2EB2E51996AEA4263837ACD6 /* ExportActivity.swift in Sources */,
 				7892330373552CC8A97207AF /* ExportCompositor.swift in Sources */,
 				FC5CA476D98069ADEBC732B3 /* ExportConfigurationView.swift in Sources */,
 				BBE3EADEA94B8A63CD9325E4 /* ExportDestination.swift in Sources */,
@@ -2745,6 +2774,7 @@
 				5DC601E014AA7DA86513BBDD /* ShareLinkService.swift in Sources */,
 				9ABAE5A9BED003CDB0E24E22 /* SharedRecordingControls.swift in Sources */,
 				A246B2E1703CBC7603EAE764 /* SheetHeader.swift in Sources */,
+				8D37DF9053748255ECB3CDDB /* SheetSizeModifier.swift in Sources */,
 				84930C72465ED309D7EC101C /* ShortCandidate.swift in Sources */,
 				540218FD8CFD4FFF7F8962DF /* ShortCandidateCard.swift in Sources */,
 				689C7ABD9F0505469CCEB4B3 /* SidebarView.swift in Sources */,
@@ -2902,6 +2932,7 @@
 				2F081AD87A0092DA146A7F76 /* ErrorDisplayView.swift in Sources */,
 				1F3ADBCDBAE7D07B2FABEAE9 /* ErrorPresenter.swift in Sources */,
 				3BB3E39DD4146D739337136C /* ErrorRecovery.swift in Sources */,
+				E674004373008059D522D30F /* ExportActivity.swift in Sources */,
 				1075A0BB796108749BDFA48D /* ExportCompositor.swift in Sources */,
 				BE0C037B12B9989DB9FB444B /* ExportConfigurationView.swift in Sources */,
 				468DB0FC35744EDBB5EFFA4D /* ExportDestination.swift in Sources */,
@@ -3009,6 +3040,7 @@
 				E825B0E7A6E8D4B46BC24FFB /* ShareLinkService.swift in Sources */,
 				045CFA8ED092006D1AE1E757 /* SharedRecordingControls.swift in Sources */,
 				97D6C95B4ADA6192111B05D1 /* SheetHeader.swift in Sources */,
+				17D475BC6B5846B78EC905B1 /* SheetSizeModifier.swift in Sources */,
 				B583417FB3FB13E46CF27289 /* ShortCandidate.swift in Sources */,
 				79991A884663A52DB47F5C23 /* ShortCandidateCard.swift in Sources */,
 				D72449F1E4C491835E0855F5 /* SidebarView.swift in Sources */,
@@ -3166,6 +3198,7 @@
 				80B6C40B43C951FFF465B9C8 /* ErrorDisplayView.swift in Sources */,
 				1E0C791D37BDE7E96696FEE9 /* ErrorPresenter.swift in Sources */,
 				35AB22A3183A547218EB3B62 /* ErrorRecovery.swift in Sources */,
+				7731E602C576C957D04E8812 /* ExportActivity.swift in Sources */,
 				63ED43F4C41D8B86A3273604 /* ExportCompositor.swift in Sources */,
 				C155DE51E64D44E593524E31 /* ExportConfigurationView.swift in Sources */,
 				BE655A1C6B3D209D94951C2C /* ExportDestination.swift in Sources */,
@@ -3273,6 +3306,7 @@
 				1BB40E55E1A5C498AA3E344D /* ShareLinkService.swift in Sources */,
 				0F32F0D0A149602C62BC8777 /* SharedRecordingControls.swift in Sources */,
 				F4409F595567F996FD976451 /* SheetHeader.swift in Sources */,
+				C8B5082396A0D5CBFC60ED7D /* SheetSizeModifier.swift in Sources */,
 				359E6B334F946672EC0108E6 /* ShortCandidate.swift in Sources */,
 				750D457BC41802EA7F94CBE0 /* ShortCandidateCard.swift in Sources */,
 				8B877F32C6D576F7059AFC68 /* SidebarView.swift in Sources */,
@@ -3380,7 +3414,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -3391,7 +3425,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
 				PRODUCT_NAME = SaneVideo;
@@ -3411,7 +3445,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -3422,7 +3456,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
 				PRODUCT_NAME = SaneVideo;
@@ -3445,7 +3479,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1102;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = M78L6FXD48;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -3457,7 +3491,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.sanevideo.app-setapp";
@@ -3483,7 +3517,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1102;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = M78L6FXD48;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -3495,7 +3529,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.sanevideo.app-setapp";
@@ -3623,7 +3657,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_CODE_COVERAGE = YES;
 				ENABLE_PREVIEWS = YES;
@@ -3636,7 +3670,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
 				PRODUCT_NAME = SaneVideo;
@@ -3659,7 +3693,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = M78L6FXD48;
 				ENABLE_PREVIEWS = YES;
@@ -3671,7 +3705,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				OTHER_SWIFT_FLAGS = "-D APP_STORE";
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
@@ -3696,7 +3730,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1102;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = M78L6FXD48;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -3708,7 +3742,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.sanevideo.app-setapp";
@@ -3731,7 +3765,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -3742,7 +3776,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
 				PRODUCT_NAME = SaneVideo;
@@ -3996,7 +4030,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = M78L6FXD48;
 				ENABLE_CODE_COVERAGE = YES;
@@ -4010,7 +4044,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
 				PRODUCT_NAME = SaneVideo;
@@ -4031,7 +4065,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_CODE_COVERAGE = YES;
 				ENABLE_PREVIEWS = YES;
@@ -4044,7 +4078,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
 				PRODUCT_NAME = SaneVideo;
@@ -4067,7 +4101,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1103;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_CODE_COVERAGE = YES;
 				ENABLE_PREVIEWS = YES;
@@ -4080,7 +4114,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sanevideo.app;
 				PRODUCT_NAME = SaneVideo;
@@ -4103,7 +4137,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = YES;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1102;
+				CURRENT_PROJECT_VERSION = 1105;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = M78L6FXD48;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -4115,7 +4149,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 1.1.2;
+				MARKETING_VERSION = 1.1.4;
 				MTL_ENABLE_APPLE_SILICON_ONLY_OPTIMIZATIONS = YES;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.sanevideo.app-setapp";
@@ -4220,7 +4254,7 @@
 			repositoryURL = "https://github.com/sane-apps/SaneUI.git";
 			requirement = {
 				kind = revision;
-				revision = 0ad8f600d1c704d79787a909027680659e6c6be1;
+				revision = f5b8ad9c9db1fe7bedb1eac0e8a3621ca8820153;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

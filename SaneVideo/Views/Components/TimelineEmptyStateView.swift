@@ -3,7 +3,7 @@ import SwiftUI
 struct TimelineEmptyStateView: View {
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: "square.app.dashed")
+            Image(systemName: "rectangle.dashed")
                 .font(.system(size: 24))
                 .foregroundColor(Color.stone.opacity(0.5))
             

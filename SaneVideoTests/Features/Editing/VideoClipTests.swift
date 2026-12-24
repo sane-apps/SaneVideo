@@ -1,4 +1,6 @@
 import AppKit
+import AVFoundation
+import CoreImage
 import CoreMedia
 import Foundation
 import Testing
@@ -209,6 +211,61 @@ struct VideoClipTests {
     #expect(clip.hasRecordedClickData)
     #expect(clip.hasRecordedCursorData)
     #expect(clip.hasRecordedKeystrokeData)
+  }
+
+  @Test("Voiceover offers premium voices first, then human ones, and never joke voices")
+  @MainActor
+  func voiceoverVoiceOrder() {
+    func voice(
+      _ name: String, _ language: String, _ quality: AVSpeechSynthesisVoiceQuality = .default,
+      prefix: String = "com.apple.voice.compact", novelty: Bool = false
+    ) -> VoiceInfo {
+      VoiceInfo(
+        identifier: "\(prefix).\(language).\(name)", name: name, language: language,
+        quality: quality, gender: .unspecified, isNovelty: novelty
+      )
+    }
+    let installed = [
+      voice("Albert", "en-US", novelty: true),
+      voice("Bells", "en-US", novelty: true),
+      voice("Eddy", "en-US", prefix: "com.apple.eloquence"),
+      voice("Daniel", "en-GB"),
+      voice("Samantha", "en-US"),
+      voice("Evan", "en-US", .enhanced),
+      voice("Serena", "en-GB", .premium),
+      voice("Anna", "de-DE")
+    ]
+
+    let english = VoiceInfo.choices(from: installed, for: Locale(identifier: "en-US"))
+    #expect(english.map(\.name) == ["Serena", "Evan", "Samantha", "Daniel", "Eddy"])
+
+    let german = VoiceInfo.choices(from: installed, for: Locale(identifier: "de-DE"))
+    #expect(german.first?.name == "Anna", "The person's own language comes first")
+    #expect(german.count == 6, "English voices stay available")
+
+    let service = VoiceoverService()
+    #expect(service.selectedVoiceId == service.availableVoices.first?.identifier ?? "")
+  }
+
+  @Test("Background blur keeps the picture edges bright")
+  func backgroundBlurKeepsEdgesBright() {
+    let white = CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 120, height: 80))
+    let blurred = PersonSegmentationService.blurred(white, radius: 20)
+    #expect(blurred.extent == white.extent)
+    var corner = [UInt8](repeating: 0, count: 4)
+    CIContext().render(
+      blurred, toBitmap: &corner, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+      format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)
+    )
+    #expect(corner.allSatisfy { $0 >= 250 })
+  }
+
+  @Test("Create Shorts counts clips in plain words")
+  @MainActor
+  func shortsFoundLabel() {
+    #expect(RepurposingSheet.foundLabel(count: 0) == "Clips")
+    #expect(RepurposingSheet.foundLabel(count: 1) == "1 clip found")
+    #expect(RepurposingSheet.foundLabel(count: 3) == "3 clips found")
   }
 
   @Test("Voiceover save panel prefers key window, then main window")

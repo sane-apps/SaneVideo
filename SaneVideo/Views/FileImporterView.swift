@@ -82,8 +82,8 @@ struct FileImporterView: View {
             Button(String(localized: "action.cancel", defaultValue: "Cancel")) {
                 dismiss()
             }
+            .buttonStyle(SaneSheetButtonStyle())
             .keyboardShortcut(.cancelAction)
-            .controlSize(.large)
             .accessibilityIdentifier("import.action.cancel")
         }
         .padding(30)

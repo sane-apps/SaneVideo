@@ -47,7 +47,7 @@ settings:
 packages:
   SaneUI:
     url: https://github.com/sane-apps/SaneUI.git
-    revision: 0ad8f600d1c704d79787a909027680659e6c6be1
+    revision: f5b8ad9c9db1fe7bedb1eac0e8a3621ca8820153
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio
     from: 0.17.7
@@ -119,8 +119,8 @@ targets:
         INFOPLIST_FILE: SaneVideo/Info.plist
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app
-        MARKETING_VERSION: 1.1.2
-        CURRENT_PROJECT_VERSION: 1103
+        MARKETING_VERSION: 1.1.4
+        CURRENT_PROJECT_VERSION: 1105
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
@@ -193,8 +193,8 @@ targets:
         INFOPLIST_FILE: SaneVideo/Info-AppStore.plist
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app
-        MARKETING_VERSION: 1.1.2
-        CURRENT_PROJECT_VERSION: 1103
+        MARKETING_VERSION: 1.1.4
+        CURRENT_PROJECT_VERSION: 1105
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
@@ -263,8 +263,8 @@ targets:
         INFOPLIST_FILE: SaneVideo/Info-Setapp.plist
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app-setapp
-        MARKETING_VERSION: 1.1.2
-        CURRENT_PROJECT_VERSION: 1102
+        MARKETING_VERSION: 1.1.4
+        CURRENT_PROJECT_VERSION: 1105
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SETAPP"

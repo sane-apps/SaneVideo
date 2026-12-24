@@ -48,6 +48,18 @@ enum GIFExporter {
         duration: Double = 10,
         progress: (@Sendable (Double) -> Void)? = nil
     ) async throws {
+        try await ExportActivity.run(savingTo: outputURL) { partial in
+            try await write(
+                source: source, to: partial, fps: fps, width: width,
+                startTime: startTime, duration: duration, progress: progress
+            )
+        }
+    }
+
+    private static func write(
+        source: Source, to outputURL: URL, fps: Double, width: CGFloat,
+        startTime: Double, duration: Double, progress: (@Sendable (Double) -> Void)?
+    ) async throws {
         let asset = source.asset
         let assetDuration = try await asset.load(.duration).seconds
         let length = max(0.1, min(duration, assetDuration - startTime))
@@ -74,11 +86,13 @@ enum GIFExporter {
         let times = (0 ..< frameCount).map { CMTime(seconds: startTime + Double($0) / fps, preferredTimescale: 600) }
         var written = 0
         for await result in generator.images(for: times) {
+            try Task.checkCancellation()
             guard let image = try? result.image else { continue }
             CGImageDestinationAddImage(destination, image, frameProperties)
             written += 1
             progress?(Double(written) / Double(frameCount))
         }
+        try Task.checkCancellation()
         guard written > 0 else { throw GIFError.noFrames }
         guard CGImageDestinationFinalize(destination) else { throw GIFError.cannotCreateFile }
     }

@@ -42,7 +42,13 @@ enum TextLayerBuilder {
                         timeRange: compRange,
                         isCaption: true,
                         style: project.captionStyle,
-                        words: caption.words
+                        // Word times are in the source file; the export draws in timeline time.
+                        words: caption.words?.compactMap { word in
+                            guard let start = clip.timelineSeconds(forSource: word.start, forward: true),
+                                  let end = clip.timelineSeconds(forSource: word.end, forward: false), end > start
+                            else { return nil }
+                            return CaptionWord(text: word.text, start: start, end: end, probability: word.probability)
+                        }
                     )
                     textLayers.append(item)
                 }

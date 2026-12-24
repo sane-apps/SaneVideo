@@ -1,25 +1,13 @@
 @preconcurrency import CoreImage
 
 enum ChromaKeyKernel {
-    /// Removes pixels matching the target color, preserving original alpha.
-    ///
-    /// - Parameters:
-    ///   - targetColor: RGB color to key out (e.g., green = [0, 1, 0])
-    ///   - threshold: Sensitivity (0.0-1.0, lower = more selective)
-    ///
-    /// - Returns: Pixel with alpha set to 0 if close to target color
+    /// Fades out pixels close to the key color, with a narrow soft edge so outlines are not jagged.
+    /// The result is premultiplied, as Core Image expects; otherwise the key color shines through.
     static let kernel: CIColorKernel? = {
         CIColorKernel(source: """
-            kernel vec4 chromaKey(sample_t s, float3 targetColor, float threshold) {
-                // Calculate color distance using Euclidean distance
-                float3 diff = s.rgb - targetColor;
-                float dist = length(diff);
-
-                // Create sharp mask: 0 if within threshold, 1 otherwise
-                float alpha = dist < threshold ? 0.0 : 1.0;
-
-                // Preserve original alpha channel for proper compositing
-                return vec4(s.rgb, s.a * alpha);
+            kernel vec4 chromaKey(__sample s, vec3 targetColor, float threshold) {
+                float dist = distance(unpremultiply(s).rgb, targetColor);
+                return s * smoothstep(threshold, threshold * 1.2 + 0.001, dist);
             }
             """)
     }()

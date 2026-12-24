@@ -131,9 +131,7 @@ private struct AboutSettingsView: View {
             ],
             feedbackExtraAttachments: [
                 ("video.badge.waveform", "Permission status and app settings")
-            ],
-            identitySymbolName: "video.fill",
-            identitySymbolColor: .cyan
+            ]
         )
     }
 }
@@ -151,19 +149,6 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         SaneSettingsPage {
-            CompactSection("Appearance", icon: "paintpalette", iconColor: .purple) {
-                CompactRow("Theme") {
-                    Picker("Theme", selection: $prefs.appTheme) {
-                        ForEach(AppTheme.allCases) { theme in
-                            Text(theme.rawValue).tag(theme)
-                        }
-                    }
-                    .labelsHidden()
-                    .help("Choose how SaneVideo looks on this Mac.")
-                    .accessibilityIdentifier("settings.theme_picker")
-                }
-            }
-
             #if !APP_STORE && !SETAPP
                 CompactSection("Software Updates", icon: "arrow.down.circle", iconColor: .blue) {
                     CompactToggle(
@@ -180,6 +165,7 @@ struct GeneralSettingsView: View {
                                 }
                             }
                             .labelsHidden()
+                            .tint(Theme.Colors.accentSoft)
                         } else {
                             Text(updateCheckFrequency.title)
                                 .foregroundStyle(.white)
@@ -251,33 +237,37 @@ struct ExportSettingsView: View {
 
     var body: some View {
         SaneSettingsPage {
-            Text("Defaults for new exports. You can change them again when exporting.")
+            Text("What the Export window starts with. You can change it there for each export.")
                 .saneReadableSupportText()
                 .fixedSize(horizontal: false, vertical: true)
 
             CompactSection("Video", icon: "film", iconColor: .cyan) {
                 CompactRow("Resolution") {
                     Picker("Resolution", selection: $prefs.defaultResolution) {
-                        Text("1080p HD").tag(SaneExportSettings.ExportResolution.hd1080)
-                        Text("4K UHD").tag(SaneExportSettings.ExportResolution.uhd4K)
+                        Text("Automatic").tag(SaneExportSettings.ExportResolution?.none)
+                        Text("1080p HD").tag(SaneExportSettings.ExportResolution?.some(.hd1080))
+                        Text("4K UHD").tag(SaneExportSettings.ExportResolution?.some(.uhd4K))
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .accessibilityIdentifier("settings.resolution_picker")
                     .help("Choose the default export resolution.")
                 }
-                HelperText(text: "1080p suits most videos. Choose 4K for extra detail.", icon: "viewfinder")
+                HelperText(text: "Automatic picks 1080p or 4K to suit your recording.", icon: "viewfinder")
                     .padding(12)
                 CompactDivider()
                 CompactRow("Codec") {
                     Picker("Codec", selection: $prefs.defaultAVCodec) {
-                        Text("HEVC (H.265)").tag(AVVideoCodecType.hevc)
-                        Text("H.264").tag(AVVideoCodecType.h264)
+                        Text("Automatic").tag(AVVideoCodecType?.none)
+                        Text("HEVC (H.265)").tag(AVVideoCodecType?.some(.hevc))
+                        Text("H.264").tag(AVVideoCodecType?.some(.h264))
                     }
                     .labelsHidden()
+                    .tint(Theme.Colors.accentSoft)
                     .accessibilityIdentifier("settings.codec_picker")
                     .help("Choose the default video codec.")
                 }
-                HelperText(text: "HEVC saves space. H.264 works with more players.", icon: "film.stack")
+                HelperText(text: "Automatic uses H.264 for 1080p and HEVC for 4K. HEVC saves space. H.264 works with more players.", icon: "film.stack")
                     .padding(12)
             }
         }

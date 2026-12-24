@@ -54,8 +54,10 @@ enum TestMedia {
         file.close()
     }
 
-    /// A BGRA pixel buffer filled with one gray level.
-    static func pixelBuffer(width: Int, height: Int, gray: UInt8) throws -> CVPixelBuffer {
+    /// A BGRA pixel buffer filled with one gray level, or with one color (0 to 1).
+    static func pixelBuffer(
+        width: Int, height: Int, gray: UInt8, color: SIMD3<Double>? = nil
+    ) throws -> CVPixelBuffer {
         let attributes: [CFString: Any] = [
             kCVPixelBufferCGImageCompatibilityKey: true,
             kCVPixelBufferCGBitmapContextCompatibilityKey: true,
@@ -71,7 +73,13 @@ enum TestMedia {
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         if let base = CVPixelBufferGetBaseAddress(buffer) {
-            memset(base, Int32(gray), CVPixelBufferGetBytesPerRow(buffer) * height)
+            let size = CVPixelBufferGetBytesPerRow(buffer) * height
+            if let color {
+                let bytes = [color.z, color.y, color.x, 1].map { UInt8(($0 * 255).rounded()) }
+                bytes.withUnsafeBytes { memset_pattern4(base, $0.baseAddress!, size) }
+            } else {
+                memset(base, Int32(gray), size)
+            }
         }
         return buffer
     }
@@ -159,8 +167,10 @@ enum TestMedia {
         return sample
     }
 
-    /// Writes a silent H.264 MP4 of `frameCount` gray frames at `fps`, with plain AVAssetWriter.
-    static func writeVideo(to url: URL, width: Int, height: Int, fps: Int32, frameCount: Int) async throws {
+    /// Writes a silent H.264 MP4 of `frameCount` gray frames at `fps`, or frames of one color, with plain AVAssetWriter.
+    static func writeVideo(
+        to url: URL, width: Int, height: Int, fps: Int32, frameCount: Int, color: SIMD3<Double>? = nil
+    ) async throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
@@ -179,7 +189,7 @@ enum TestMedia {
                 try await Task.sleep(for: .milliseconds(1))
             }
             let gray = UInt8(40 + (index * 10) % 200)
-            let buffer = try pixelBuffer(width: width, height: height, gray: gray)
+            let buffer = try pixelBuffer(width: width, height: height, gray: gray, color: color)
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: fps)) else {
                 throw MediaError(description: "append failed: \(String(describing: writer.error))")
             }

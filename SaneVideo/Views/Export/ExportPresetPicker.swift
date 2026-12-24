@@ -22,6 +22,7 @@ struct ExportPresetPicker: View {
                 )
             }
             .buttonStyle(.bordered)
+            .tint(Theme.Colors.accentSoft)
             .accessibilityIdentifier("export.templates.browse")
 
             if !customTemplates.isEmpty {
@@ -51,6 +52,7 @@ struct ExportPresetPicker: View {
                         .font(.system(size: Theme.Typography.fontSizeSM, weight: .semibold))
                 }
                 .menuStyle(.borderlessButton)
+                .tint(Theme.Colors.accentSoft)
                 .frame(width: 24)
                 .accessibilityIdentifier("export.templates.quick_menu")
             }

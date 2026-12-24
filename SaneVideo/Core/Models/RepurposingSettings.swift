@@ -104,14 +104,10 @@ enum ShortPlatform: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var description: String {
         switch self {
-        case .tiktok:
-            return "Fast-paced vertical clips with aggressive trimming."
-        case .instagramReels:
-            return "Vertical reels with a slightly cleaner, more polished pacing."
-        case .youtubeShorts:
-            return "Longer vertical clips that can hold a fuller explanation."
+        case .tiktok, .instagramReels, .youtubeShorts:
+            return "Sets a length and shape that suit this platform."
         case .custom:
-            return "Start neutral, then tune duration, crop, and export settings manually."
+            return "Choose your own length and shape."
         }
     }
 

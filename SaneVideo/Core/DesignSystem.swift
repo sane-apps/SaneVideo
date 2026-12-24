@@ -53,8 +53,8 @@ enum Theme {
         static let editorStroke = Color.white.opacity(0.08)
         static let rowIdle = Color.white.opacity(0.04)
         static let rowSelected = accent.opacity(0.30)
-        static let disabledFill = Color.white.opacity(0.20)
-        static let disabledText = Color.white.opacity(0.88)
+        static let disabledFill = Color.white.opacity(0.06)
+        static let disabledText = Color.white.opacity(0.5)
 
     }
 
@@ -96,7 +96,7 @@ enum Theme {
         static let bodyStrong = Font.system(size: fontSizeMD, weight: .medium)
         static let support = Font.system(size: fontSizeSM)
         static let meta = Font.system(size: fontSizeSM, weight: .medium)
-        static let metaMonospaced = Font.system(size: fontSizeSM, weight: .medium, design: .monospaced)
+        static let metaMonospaced = Font.system(size: fontSizeSM, weight: .medium).monospacedDigit()
         static let badge = Font.system(size: fontSizeXS, weight: .semibold)
 
         static let iconSizeXS: CGFloat = 12
@@ -128,8 +128,8 @@ extension NSColor {
             (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
         case 6: // RGB (24-bit)
             (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
-        case 8: // ARGB (32-bit)
-            (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
+        case 8: // RGBA (32-bit)
+            (r, g, b, a) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
         default:
             return nil
         }
@@ -155,29 +155,17 @@ extension Color {
     }
 
     init(hex: String) {
-        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&int)
-        let a, r, g, b: UInt64
-        switch hex.count {
-        case 3: // RGB (12-bit)
-            (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
-        case 6: // RGB (24-bit)
-            (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
-        case 8: // ARGB (32-bit)
-            (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
-        default:
-            (a, r, g, b) = (1, 1, 1, 0)
-        }
-
-        self.init(
-            .sRGB,
-            red: Double(r) / 255,
-            green: Double(g) / 255,
-            blue: Double(b) / 255,
-            opacity: Double(a) / 255
-        )
+        self.init(nsColor: NSColor(hex: hex) ?? .clear)
     }
+
+    /// Red, green and blue from 0 to 1, whatever color space the color was picked in.
+    var rgb: (red: CGFloat, green: CGFloat, blue: CGFloat) {
+        let color = NSColor(self).usingColorSpace(.sRGB) ?? .black
+        return (color.redComponent, color.greenComponent, color.blueComponent)
+    }
+
+    /// The same green as `BackgroundEffect.greenScreen`.
+    static let greenScreen = Color(red: 0, green: 0.694, blue: 0.251)
 
     static let navy = SanePalette.navy
     static let deepNavy = SanePalette.navyDeep
@@ -202,6 +190,22 @@ extension View {
     func saneReadableLabel() -> some View {
         font(Theme.Typography.label)
             .foregroundStyle(Theme.Colors.textSecondary)
+            .labelStyle(SaneIconColumnLabelStyle())
+    }
+
+    /// One look for every "pick one of these" tile: white text, and an accent fill and border when chosen.
+    func saneChoiceTile(isSelected: Bool, radius: CGFloat = 8) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(isSelected ? Theme.Colors.accent.opacity(0.22) : Color.white.opacity(0.07))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(isSelected ? Theme.Colors.accent : Color.clear, lineWidth: 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .foregroundStyle(Theme.Colors.textPrimary)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     func saneReadableBody() -> some View {
@@ -314,6 +318,18 @@ struct FeatureCallout: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
         )
+        // The coloured bar stretches to any height it is offered; the text decides.
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Symbols differ in width. A fixed column keeps a heading in line with the HelperText under it.
+private struct SaneIconColumnLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon.frame(width: 20)
+            configuration.title
+        }
     }
 }
 
@@ -327,6 +343,7 @@ struct HelperText: View {
             Image(systemName: icon)
                 .font(.system(size: Theme.Typography.iconSizeSM, weight: .semibold))
                 .foregroundStyle(color)
+                .frame(width: 20)
                 .padding(.top, 1)
 
             Text(text)
@@ -387,7 +404,7 @@ struct SaneSheetButtonStyle: ButtonStyle {
     }
 
     private var stroke: Color {
-        guard isEnabled else { return Color.white.opacity(0.28) }
+        guard isEnabled else { return Color.white.opacity(0.12) }
         switch kind {
         case .primary:
             return Theme.Colors.accentSoft.opacity(0.55)

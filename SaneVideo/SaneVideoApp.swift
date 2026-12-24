@@ -11,7 +11,6 @@ import SwiftUI
 struct SaneVideoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var appState = ServiceContainer.shared.appState
-    @State private var prefs = ServiceContainer.shared.userPreferences
     #if SETAPP
         /// Setapp handles payment: no checkout, licence key or trial in this build.
         @State private var licenseService = LicenseService(appName: "SaneVideo", purchaseBackend: .setapp)
@@ -26,6 +25,10 @@ struct SaneVideoApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // The photo tour starts here as a first launch, to walk the real welcome.
+        if ProcessInfo.processInfo.environment["SANEVIDEO_FIRST_LAUNCH"] == "1" {
+            UserDefaults.standard.removeObject(forKey: "hasSeenWelcome")
+        }
         OpenSourceRelease.activate()
     }
 
@@ -42,8 +45,8 @@ struct SaneVideoApp: App {
                         appName: "SaneVideo",
                         appIcon: "play.tv",
                         freeFeatures: [
-                            (icon: "film", text: "Record, edit, and trim local videos"),
-                            (icon: "wand.and.rays", text: "Use the complete local video workflow"),
+                            (icon: "film", text: "Record your screen or camera, then trim and edit"),
+                            (icon: "wand.and.rays", text: "Make captions, Shorts, and thumbnails on your Mac"),
                             (icon: "bolt", text: "Use every export preset, template, and polish tool")
                         ],
                         proFeatures: OpenSourceRelease.welcomeSupportFeatures,
@@ -54,17 +57,22 @@ struct SaneVideoApp: App {
                         permissionConfig: welcomePermissionConfig,
                         licenseService: licenseService,
                         donationURL: OpenSourceRelease.donationURL,
-                        onComplete: { hasSeenWelcome = true }
+                        // Every tool unlocks at launch, so "just bought" must not close the welcome.
+                        autoDismissOnPro: false,
+                        onComplete: {
+                            hasSeenWelcome = true
+                            MainWindowChrome.keepOpenThroughDismiss()
+                        }
                     )
                     .preferredColorScheme(.dark)
+                    // The welcome paints the whole window; without this macOS draws a grey strip over its top.
+                    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                 } else {
                     MainContentView()
                         .environment(licenseService)
                         .environment(appState)
                         .environment(ServiceContainer.shared.errorPresenter)
-                        .preferredColorScheme(
-                            prefs.appTheme == .system ? nil : (prefs.appTheme == .dark ? .dark : .light)
-                        )
+                        .preferredColorScheme(.dark)
                         .onChange(of: scenePhase) { _, newPhase in
                             if newPhase == .background || newPhase == .inactive {
                                 appState.saveCurrentState()
@@ -83,7 +91,7 @@ struct SaneVideoApp: App {
 
                 if MainWindowActionStorage.shared.shouldSuppressAutomaticRestore {
                     NSLog("🚀 SaneVideoApp: closing auto-restored window after user close")
-                    NSApp.terminate(nil)
+                    AppQuit.request()
                     return
                 }
 
@@ -112,6 +120,7 @@ struct SaneVideoApp: App {
             ).height
         )
         .windowResizability(.automatic)
+        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
 
         Settings {
             SettingsView()
@@ -540,6 +549,13 @@ enum MainWindowChrome {
         }
     }
 
+    /// The shared welcome dismisses itself right after it reports it is done. SwiftUI closes a window on
+    /// dismiss only if the window can be closed, and closing this one quits the app. The change of screen
+    /// that follows calls `apply`, which makes the window closable again.
+    static func keepOpenThroughDismiss() {
+        MainWindowActionStorage.shared.mainWindow?.styleMask.remove(.closable)
+    }
+
     static func enableCloseButton(on window: NSWindow) {
         window.styleMask.insert(.closable)
         window.standardWindowButton(.closeButton)?.isHidden = false
@@ -609,7 +625,7 @@ final class MainWindowActionStorage {
         MainWindowClosePolicy.isRestoreSuppressed(
             lastUserCloseAt: lastUserCloseAt,
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting
+            isExporting: ExportActivity.shared.isRunning
         )
     }
 
@@ -730,11 +746,11 @@ final class MainWindowCloseObserver {
         MainWindowActionStorage.shared.markUserClosedMainWindow()
         let shouldQuit = AppLifecyclePolicy.shouldTerminateAfterLastWindowClosed(
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting,
+            isExporting: ExportActivity.shared.isRunning,
             isTesting: TestEnvironment.isTesting
         )
         if shouldQuit {
-            NSApp.terminate(nil)
+            AppQuit.request()
         }
     }
 
@@ -763,11 +779,48 @@ enum AppLifecyclePolicy {
     }
 }
 
+/// Quits from a fresh run-loop turn. `terminate` waits for the cleanup in `applicationShouldTerminate`, which
+/// needs the main queue; called from a main-actor task it would hold that queue itself and never return.
+enum AppQuit {
+    static func request(_ quit: @escaping @MainActor @Sendable () -> Void = { NSApp.terminate(nil) }) {
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated { quit() }
+        }
+    }
+}
+
+/// macOS refuses Quit while a sheet is open unless the sheet says otherwise.
+@MainActor
+enum SheetQuitPolicy {
+    private static var observer: (any NSObjectProtocol)?
+
+    static func install() {
+        guard observer == nil else { return }
+        observer = NotificationCenter.default.addObserver(
+            forName: NSWindow.willBeginSheetNotification, object: nil, queue: .main
+        ) { note in
+            nonisolated(unsafe) let window = note.object as? NSWindow
+            // The sheet is attached to its window just after this notification.
+            DispatchQueue.main.async {
+                window?.sheets.forEach { $0.preventsApplicationTerminationWhenModal = false }
+            }
+        }
+    }
+}
+
 // MARK: - App Delegate
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Every panel is drawn dark with white text. Following a Mac set to Light turned macOS's own labels black
+    /// on those dark panels, and white buttons white on white sheets, so every window stays dark.
+    static func keepDark() {
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+
     func applicationDidFinishLaunching(_: Notification) {
+        Self.keepDark()
+        SheetQuitPolicy.install()
         guard !TestEnvironment.isTesting else { return }
         WelcomeSheetResidue.purge()
         LegacyDataCleanup.runOnce()
@@ -795,7 +848,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
         return AppLifecyclePolicy.shouldTerminateAfterLastWindowClosed(
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting,
+            isExporting: ExportActivity.shared.isRunning,
             isMainWindowHiddenForRecording: ServiceContainer.shared.appState.windowManager.isMainWindowHiddenForRecording,
             isTesting: TestEnvironment.isTesting
         )
@@ -806,7 +859,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             hasVisibleWindows: flag,
             lastUserCloseAt: MainWindowActionStorage.shared.lastUserCloseAt,
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
-            isExporting: ServiceContainer.shared.exportService.isExporting
+            isExporting: ExportActivity.shared.isRunning
         ) {
             MainWindowActionStorage.shared.showMainWindow()
             ServiceContainer.shared.appState.windowManager.restoreMainWindow()
@@ -816,47 +869,52 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let container = ServiceContainer.shared
+        if ExportActivity.shared.isRunning, !Self.confirmStoppingExport() { return .terminateCancel }
         Task { @MainActor in
-            if container.appState.recordingState.isRecording {
-                // Finish the file so its moov atom is written.
-                await withCheckedContinuation { done in
-                    container.appState.recordingState.stopRecording { _ in done.resume() }
-                }
-            } else if container.exportService.isExporting {
-                AppLogger.general.warning("App terminating during active export - cancelling export")
-                container.exportService.cancelExport()
+            await ExportActivity.shared.cancelAll()
+            await container.appState.finishRecordingBeforeQuit()
+            if container.appState.recordingSaveFailed, container.errorPresenter.activeError != nil {
+                container.appState.recordingSaveFailed = false
+                sender.reply(toApplicationShouldTerminate: false)
+                return
             }
             container.appState.windowManager.cleanupAllWindows()
             container.appState.saveCurrentState()
-            await Self.stopCaptureSessions(
-                [container.cameraService.session, container.audioService.captureSession].compactMap { $0 }
-            )
+            await container.appState.projectState.finishSaving()
+            let mic = container.audioService
+            mic.stop()
+            if await !Self.released(container.cameraService, micInUse: { mic.isRunning }) {
+                AppLogger.general.error("Camera or microphone did not stop within 2s; exiting")
+                exit(0)
+            }
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
     }
 
-    /// AVFoundation stops running capture sessions on the main thread during terminate, and the
-    /// system Portrait effect teardown has blocked that for minutes. Stop them off the main thread
-    /// first; if that still hangs after two seconds, the saved state is on disk, so exit.
-    private static func stopCaptureSessions(_ sessions: [AVCaptureSession]) async {
-        let running = sessions.filter(\.isRunning)
-        guard !running.isEmpty else { return }
-        nonisolated(unsafe) let toStop = running
-        let stopped = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
-            let resumed = OSAllocatedUnfairLock(initialState: false)
-            let finish: @Sendable (Bool) -> Void = { result in
-                if resumed.withLock({ old in defer { old = true }; return !old }) { done.resume(returning: result) }
-            }
-            DispatchQueue.global(qos: .userInitiated).async {
-                toStop.forEach { $0.stopRunning() }
-                finish(true)
-            }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { finish(false) }
+    private static func confirmStoppingExport() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "quit.export.title", defaultValue: "An export is still running")
+        alert.informativeText = String(
+            localized: "quit.export.message", defaultValue: "If you quit now, the export stops and no file is saved.")
+        alert.addButton(withTitle: String(localized: "quit.export.keep", defaultValue: "Keep Exporting"))
+        alert.addButton(withTitle: String(localized: "quit.export.quit", defaultValue: "Quit"))
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    /// AVFoundation stops capture sessions on the main thread during terminate, and macOS can hold that up for
+    /// many seconds while it loads its camera effects. Stop them first, off the main thread. `false` means one
+    /// still hangs at the limit; the saved state is on disk by then, so the app can exit. Waits for the service
+    /// to let go: a session that is still being stopped already says it is not running.
+    static func released(
+        _ camera: CameraServiceProtocol, micInUse: () -> Bool = { false }, within limit: Duration = .seconds(2)
+    ) async -> Bool {
+        camera.stop()
+        let deadline = ContinuousClock.now + limit
+        while camera.session != nil || micInUse() {
+            if ContinuousClock.now >= deadline { return false }
+            try? await Task.sleep(for: .milliseconds(20))
         }
-        if !stopped {
-            AppLogger.general.error("Capture session did not stop within 2s; exiting")
-            exit(0)
-        }
+        return true
     }
 }

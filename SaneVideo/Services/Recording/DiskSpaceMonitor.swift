@@ -17,9 +17,14 @@ final class DiskSpaceMonitor {
 
     func start() {
         stop()
+        let forcedLow = TestEnvironment.lowDiskAfter.map { ContinuousClock.now + .seconds($0) }
         monitoringTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self = self else { return }
+                if let forcedLow, ContinuousClock.now >= forcedLow {
+                    self.onLowDiskSpace?(AppError.diskSpaceLow)
+                    return
+                }
                 self.check()
 
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
@@ -70,7 +75,7 @@ final class DiskSpaceMonitor {
                 directory = resolved
             }
             if try availableBytes(directory) < minDiskSpace {
-                throw AppError.recordingEngineError("Insufficient disk space. Please free up at least \(ByteCountFormatter.string(fromByteCount: minDiskSpace, countStyle: .file)).")
+                throw AppError.diskSpaceLow
             }
         } catch let error as AppError {
             throw error

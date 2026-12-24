@@ -41,17 +41,25 @@
         private let updateFeedURL = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL")
             .flatMap { $0 as? String }
             .flatMap(URL.init(string:))
-        private let updaterController: SPUStandardUpdaterController
+        private let updaterController: SPUStandardUpdaterController?
         private var cancellable: AnyCancellable?
 
         private(set) var canCheckForUpdates = false
+        var isUpdaterActive: Bool { updaterController != nil }
 
         init() {
-            updaterController = SPUStandardUpdaterController(
+            // The service container is built before applicationDidFinishLaunching.
+            // Sparkle starts network requests and persists update dates during init.
+            guard !TestEnvironment.suppressPermissionPrompts else {
+                self.updaterController = nil
+                return
+            }
+            let updaterController = SPUStandardUpdaterController(
                 startingUpdater: true,
                 updaterDelegate: nil,
                 userDriverDelegate: nil
             )
+            self.updaterController = updaterController
             updaterController.updater.updateCheckInterval = SaneVideoUpdateCheckFrequency.normalizedInterval(from: updaterController.updater.updateCheckInterval)
             cancellable = updaterController.updater.publisher(for: \.canCheckForUpdates)
                 .sink { [weak self] value in
@@ -60,6 +68,7 @@
         }
 
         func checkForUpdates() {
+            guard let updaterController else { return }
             Task { @MainActor in
                 guard await hasLiveAppcastFeed() else {
                     ServiceContainer.shared.toastManager.show(
@@ -74,13 +83,16 @@
         }
 
         var automaticallyChecksForUpdates: Bool {
-            get { updaterController.updater.automaticallyChecksForUpdates }
-            set { updaterController.updater.automaticallyChecksForUpdates = newValue }
+            get { updaterController?.updater.automaticallyChecksForUpdates ?? false }
+            set { updaterController?.updater.automaticallyChecksForUpdates = newValue }
         }
 
         var updateCheckFrequency: SaneVideoUpdateCheckFrequency {
-            get { SaneVideoUpdateCheckFrequency.resolve(updateCheckInterval: updaterController.updater.updateCheckInterval) }
-            set { updaterController.updater.updateCheckInterval = newValue.interval }
+            get {
+                guard let updaterController else { return .daily }
+                return SaneVideoUpdateCheckFrequency.resolve(updateCheckInterval: updaterController.updater.updateCheckInterval)
+            }
+            set { updaterController?.updater.updateCheckInterval = newValue.interval }
         }
 
         private func hasLiveAppcastFeed() async -> Bool {

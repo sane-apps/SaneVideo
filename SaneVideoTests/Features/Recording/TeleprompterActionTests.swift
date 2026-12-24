@@ -128,17 +128,6 @@ struct TeleprompterActionTests {
     func cameraStartFailureReturnsToIdle() async throws {
         let toastManager = ServiceContainer.shared.toastManager
         toastManager.clear()
-        let originalHardwareFlag = ProcessInfo.processInfo.environment["SANEVIDEO_ENABLE_HARDWARE_TESTS"]
-
-        setenv("SANEVIDEO_ENABLE_HARDWARE_TESTS", "1", 1)
-        defer {
-            if let originalHardwareFlag {
-                setenv("SANEVIDEO_ENABLE_HARDWARE_TESTS", originalHardwareFlag, 1)
-            } else {
-                unsetenv("SANEVIDEO_ENABLE_HARDWARE_TESTS")
-            }
-        }
-
         let mockCamera = CameraServiceProtocolMock()
         mockCamera.lastError = .cameraPermissionDenied
         mockCamera.startHandler = {
@@ -148,7 +137,9 @@ struct TeleprompterActionTests {
         let appState = AppState()
         appState.cameraState = CameraState(
             cameraService: mockCamera,
-            audioService: MockAudioService(permissionManager: ServiceContainer.shared.permissionManager)
+            audioService: MockAudioService(permissionManager: ServiceContainer.shared.permissionManager),
+            usePermissionlessTestFastPath: false,
+            cameraAuthorizationStatus: { .denied }
         )
 
         appState.cameraEnabled = true
@@ -165,21 +156,11 @@ struct TeleprompterActionTests {
 
     @Test("Camera toggle uses the shared camera intent path")
     func cameraToggleUsesSharedIntent() async throws {
-        let originalHardwareFlag = ProcessInfo.processInfo.environment["SANEVIDEO_ENABLE_HARDWARE_TESTS"]
-
-        setenv("SANEVIDEO_ENABLE_HARDWARE_TESTS", "1", 1)
-        defer {
-            if let originalHardwareFlag {
-                setenv("SANEVIDEO_ENABLE_HARDWARE_TESTS", originalHardwareFlag, 1)
-            } else {
-                unsetenv("SANEVIDEO_ENABLE_HARDWARE_TESTS")
-            }
-        }
-
         let mockCamera = CameraServiceProtocolMock()
         mockCamera.startHandler = {
             await MainActor.run {
                 mockCamera.isActive = true
+                mockCamera.hasVideoSignal = true
                 mockCamera.isActivePublisherSubject.send(true)
             }
         }
@@ -187,7 +168,9 @@ struct TeleprompterActionTests {
         let appState = AppState()
         appState.cameraState = CameraState(
             cameraService: mockCamera,
-            audioService: MockAudioService(permissionManager: ServiceContainer.shared.permissionManager)
+            audioService: MockAudioService(permissionManager: ServiceContainer.shared.permissionManager),
+            usePermissionlessTestFastPath: false,
+            cameraAuthorizationStatus: { .authorized }
         )
 
         appState.toggleCamera()

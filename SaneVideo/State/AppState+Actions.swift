@@ -290,7 +290,9 @@ extension AppState {
 
     func toggleCamera() {
         cameraEnabled = !(cameraEnabled || cameraState.isActive)
-        UserDefaults.standard.set(cameraEnabled, forKey: AppState.cameraWantedKey)
+        if !isTesting {
+            UserDefaults.standard.set(cameraEnabled, forKey: AppState.cameraWantedKey)
+        }
     }
 
     func toggleMic() {

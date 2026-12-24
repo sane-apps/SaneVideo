@@ -77,7 +77,7 @@ final class ProjectStore: ProjectStoreProtocol {
                     at: directory,
                     includingPropertiesForKeys: [.contentModificationDateKey],
                     options: [.skipsHiddenFiles]
-                ).filter { $0.pathExtension == "svproj" }
+                ).filter { $0.pathExtension == "svproj" && Self.isRegularProjectFile($0) }
 
                 projectFiles.sort { url1, url2 in
                     let date1 = (try? url1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
@@ -108,6 +108,7 @@ final class ProjectStore: ProjectStoreProtocol {
                             if FileManager.default.fileExists(atPath: backupURL.path) {
                                 AppLogger.project.info("Attempting to load from backup: \(backupURL.lastPathComponent)")
                                 do {
+                                    guard Self.isRegularProjectFile(backupURL) else { continue }
                                     let backupData = try Data(contentsOf: backupURL)
                                     let rawProject = try await MainActor.run {
                                         try JSONDecoder().decode(VideoProject.self, from: backupData)
@@ -149,20 +150,11 @@ final class ProjectStore: ProjectStoreProtocol {
                     } catch {
                         let errorDetails = "\(error.localizedDescription) (type: \(type(of: error)))"
                         
-                        // The file may have been deleted between listing and reading.
-                        let nsError = error as NSError
-                        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError {
-                            AppLogger.project.warning("⚠️ Project file not found (deleted after listing): \(fileURL.lastPathComponent)")
-                            AppLogger.uiLog.warning("Project file missing: \(fileURL.lastPathComponent) - file was deleted or moved")
+                        // Temporary access failures are not evidence of corrupt data.
+                        guard error is DecodingError, Self.isRegularProjectFile(fileURL) else {
+                            AppLogger.project.warning("Project unavailable. Keeping local files in place.")
                             continue
                         }
-                        
-                        if !fileManager.fileExists(atPath: fileURL.path) {
-                            AppLogger.project.warning("⚠️ Project file not found (deleted during read): \(fileURL.lastPathComponent)")
-                            AppLogger.uiLog.warning("Project file missing: \(fileURL.lastPathComponent) - file was deleted or moved")
-                            continue
-                        }
-                        
                         AppLogger.project.error("❌ Failed to load project at \(fileURL.path): \(errorDetails)")
                         AppLogger.uiLog.error("Project corruption detected: \(fileURL.lastPathComponent) - \(errorDetails)")
 
@@ -170,6 +162,7 @@ final class ProjectStore: ProjectStoreProtocol {
                         if fileManager.fileExists(atPath: backupURL.path) {
                             AppLogger.project.info("Attempting to load from backup: \(backupURL.lastPathComponent)")
                             do {
+                                guard Self.isRegularProjectFile(backupURL) else { continue }
                                 let backupData = try Data(contentsOf: backupURL)
                                 let rawProject = try await MainActor.run {
                                     try JSONDecoder().decode(VideoProject.self, from: backupData)
@@ -189,6 +182,7 @@ final class ProjectStore: ProjectStoreProtocol {
                                     ServiceContainer.shared.toastManager.show("✅ Project recovered from backup: \(fileURL.lastPathComponent)", type: .success)
                                 }
                             } catch {
+                                guard error is DecodingError else { continue }
                                 let backupError = "\(error.localizedDescription) (type: \(type(of: error)))"
                                 AppLogger.project.error("Backup also failed to load: \(backupError)")
                                 AppLogger.uiLog.error("Project recovery failed: \(fileURL.lastPathComponent) - backup also corrupted: \(backupError)")
@@ -344,6 +338,11 @@ final class ProjectStore: ProjectStoreProtocol {
 
     // MARK: - Corruption Handling
 
+    private static func isRegularProjectFile(_ url: URL) -> Bool {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return attributes?[.type] as? FileAttributeType == .typeRegular
+    }
+
     /// Moves a corrupted project file to a quarantine folder to prevent repeated error toasts on launch.
     /// The file is moved (not deleted) so users can attempt manual recovery if needed.
     private func quarantineCorruptedFile(_ fileURL: URL) {
@@ -355,6 +354,12 @@ final class ProjectStore: ProjectStoreProtocol {
                 try fileManager.createDirectory(at: quarantineDir, withIntermediateDirectories: true)
             }
 
+            let info = try fileManager.attributesOfItem(atPath: quarantineDir.path)
+            guard info[.type] as? FileAttributeType == .typeDirectory,
+                  Self.isRegularProjectFile(fileURL) else {
+                AppLogger.project.warning("Quarantine unavailable. Keeping project and backup in place.")
+                return
+            }
             let timestamp = ISO8601DateFormatter().string(from: Date())
                 .replacingOccurrences(of: ":", with: "-")
             let quarantineName = "\(timestamp)_\(fileURL.lastPathComponent)"
@@ -370,10 +375,7 @@ final class ProjectStore: ProjectStoreProtocol {
             }
         } catch {
             // If quarantine fails, try to just delete the file to prevent repeated toasts
-            AppLogger.project.warning("Failed to quarantine, attempting delete: \(error.localizedDescription)")
-            try? fileManager.removeItem(at: fileURL)
-            let backupURL = fileURL.appendingPathExtension("backup")
-            try? fileManager.removeItem(at: backupURL)
+            AppLogger.project.warning("Quarantine failed. Preserving project and backup: \(error.localizedDescription)")
         }
     }
 }

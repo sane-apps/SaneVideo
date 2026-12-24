@@ -1,5 +1,4 @@
-// One-time removal of data from removed features, against a temp Application Support folder and a
-// throwaway UserDefaults suite. (It also deletes the app's old API-key keychain item, as the app does.)
+// Exercise the migration with a temporary directory, unique defaults and a recording closure.
 
 import Foundation
 @testable import SaneVideo
@@ -65,7 +64,9 @@ struct LegacyDataCleanupTests {
         defer { sandbox.tearDown() }
         try sandbox.seedLegacyData()
 
-        LegacyDataCleanup.runOnce(defaults: sandbox.defaults, fileManager: sandbox.fileManager)
+        var removedServices: [String] = []
+        LegacyDataCleanup.runOnce(defaults: sandbox.defaults, fileManager: sandbox.fileManager) { removedServices.append($0) }
+        #expect(removedServices == [(Bundle.main.bundleIdentifier ?? "com.sanevideo.app") + ".apikeys"])
 
         #expect(!FileManager.default.fileExists(atPath: sandbox.whisperModels.path))
         #expect(FileManager.default.fileExists(atPath: sandbox.keptFile.path))
@@ -74,14 +75,16 @@ struct LegacyDataCleanupTests {
         #expect(sandbox.defaults.string(forKey: "unrelated") == "keep")
     }
 
-    @Test("Runs only once: later launches leave new data alone")
+    @Test("Later launches leave new data and credentials alone")
     func runsOnlyOnce() throws {
         let sandbox = try makeSandbox()
         defer { sandbox.tearDown() }
-        LegacyDataCleanup.runOnce(defaults: sandbox.defaults, fileManager: sandbox.fileManager)
+        var requests = 0
+        LegacyDataCleanup.runOnce(defaults: sandbox.defaults, fileManager: sandbox.fileManager) { _ in requests += 1 }
 
         try sandbox.seedLegacyData()
-        LegacyDataCleanup.runOnce(defaults: sandbox.defaults, fileManager: sandbox.fileManager)
+        LegacyDataCleanup.runOnce(defaults: sandbox.defaults, fileManager: sandbox.fileManager) { _ in requests += 1 }
+        #expect(requests == 1)
 
         #expect(FileManager.default.fileExists(atPath: sandbox.whisperModels.path))
         #expect(sandbox.defaults.string(forKey: "TranscriptionEngine") == "whisperKit")

@@ -9,20 +9,12 @@ import Testing
 @MainActor
 struct CameraConcurrencyRegressionTests {
     @Test("Mirroring defaults off and persists under the preview's key")
-    func mirroringPreferenceDefaultsOffAndPersists() {
+    func mirroringPreferenceDefaultsOffAndPersists() throws {
         let key = CameraPreviewMirroring.appStorageKey
-        let defaults = UserDefaults.standard
-        let oldValue = defaults.object(forKey: key)
-        defer {
-            if let oldValue {
-                defaults.set(oldValue, forKey: key)
-            } else {
-                defaults.removeObject(forKey: key)
-            }
-        }
-
-        defaults.removeObject(forKey: key)
-        let prefs = UserPreferences()
+        let suiteName = "CameraPreviewTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let prefs = UserPreferences(cameraDefaults: defaults)
 
         #expect(!CameraPreviewMirroring.defaultIsMirrored)
         #expect(!prefs.mirrorCameraPreview, "Fresh installs should show a non-mirrored camera")

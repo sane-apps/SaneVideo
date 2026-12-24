@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import CoreMedia
+import Darwin
 import VideoToolbox
 
 @MainActor
@@ -15,8 +16,12 @@ class ExportEngine: ExportServiceProtocol {
 
     private var currentExportTask: Task<URL, Error>?
 
-    class ExportSessionState: @unchecked Sendable {
-        var isCancelled: Bool = false
+    final class ExportSessionState: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cancelled = false
+
+        var isCancelled: Bool { lock.withLock { cancelled } }
+        func cancel() { lock.withLock { cancelled = true } }
     }
 
     private var currentExportState: ExportSessionState?
@@ -49,6 +54,12 @@ class ExportEngine: ExportServiceProtocol {
             throw ExportError.alreadyExporting
         }
 
+        guard outputURL.isFileURL,
+              !FileManager.default.fileExists(atPath: outputURL.path),
+              (try? FileManager.default.destinationOfSymbolicLink(atPath: outputURL.path)) == nil else {
+            throw CocoaError(.fileWriteFileExists)
+        }
+
         try validateDiskSpace(for: project, settings: settings, outputURL: outputURL)
 
         isExporting = true
@@ -70,12 +81,17 @@ class ExportEngine: ExportServiceProtocol {
         currentExportTask = exportTask
 
         do {
-            let resultURL = try await exportTask.value
-            try await handleExportCompletion(outputURL: resultURL, error: nil)
+            let resultURL = try await withTaskCancellationHandler {
+                try await exportTask.value
+            } onCancel: {
+                state.cancel()
+                exportTask.cancel()
+            }
+            handleExportCompletion(error: nil)
             progressHandler(1.0)
             return resultURL
         } catch {
-            try await handleExportCompletion(outputURL: outputURL, error: error)
+            handleExportCompletion(error: error)
             throw error
         }
     }
@@ -127,7 +143,7 @@ class ExportEngine: ExportServiceProtocol {
         }
 
         let videoSettings: [String: Any] = [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferPixelFormatTypeKey as String: Self.readerPixelFormat(for: settings),
             kCVPixelBufferIOSurfacePropertiesKey as String: [:] // Essential for performance
         ]
         let readerVideoOutput = AVAssetReaderVideoCompositionOutput(
@@ -166,13 +182,20 @@ class ExportEngine: ExportServiceProtocol {
             }
         }
 
-        // Write in the temp folder, then move into place, so partial files and AVFoundation's own
-        // scratch files never appear in the user's Exports folder.
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(UUID().uuidString).\(outputURL.pathExtension)")
-
-        if FileManager.default.fileExists(atPath: tempURL.path) {
-            try FileManager.default.removeItem(at: tempURL)
+        // Stage on the output volume. Only this newly allocated scratch directory
+        // belongs to the export, including after cancellation or writer failure.
+        let manager = FileManager.default
+        let staging = try manager.url(
+            for: .itemReplacementDirectory, in: .userDomainMask,
+            appropriateFor: outputURL, create: true
+        )
+        let tempURL = staging.appendingPathComponent("render").appendingPathExtension(outputURL.pathExtension)
+        defer {
+            try? manager.removeItem(at: tempURL)
+            // Leave an unexpected file in place instead of recursively deleting it.
+            staging.withUnsafeFileSystemRepresentation { path in
+                if let path { _ = rmdir(path) }
+            }
         }
 
         // Use MOV container for alpha-supporting codecs (HEVC with Alpha, ProRes 4444)
@@ -227,6 +250,12 @@ class ExportEngine: ExportServiceProtocol {
             }
         }
 
+        defer {
+            if reader.status == .reading { reader.cancelReading() }
+            if writer.status == .writing { writer.cancelWriting() }
+        }
+
+        guard !Task.isCancelled, !isCancelled else { throw ExportError.cancelled }
         guard reader.startReading() else {
             throw reader.error ?? ExportError.unknown
         }
@@ -309,7 +338,7 @@ class ExportEngine: ExportServiceProtocol {
                                 publishProgress(currentProgress)
                             }
                         } else {
-                            progressState.exportError = uncheckedWriter.writer.error
+                            progressState.exportError = uncheckedWriter.writer.error ?? ExportError.unknown
                             videoInput.markAsFinished()
                             group.leave()
                             shouldContinue = false
@@ -346,7 +375,7 @@ class ExportEngine: ExportServiceProtocol {
 
                         if let buffer = audioOutput.copyNextSampleBuffer() {
                             if !audioInput.append(buffer) {
-                                progressState.exportError = uncheckedWriter.writer.error
+                                progressState.exportError = uncheckedWriter.writer.error ?? ExportError.unknown
                                 audioInput.markAsFinished()
                                 group.leave()
                                 shouldContinue = false
@@ -363,69 +392,75 @@ class ExportEngine: ExportServiceProtocol {
             }
         }
 
-        let finishWritingTimeout: TimeInterval = 60.0
+        // Completion and timeout contend for one result. Cancel the timer when
+        // writing finishes so it releases the encoder before the next export.
+        final class FinishGate: @unchecked Sendable {
+            private let lock = NSLock()
+            private var finished = false
 
-        return try await withCheckedThrowingContinuation { continuation in
-            nonisolated(unsafe) let finalizeExport: @Sendable () -> Void = {
-                // Use uncheckedWriter/uncheckedReader directly to avoid
-                // capturing non-Sendable AVAssetWriter/AVAssetReader in @Sendable closures
-
-                if let error = progressState.exportError {
-                    continuation.resume(throwing: error)
-                    return
+            func claim() -> Bool {
+                lock.withLock {
+                    guard !finished else { return false }
+                    finished = true
+                    return true
                 }
+            }
+        }
 
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            group.notify(queue: processingQueue) { @Sendable in
                 if sessionState?.isCancelled == true {
-                    uncheckedReader.reader.cancelReading()
-                    uncheckedWriter.writer.cancelWriting()
                     continuation.resume(throwing: ExportError.cancelled)
                     return
                 }
+                if let error = progressState.exportError ?? uncheckedReader.reader.error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                guard uncheckedReader.reader.status == .completed else {
+                    continuation.resume(throwing: ExportError.unknown)
+                    return
+                }
 
-                // Add timeout to finishWriting to prevent indefinite hangs
-                // Use nonisolated(unsafe) to safely share state across closures on same queue
-                nonisolated(unsafe) var finishCompleted = false
-                nonisolated(unsafe) var timeoutWorkItem: DispatchWorkItem?
-                timeoutWorkItem = DispatchWorkItem {
-                    guard !finishCompleted else { return }
-                    AppLogger.export.error("❌ Export finishWriting timed out after \(finishWritingTimeout)s")
+                let gate = FinishGate()
+                let timer = DispatchSource.makeTimerSource(queue: processingQueue)
+                timer.schedule(deadline: .now() + 60)
+                timer.setEventHandler { @Sendable in
+                    guard gate.claim() else { return }
+                    timer.cancel()
                     uncheckedWriter.writer.cancelWriting()
                     continuation.resume(throwing: ExportError.timeout)
                 }
-
-                processingQueue.asyncAfter(deadline: .now() + finishWritingTimeout, execute: timeoutWorkItem!)
-
-                // Use uncheckedWriter to avoid Sendable warning in completion closure
-                nonisolated(unsafe) let completeFinishWriting: @Sendable () -> Void = {
-                    finishCompleted = true
-                    timeoutWorkItem?.cancel()
-
+                timer.resume()
+                uncheckedWriter.writer.finishWriting { @Sendable in
+                    guard gate.claim() else { return }
+                    timer.cancel()
                     if uncheckedWriter.writer.status == .completed {
-                        // Atomic rename: move temp file to final destination
-                        do {
-                            if FileManager.default.fileExists(atPath: outputURL.path) {
-                                try FileManager.default.removeItem(at: outputURL)
-                            }
-                            try FileManager.default.moveItem(at: tempURL, to: outputURL)
-                            continuation.resume(returning: outputURL)
-                        } catch {
-                            try? FileManager.default.removeItem(at: tempURL)
-                            continuation.resume(throwing: error)
-                        }
+                        continuation.resume()
                     } else {
-                        try? FileManager.default.removeItem(at: tempURL)
                         continuation.resume(throwing: uncheckedWriter.writer.error ?? ExportError.unknown)
                     }
                 }
-
-                uncheckedWriter.writer.finishWriting(completionHandler: completeFinishWriting)
             }
-
-            group.notify(queue: processingQueue, execute: finalizeExport)
         }
+
+        guard !Task.isCancelled, !isCancelled else { throw ExportError.cancelled }
+        // Output names are chosen to be unused. A late collision must also
+        // leave the other file in place. moveItem refuses an occupied path.
+        try FileManager.default.moveItem(at: tempURL, to: outputURL)
+        return outputURL
     }
 
     // MARK: - Helpers
+
+    // Opaque HEVC accepts 4:2:0 directly. At 3840 x 2160 this avoids queuing
+    // 32 MiB BGRA frames for conversion by the writer. Keep alpha as BGRA.
+    static func readerPixelFormat(for settings: SaneExportSettings) -> OSType {
+        if settings.resolution == .uhd4K && settings.codec == .hevc {
+            return kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        }
+        return kCVPixelFormatType_32BGRA
+    }
 
     private func getProfileLevel(for codec: AVVideoCodecType) -> CFString? {
         switch codec {
@@ -473,7 +508,8 @@ class ExportEngine: ExportServiceProtocol {
         }
     }
 
-    private func handleExportCompletion(outputURL: URL, error: Error?) async throws {
+    private func handleExportCompletion(error: Error?) {
+        currentExportState = nil
         isExporting = false
         currentExportTask = nil
 
@@ -500,9 +536,6 @@ class ExportEngine: ExportServiceProtocol {
         }
 
         if let error {
-            if FileManager.default.fileExists(atPath: outputURL.path) {
-                try? FileManager.default.removeItem(at: outputURL)
-            }
             AppLogger.export.error("❌ Export finished with error: \(error)")
         } else {
             progress = 1.0
@@ -512,7 +545,7 @@ class ExportEngine: ExportServiceProtocol {
 
     func cancelExport() {
         guard isExporting else { return }
-        currentExportState?.isCancelled = true
+        currentExportState?.cancel()
         currentExportTask?.cancel()
         // Completion logic handles the cleanup
     }

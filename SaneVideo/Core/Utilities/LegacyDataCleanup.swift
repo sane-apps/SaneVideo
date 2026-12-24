@@ -5,12 +5,19 @@ import Security
 enum LegacyDataCleanup {
     private static let doneKey = "LegacyDataCleanup.v1"
 
-    static func runOnce(defaults: UserDefaults = .standard, fileManager: FileManager = .default) {
+    static func runOnce() {
+        guard !TestEnvironment.suppressPermissionPrompts else { return }
+        runOnce(defaults: .standard, fileManager: .default) { service in
+            SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary)
+        }
+    }
+
+    // Callers with a sandbox must supply all three dependencies, including the Keychain operation.
+    static func runOnce(defaults: UserDefaults, fileManager: FileManager, removeUploadKeys: (String) -> Void) {
         guard !defaults.bool(forKey: doneKey) else { return }
 
-        // YouTube upload credentials (API Keys settings, removed in 1.1).
         let service = (Bundle.main.bundleIdentifier ?? "com.sanevideo.app") + ".apikeys"
-        SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary)
+        removeUploadKeys(service)
 
         // WhisperKit models (~1 GB); captions now use Apple's speech engine or Parakeet.
         if let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {

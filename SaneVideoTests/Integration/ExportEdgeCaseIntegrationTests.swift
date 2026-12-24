@@ -340,3 +340,38 @@ final class ExportEdgeCaseIntegrationTests: XCTestCase {
         case noVideoTrack
     }
 }
+
+final class ExportSafetyTests: XCTestCase {
+    @MainActor
+    func testFailedExportPreservesExistingFileAndFolder() async throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try manager.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? manager.removeItem(at: root) }
+        let state = ProjectState()
+        state.startNewProject()
+        state.addTrack(type: .video, name: "Missing track")
+        state.addClip(VideoClip(
+            url: root.appendingPathComponent("absent.mp4"),
+            duration: CMTime(seconds: 1, preferredTimescale: 600), startTime: .zero
+        ))
+        let project = try XCTUnwrap(state.currentProject)
+        let marker = Data("existing content".utf8)
+        for isFolder in [false, true] {
+            let destination = root.appendingPathComponent(isFolder ? "folder.mp4" : "file.mp4")
+            if isFolder { try manager.createDirectory(at: destination, withIntermediateDirectories: false) }
+            let existing = isFolder ? destination.appendingPathComponent("existing") : destination
+            try marker.write(to: existing, options: .withoutOverwriting)
+            let engine = ExportEngine()
+            do {
+                _ = try await engine.export(
+                    project: project, settings: SaneExportSettings(resolution: .hd720), outputURL: destination
+                ) { _ in }
+                XCTFail("Export should fail")
+            } catch {
+                XCTAssertFalse(engine.isExporting)
+            }
+            XCTAssertEqual(try Data(contentsOf: existing), marker)
+        }
+    }
+}

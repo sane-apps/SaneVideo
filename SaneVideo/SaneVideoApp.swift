@@ -768,6 +768,7 @@ enum AppLifecyclePolicy {
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
+        guard !TestEnvironment.isTesting else { return }
         WelcomeSheetResidue.purge()
         LegacyDataCleanup.runOnce()
 

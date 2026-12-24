@@ -191,6 +191,39 @@ struct ProjectStoreBackupRecoveryTests {
         #expect(!loadedProjects.contains(where: { $0.id == projectId }))
     }
 
+    @Test("Unavailable quarantine keeps both the original and backup for recovery")
+    func unavailableQuarantinePreservesData() async throws {
+        let root = Self.createTempDir()
+        defer { Self.cleanupTempDir(root) }
+        let store = ProjectStore(rootDirectory: root)
+        let main = root.appendingPathComponent(UUID().uuidString + ".svproj")
+        let backup = main.appendingPathExtension("backup")
+        let original = Data("invalid primary record".utf8)
+        let previous = Data("invalid backup record".utf8)
+        try original.write(to: main, options: .withoutOverwriting)
+        try previous.write(to: backup, options: .withoutOverwriting)
+        let blocker = root.appendingPathComponent(".quarantine")
+        try Data([1]).write(to: blocker, options: .withoutOverwriting)
+        let loaded = try await store.loadProjects()
+        #expect(loaded.isEmpty)
+        #expect((try? Data(contentsOf: main)) == original)
+        #expect((try? Data(contentsOf: backup)) == previous)
+        #expect((try? Data(contentsOf: blocker)) == Data([1]))
+    }
+
+    @Test("A directory with a project extension is never moved or recovered over")
+    func skipFoldersWithProjectExtension() async throws {
+        let root = Self.createTempDir()
+        defer { Self.cleanupTempDir(root) }
+        let folder = root.appendingPathComponent(UUID().uuidString + ".svproj", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let original = folder.appendingPathComponent("untouched")
+        try Data([2]).write(to: original, options: .withoutOverwriting)
+        let loaded = try await ProjectStore(rootDirectory: root).loadProjects()
+        #expect(loaded.isEmpty)
+        #expect((try? Data(contentsOf: original)) == Data([2]))
+    }
+
     // MARK: - Delete Cleanup Tests
 
     @Test("Delete removes backup file")

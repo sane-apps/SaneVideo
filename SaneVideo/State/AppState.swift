@@ -384,7 +384,6 @@ class AppState {
                 at: outputDirectory,
                 withIntermediateDirectories: true
             )
-            try? FileManager.default.removeItem(at: outputURL)
 
             let settings = SaneExportSettings(
                 codec: .hevc,

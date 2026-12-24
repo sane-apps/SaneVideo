@@ -163,6 +163,7 @@ class ProjectState {
     // MARK: - Internal Properties
 
     private let projectStore: ProjectStoreProtocol
+    let magneticTimelineEnabled: () -> Bool
 
     // Debounce state for preventing duplicate imports (internal for use in extensions)
     var lastImportedURL: URL?
@@ -195,7 +196,13 @@ class ProjectState {
 
     // MARK: - Initialization
 
-    init(projectStore: ProjectStoreProtocol? = nil) {
+    init(
+        projectStore: ProjectStoreProtocol? = nil,
+        magneticTimelineEnabled: @escaping () -> Bool = {
+            UserDefaults.standard.object(forKey: "magneticTimeline") as? Bool ?? true
+        }
+    ) {
+        self.magneticTimelineEnabled = magneticTimelineEnabled
         self.projectStore = projectStore ?? ServiceContainer.shared.projectStore
 
         // Skip auto-loading in UI tests to prevent race conditions with bootstrap

@@ -7,8 +7,7 @@ import SwiftUI
 extension ProjectState {
 
     func recalculateStartTimes(in timeline: inout Timeline) {
-        // Read UserDefaults directly; @AppStorage does not work inside a function.
-        let magneticTimeline = UserDefaults.standard.object(forKey: "magneticTimeline") as? Bool ?? true
+        let magneticTimeline = magneticTimelineEnabled()
 
         for (trackIndex, track) in timeline.tracks.enumerated() {
             var mutableTrack = track

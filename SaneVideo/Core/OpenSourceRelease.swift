@@ -19,7 +19,9 @@ enum OpenSourceRelease {
     @MainActor
     static func activate() {
         SetappIntegration.activate()
-        UserDefaults.standard.set(true, forKey: "SANEAPPS_OPEN_SOURCE")
+        if !TestEnvironment.isTesting {
+            UserDefaults.standard.set(true, forKey: "SANEAPPS_OPEN_SOURCE")
+        }
         setenv("SANEAPPS_FORCE_PRO_MODE", "1", 1)
         #if !APP_STORE && !SETAPP
             SaneVideoDirectSupport.install()

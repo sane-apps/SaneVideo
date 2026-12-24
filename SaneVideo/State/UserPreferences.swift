@@ -56,8 +56,7 @@ class UserPreferences {
   @ObservationIgnored @AppStorage("RecordingResolution") private var _recordingResolution: String =
     SaneExportSettings.ExportResolution.hd1080.rawValue
   @ObservationIgnored @AppStorage("RecordingFPS") private var _recordingFPS: Double = 60.0
-  @ObservationIgnored @AppStorage(CameraPreviewMirroring.appStorageKey) private var _mirrorCameraPreview:
-    Bool = CameraPreviewMirroring.defaultIsMirrored
+  @ObservationIgnored @AppStorage private var _mirrorCameraPreview: Bool
 
   // AppStorage cannot store AVVideoCodecType directly.
   var defaultAVCodec: AVVideoCodecType {
@@ -113,7 +112,13 @@ class UserPreferences {
     }
   }
 
-  init() {}
+  init(cameraDefaults: UserDefaults? = nil) {
+    __mirrorCameraPreview = AppStorage(
+      wrappedValue: CameraPreviewMirroring.defaultIsMirrored,
+      CameraPreviewMirroring.appStorageKey,
+      store: cameraDefaults
+    )
+  }
 
   // MARK: - Cache Management
 

@@ -127,6 +127,15 @@ final class ExportPipelineIntegrationTests: XCTestCase {
 
         let exportedAsset = try await verifyExportedFile(at: outputURL)
 
+        let dimensions = try await getVideoDimensions(from: exportedAsset)
+        XCTAssertEqual(dimensions, settings.renderSize)
+        let tracks = try await exportedAsset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let rate = try await track.load(.nominalFrameRate)
+        XCTAssertEqual(rate, settings.frameRate, accuracy: 0.5)
+        if testAssetURL.lastPathComponent == "test_silence.mp4" {
+            try await checkColorBars(in: exportedAsset)
+        }
         let exportedDuration = try await exportedAsset.load(.duration)
         let originalAsset = AVURLAsset(url: testAssetURL)
         let originalDuration = try await originalAsset.load(.duration)
@@ -139,6 +148,44 @@ final class ExportPipelineIntegrationTests: XCTestCase {
         )
 
         XCTAssertEqual(lastProgress, 1.0, accuracy: 0.01, "Progress should reach 100%")
+    }
+
+    @MainActor
+    func testOnlyOpaque4KHEVCUsesBiPlanarFrames() {
+        var settings = SaneExportSettings()
+        XCTAssertEqual(ExportEngine.readerPixelFormat(for: settings), kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
+        settings.aspectRatio = .vertical9x16
+        XCTAssertEqual(ExportEngine.readerPixelFormat(for: settings), kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
+        for codec in [AVVideoCodecType.hevcWithAlpha, .h264] {
+            settings.codec = codec
+            XCTAssertEqual(ExportEngine.readerPixelFormat(for: settings), kCVPixelFormatType_32BGRA)
+        }
+        settings.codec = .hevc
+        settings.resolution = .hd1080
+        XCTAssertEqual(ExportEngine.readerPixelFormat(for: settings), kCVPixelFormatType_32BGRA)
+    }
+
+    // The bundled synthetic clip has saturated red, green and blue patches.
+    // Decode a real output frame so an empty or grayscale 4K movie cannot pass.
+    private func checkColorBars(in asset: AVAsset) async throws {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.maximumSize = CGSize(width: 64, height: 36)
+        let (frame, _) = try await generator.image(at: CMTime(seconds: 0.5, preferredTimescale: 600))
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 64, height: 36, bitsPerComponent: 8, bytesPerRow: 64 * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        ))
+        context.draw(frame, in: CGRect(x: 0, y: 0, width: 64, height: 36))
+        let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        for channel in 0 ..< 3 {
+            let matches = stride(from: 0, to: 64 * 36 * 4, by: 4).filter { index in
+                pixels[index + channel] > 170
+                    && pixels[index + (channel + 1) % 3] < 80
+                    && pixels[index + (channel + 2) % 3] < 80
+            }
+            XCTAssertGreaterThan(matches.count, 20, "Missing a primary color in the exported test chart")
+        }
     }
 
     // MARK: - Resolution Tests

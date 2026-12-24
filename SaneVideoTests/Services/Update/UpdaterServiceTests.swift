@@ -6,6 +6,15 @@ import Foundation
 
 @Suite("UpdaterService Tests")
 struct UpdaterServiceTests {
+    @MainActor
+    @Test("Hosted tests cannot initiate update checks or persist Sparkle settings")
+    func updateChecksStayOffline() {
+        let service = UpdaterService()
+        #expect(!service.isUpdaterActive)
+        #expect(!service.canCheckForUpdates)
+        #expect(!service.automaticallyChecksForUpdates)
+        #expect(service.updateCheckFrequency == .daily)
+    }
 
     @MainActor
     @Test("UpdaterService accepts valid appcast feeds")

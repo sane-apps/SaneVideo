@@ -14,11 +14,6 @@ struct TimelineRegressionTests {
         CMTime(seconds: seconds, preferredTimescale: 600)
     }
 
-    /// Magnetic snapping is the default; skip if this test host has the user setting turned off.
-    static var magneticTimelineOn: Bool {
-        UserDefaults.standard.object(forKey: "magneticTimeline") as? Bool ?? true
-    }
-
     @Test("Fit zoom for a 7:47 recording fits the visible width")
     func fitZoomUsesVisibleWidthForLongRecordings() {
         let duration = Double(7 * 60 + 47)
@@ -128,21 +123,21 @@ struct TimelineRegressionTests {
         #expect(clip.originalTime(forEffectiveTime: time(3)).seconds == 5.0)
     }
 
-    @Test("Magnetic timeline closes the gap between clips", .enabled(if: TimelineRegressionTests.magneticTimelineOn))
+    @Test("A gap closes only when the magnetic timeline is on", arguments: [true, false])
     @MainActor
-    func magneticTimelineClosesGap() {
+    func magneticTimelineClosesGap(enabled: Bool) {
         let clip1 = VideoClip(url: videoURL, duration: time(5), startTime: .zero)
         let clip2 = VideoClip(url: videoURL, duration: time(5), startTime: time(10))
         var timeline = Timeline(tracks: [
             Track(name: "Test Track", type: .video, clips: [clip1, clip2], zIndex: 0)
         ])
 
-        ProjectState().recalculateStartTimes(in: &timeline)
+        ProjectState(magneticTimelineEnabled: { enabled }).recalculateStartTimes(in: &timeline)
 
-        #expect(timeline.tracks[0].clips[1].startTime.seconds == 5.0)
+        #expect(timeline.tracks[0].clips[1].startTime.seconds == (enabled ? 5.0 : 10.0))
     }
 
-    @Test("A Clean Up cut moves the next clip up so no gap is left", .enabled(if: TimelineRegressionTests.magneticTimelineOn))
+    @Test("A Clean Up cut moves the next clip up so no gap is left")
     @MainActor
     func cleanUpCutClosesGap() {
         var clip1 = VideoClip(url: videoURL, duration: time(10), startTime: .zero)
@@ -152,7 +147,7 @@ struct TimelineRegressionTests {
             Track(name: "Test Track", type: .video, clips: [clip1, clip2], zIndex: 0)
         ])
 
-        ProjectState().recalculateStartTimes(in: &timeline)
+        ProjectState(magneticTimelineEnabled: { true }).recalculateStartTimes(in: &timeline)
 
         #expect(timeline.tracks[0].clips[1].startTime.seconds == 7.0)
     }

@@ -34,11 +34,42 @@ final class DiskSpaceMonitor {
 
     // Thread-safe - no state access, can be called from any context
     nonisolated func verifyDiskSpace() throws {
-        guard let moviesDir = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first else { return }
+        guard let movies = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first else {
+            throw AppError.recordingEngineError("Cannot find Movies directory")
+        }
+        try verifyDiskSpace(in: movies)
+    }
 
+    // RecordingEngine creates Movies/SaneVideo/Recordings after countdown.
+    // On first run, measure its closest existing parent without creating it.
+    // Follow existing links so a redirected recording folder checks its own disk.
+    nonisolated func verifyDiskSpace(
+        in movies: URL,
+        availableBytes: (URL) throws -> Int64 = { directory in
+            let values = try directory.resourceValues(forKeys: [
+                .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey
+            ])
+            if let important = values.volumeAvailableCapacityForImportantUsage { return important }
+            if let available = values.volumeAvailableCapacity { return Int64(available) }
+            throw CocoaError(.fileReadUnknown)
+        }
+    ) throws {
         do {
-            let values = try moviesDir.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-            if let available = values.volumeAvailableCapacityForImportantUsage, available < minDiskSpace {
+            let app = movies.appendingPathComponent("SaneVideo", isDirectory: true)
+            var directory = movies.deletingLastPathComponent()
+            for folder in [movies, app, app.appendingPathComponent("Recordings", isDirectory: true)] {
+                do {
+                    _ = try FileManager.default.attributesOfItem(atPath: folder.path)
+                } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+                    break
+                }
+                let resolved = folder.resolvingSymlinksInPath()
+                guard try resolved.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true else {
+                    throw AppError.recordingEngineError("The recording destination is not a folder.")
+                }
+                directory = resolved
+            }
+            if try availableBytes(directory) < minDiskSpace {
                 throw AppError.recordingEngineError("Insufficient disk space. Please free up at least \(ByteCountFormatter.string(fromByteCount: minDiskSpace, countStyle: .file)).")
             }
         } catch let error as AppError {

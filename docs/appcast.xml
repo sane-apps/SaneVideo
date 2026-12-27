@@ -5,7 +5,34 @@
     <link>https://sanevideo.com/appcast.xml</link>
     <description>Most recent SaneVideo updates.</description>
     <language>en</language>
-                                                <item>
+                                                        <item>
+            <title>1.1.4</title>
+            <link>https://sanevideo.com/download</link>
+            <pubDate>Sun, 27 Dec 2026 14:41:54 -0500</pubDate>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                <h2>What's New</h2>
+                <ul>
+                <li>Captions and text boxes now export where you placed them in the editor. If you moved text by eye in an older project to make up for the difference, check it before you export.</li>
+                <li>SaneVideo waits for your recording to finish saving, even if you quit right after pressing Stop.</li>
+                <li>Videos with no sound export again.</li>
+                <li>Caption styles with a box behind the text now show the box in the editor and in the export.</li>
+                <li>SaneVideo checks free space on the drive where you save recordings.</li>
+                <li>A failed video export leaves existing files alone.</li>
+                <li>The export preset you pick stays selected. Before, the window could say Manual settings.</li>
+                <li>SaneVideo now quits properly when an update message is open.</li>
+                </ul>
+                ]]>
+            </description>
+            <enclosure url="https://dist.sanevideo.com/updates/SaneVideo-1.1.4.zip"
+                       sparkle:version="1109"
+                       sparkle:shortVersionString="1.1.4"
+                       length="16215825"
+                       type="application/octet-stream"
+                       sparkle:edSignature="thrNTMKg9TrW/43ZML1cdpeJJDh6kkhPDNpSp9YxYwzqDAbw01PymJVuEYaL9SwdmXPPOfzE8KBaSxrqYM7aCA=="/>
+        </item>
+<item>
             <title>1.1.2</title>
             <link>https://sanevideo.com/download</link>
             <pubDate>Thu, 17 Dec 2026 21:35:44 -0500</pubDate>

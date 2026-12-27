@@ -66,9 +66,15 @@ struct AppIntegrationTests {
             let delegate = AppDelegate()
             let save = SlowSave()
             let alert = NSAlert()
-            let session = NSApp.beginModalSession(for: alert.window)
-            #expect(delegate.deferModalQuit(NSApp) { save.requests += 1 })
-            NSApp.endModalSession(session)
+            alert.window.alphaValue = 0
+            do {
+                let session = NSApp.beginModalSession(for: alert.window)
+                defer {
+                    NSApp.endModalSession(session)
+                    alert.window.orderOut(nil)
+                }
+                #expect(delegate.deferModalQuit(NSApp) { save.requests += 1 })
+            }
             save.start(delegate)
             try? await Task.sleep(for: .milliseconds(150))
             #expect(save.requests == 0)
@@ -82,12 +88,18 @@ struct AppIntegrationTests {
             let delegate = AppDelegate()
             let save = SlowSave()
             let alert = NSAlert()
-            let session = NSApp.beginModalSession(for: alert.window)
-            #expect(delegate.deferModalQuit(NSApp) {
-                save.start(delegate)
-                if synchronous { save.start(delegate) }
-            })
-            NSApp.endModalSession(session)
+            alert.window.alphaValue = 0
+            do {
+                let session = NSApp.beginModalSession(for: alert.window)
+                defer {
+                    NSApp.endModalSession(session)
+                    alert.window.orderOut(nil)
+                }
+                #expect(delegate.deferModalQuit(NSApp) {
+                    save.start(delegate)
+                    if synchronous { save.start(delegate) }
+                })
+            }
             for _ in 0..<100 where save.calls == 0 { try? await Task.sleep(for: .milliseconds(10)) }
             #expect(save.calls == 1)
             if !synchronous { save.start(delegate) }
@@ -155,14 +167,26 @@ struct AppIntegrationTests {
             let first = NSAlert()
             let second = NSAlert()
             var retries = 0
-            let session = NSApp.beginModalSession(for: first.window)
-            #expect(delegate.deferModalQuit(NSApp) { retries += 1 })
-            NSApp.endModalSession(session)
-            let next = NSApp.beginModalSession(for: second.window)
-            try? await Task.sleep(for: .milliseconds(100))
-            #expect(NSApp.modalWindow === second.window)
-            #expect(NSApp.runModalSession(next) == .continue)
-            NSApp.endModalSession(next)
+            first.window.alphaValue = 0
+            do {
+                let session = NSApp.beginModalSession(for: first.window)
+                defer {
+                    NSApp.endModalSession(session)
+                    first.window.orderOut(nil)
+                }
+                #expect(delegate.deferModalQuit(NSApp) { retries += 1 })
+            }
+            second.window.alphaValue = 0
+            do {
+                let next = NSApp.beginModalSession(for: second.window)
+                defer {
+                    NSApp.endModalSession(next)
+                    second.window.orderOut(nil)
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+                #expect(NSApp.modalWindow === second.window)
+                #expect(NSApp.runModalSession(next) == .continue)
+            }
             try? await Task.sleep(for: .milliseconds(50))
             #expect(retries == 0)
         }
@@ -178,6 +202,8 @@ struct AppIntegrationTests {
                 let alert = NSAlert()
                 alert.messageText = "Fixture update check"
                 let window = alert.window
+                window.alphaValue = 0
+                defer { window.orderOut(nil) }
                 RunLoop.main.perform(inModes: [.modalPanel]) {
                     MainActor.assumeIsolated {
                         guard NSApp.modalWindow === window else { return }

@@ -61,19 +61,31 @@ struct AppIntegrationTests {
             }
         }
 
+        // AppKit can animate NSAlert back to full opacity. The delegate needs a
+        // real non-save modal window, without the alert chrome or its animation.
+        private func modalFixture() -> NSPanel {
+            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 8, height: 8),
+                                styleMask: .borderless, backing: .buffered, defer: false)
+            panel.animationBehavior = .none
+            panel.hasShadow = false
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.ignoresMouseEvents = true
+            panel.alphaValue = 0
+            print("Modal fixture window \(panel.windowNumber)")
+            return panel
+        }
+
         @Test("A second Quit before the modal retry owns the only pending save")
         func secondQuitBeforeRetry() async {
             let delegate = AppDelegate()
             let save = SlowSave()
-            let alert = NSAlert()
-            alert.window.animationBehavior = .none
-            alert.window.alphaValue = 0
-            print("Modal fixture window \(alert.window.windowNumber)")
+            let alert = modalFixture()
             do {
-                let session = NSApp.beginModalSession(for: alert.window)
+                let session = NSApp.beginModalSession(for: alert)
                 defer {
                     NSApp.endModalSession(session)
-                    alert.window.orderOut(nil)
+                    alert.orderOut(nil)
                 }
                 #expect(delegate.deferModalQuit(NSApp) { save.requests += 1 })
             }
@@ -89,15 +101,12 @@ struct AppIntegrationTests {
         func secondQuitDuringRetry(synchronous: Bool) async {
             let delegate = AppDelegate()
             let save = SlowSave()
-            let alert = NSAlert()
-            alert.window.animationBehavior = .none
-            alert.window.alphaValue = 0
-            print("Modal fixture window \(alert.window.windowNumber)")
+            let alert = modalFixture()
             do {
-                let session = NSApp.beginModalSession(for: alert.window)
+                let session = NSApp.beginModalSession(for: alert)
                 defer {
                     NSApp.endModalSession(session)
-                    alert.window.orderOut(nil)
+                    alert.orderOut(nil)
                 }
                 #expect(delegate.deferModalQuit(NSApp) {
                     save.start(delegate)
@@ -168,31 +177,25 @@ struct AppIntegrationTests {
         @Test("A second alert stays open and does not inherit the first alert's Quit")
         func quitDoesNotDismissSecondAlert() async {
             let delegate = AppDelegate()
-            let first = NSAlert()
-            let second = NSAlert()
+            let first = modalFixture()
+            let second = modalFixture()
             var retries = 0
-            first.window.animationBehavior = .none
-            first.window.alphaValue = 0
-            print("Modal fixture window \(first.window.windowNumber)")
             do {
-                let session = NSApp.beginModalSession(for: first.window)
+                let session = NSApp.beginModalSession(for: first)
                 defer {
                     NSApp.endModalSession(session)
-                    first.window.orderOut(nil)
+                    first.orderOut(nil)
                 }
                 #expect(delegate.deferModalQuit(NSApp) { retries += 1 })
             }
-            second.window.animationBehavior = .none
-            second.window.alphaValue = 0
-            print("Modal fixture window \(second.window.windowNumber)")
             do {
-                let next = NSApp.beginModalSession(for: second.window)
+                let next = NSApp.beginModalSession(for: second)
                 defer {
                     NSApp.endModalSession(next)
-                    second.window.orderOut(nil)
+                    second.orderOut(nil)
                 }
                 try? await Task.sleep(for: .milliseconds(100))
-                #expect(NSApp.modalWindow === second.window)
+                #expect(NSApp.modalWindow === second)
                 #expect(NSApp.runModalSession(next) == .continue)
             }
             try? await Task.sleep(for: .milliseconds(50))
@@ -207,12 +210,7 @@ struct AppIntegrationTests {
             let probe = Probe()
             let showAlert: @MainActor @Sendable () -> Void = {
                 let delegate = AppDelegate()
-                let alert = NSAlert()
-                alert.messageText = "Fixture update check"
-                let window = alert.window
-                window.animationBehavior = .none
-                window.alphaValue = 0
-                print("Modal fixture window \(window.windowNumber)")
+                let window = modalFixture()
                 defer { window.orderOut(nil) }
                 RunLoop.main.perform(inModes: [.modalPanel]) {
                     MainActor.assumeIsolated {
@@ -237,7 +235,7 @@ struct AppIntegrationTests {
                     }
                 }
                 RunLoop.main.add(timer, forMode: .modalPanel)
-                let result = alert.runModal()
+                let result = NSApp.runModal(for: window)
                 timer.invalidate()
                 #expect(result == .abort)
             }

@@ -6,8 +6,12 @@ All notable changes to SaneVideo are documented here.
 
 ## [1.1.4] - 2026-12-22
 
-- SaneVideo keeps using the camera you picked in the Devices menu. Before, it went back to the first camera after a recording, so the preview could go dark.
-- With a laptop's lid closed, SaneVideo picks a camera that can see you.
+Direct-download customers also get all the changes in 1.1.3 listed below.
+
+- SaneVideo checks free space on the drive where you save recordings.
+- A failed video export leaves existing files alone.
+- If SaneVideo can’t move a damaged project aside, it keeps the project and its backup.
+- The export preset you pick stays selected. Before, the window could say Manual settings.
 
 ---
 

@@ -7,6 +7,217 @@ import Testing
 
 @Suite("App Integration Tests")
 struct AppIntegrationTests {
+    @Test("Preset changes keep their label and only picker changes select Manual")
+    @MainActor
+    func presetAndPickerChanges() {
+        final class Model {
+            var settings = SaneExportSettings()
+            var preset: ExportPreset?
+        }
+        let model = Model()
+        let view = ExportConfigurationView(
+            exportSettings: Binding(get: { model.settings }, set: { model.settings = $0 }),
+            selectedPreset: Binding(get: { model.preset }, set: { model.preset = $0 }),
+            estimateFileSize: { "" }
+        )
+        view.applyPreset(.youtube4K)
+        #expect(model.preset == .youtube4K)
+        #expect(model.settings.codec == .hevc)
+        #expect(model.settings.resolution == .uhd4K)
+        view.manualSelection(\.resolution).wrappedValue = .hd1080
+        #expect(model.preset == .custom)
+        view.applyPreset(.youtube1080)
+        #expect(model.preset == .youtube1080)
+        view.manualSelection(\.codec).wrappedValue = .hevc
+        #expect(model.preset == .custom)
+    }
+
+    @Suite(.serialized)
+    @MainActor
+    struct ModalQuitTests {
+        @MainActor
+        private final class SlowSave {
+            var calls = 0
+            var replies: [Bool] = []
+            var released = false
+            var succeeds = true
+            var requests = 0
+
+            func start(_ delegate: AppDelegate) {
+                _ = delegate.beginTermination {
+                    self.calls += 1
+                    for _ in 0..<100 where !self.released {
+                        try? await Task.sleep(for: .milliseconds(10))
+                    }
+                    return self.succeeds
+                } reply: { self.replies.append($0) }
+            }
+
+            func finish() async {
+                released = true
+                for _ in 0..<100 where replies.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+            }
+        }
+
+        @Test("A second Quit before the modal retry owns the only pending save")
+        func secondQuitBeforeRetry() async {
+            let delegate = AppDelegate()
+            let save = SlowSave()
+            let alert = NSAlert()
+            let session = NSApp.beginModalSession(for: alert.window)
+            #expect(delegate.deferModalQuit(NSApp) { save.requests += 1 })
+            NSApp.endModalSession(session)
+            save.start(delegate)
+            try? await Task.sleep(for: .milliseconds(150))
+            #expect(save.requests == 0)
+            await save.finish()
+            #expect(save.calls == 1)
+            #expect(save.replies == [true])
+        }
+
+        @Test("Quit during or after modal retry must not start another save", arguments: [true, false])
+        func secondQuitDuringRetry(synchronous: Bool) async {
+            let delegate = AppDelegate()
+            let save = SlowSave()
+            let alert = NSAlert()
+            let session = NSApp.beginModalSession(for: alert.window)
+            #expect(delegate.deferModalQuit(NSApp) {
+                save.start(delegate)
+                if synchronous { save.start(delegate) }
+            })
+            NSApp.endModalSession(session)
+            for _ in 0..<100 where save.calls == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+            #expect(save.calls == 1)
+            if !synchronous { save.start(delegate) }
+            await save.finish()
+            #expect(save.calls == 1)
+            #expect(save.replies == [true])
+        }
+
+        @Test("Plain double Quit runs one slow cleanup")
+        func doubleQuit() async {
+            let save = SlowSave()
+            let delegate = AppDelegate()
+            save.start(delegate)
+            await Task.yield()
+            save.start(delegate)
+            await save.finish()
+            #expect(save.calls == 1)
+            #expect(save.replies == [true])
+        }
+
+        @Test("Window close scheduled before Quit yields to the pending cleanup")
+        func closeThenQuit() async {
+            let save = SlowSave()
+            let delegate = AppDelegate()
+            AppQuit.request({ save.requests += 1 }, delegate: delegate)
+            save.start(delegate)
+            try? await Task.sleep(for: .milliseconds(100))
+            #expect(save.requests == 0)
+            await save.finish()
+            #expect(save.replies == [true])
+        }
+
+        @Test("A canceled save permits a later Quit but not a stale queued request")
+        func saveFailureThenQuit() async {
+            let delegate = AppDelegate()
+            let failure = SlowSave()
+            failure.succeeds = false
+            failure.start(delegate)
+            await failure.finish()
+            #expect(failure.replies == [false])
+            let retry = SlowSave()
+            retry.start(delegate)
+            await retry.finish()
+            #expect(retry.replies == [true])
+        }
+
+        @Test("A quit nested in a main-queue alert retries only after the modal loop returns")
+        func quitDuringModalAlert() async {
+            await checkRetry(fromRunLoop: false)
+        }
+
+        @Test("A quit nested in a run-loop alert retries exactly once after the alert returns")
+        func quitDuringRunLoopAlert() async {
+            await checkRetry(fromRunLoop: true)
+        }
+
+        @Test("Quit survives an extra modal loop turn while the aborted alert is closing")
+        func quitDuringAlertTeardown() async {
+            await checkRetry(fromRunLoop: true, turnDuringTeardown: true)
+        }
+
+        @Test("A second alert stays open and does not inherit the first alert's Quit")
+        func quitDoesNotDismissSecondAlert() async {
+            let delegate = AppDelegate()
+            let first = NSAlert()
+            let second = NSAlert()
+            var retries = 0
+            let session = NSApp.beginModalSession(for: first.window)
+            #expect(delegate.deferModalQuit(NSApp) { retries += 1 })
+            NSApp.endModalSession(session)
+            let next = NSApp.beginModalSession(for: second.window)
+            try? await Task.sleep(for: .milliseconds(100))
+            #expect(NSApp.modalWindow === second.window)
+            #expect(NSApp.runModalSession(next) == .continue)
+            NSApp.endModalSession(next)
+            try? await Task.sleep(for: .milliseconds(50))
+            #expect(retries == 0)
+        }
+
+        private func checkRetry(fromRunLoop: Bool, turnDuringTeardown: Bool = false) async {
+            @MainActor final class Probe {
+                var retries = 0
+                var timedOut = false
+            }
+            let probe = Probe()
+            let showAlert: @MainActor @Sendable () -> Void = {
+                let delegate = AppDelegate()
+                let alert = NSAlert()
+                alert.messageText = "Fixture update check"
+                let window = alert.window
+                RunLoop.main.perform(inModes: [.modalPanel]) {
+                    MainActor.assumeIsolated {
+                        guard NSApp.modalWindow === window else { return }
+                        let deferred = delegate.deferModalQuit(NSApp) {
+                            #expect(NSApp.modalWindow == nil)
+                            probe.retries += 1
+                        }
+                        #expect(deferred)
+                        if turnDuringTeardown {
+                            for _ in 0..<5 where NSApp.modalWindow === window {
+                                _ = RunLoop.current.run(mode: .modalPanel, before: Date(timeIntervalSinceNow: 0.01))
+                            }
+                        }
+                    }
+                }
+                // Bound the nested loop even if a regression prevents the retry.
+                let timer = Timer(timeInterval: 2, repeats: false) { _ in
+                    MainActor.assumeIsolated {
+                        probe.timedOut = true
+                        if NSApp.modalWindow === window { NSApp.abortModal() }
+                    }
+                }
+                RunLoop.main.add(timer, forMode: .modalPanel)
+                let result = alert.runModal()
+                timer.invalidate()
+                #expect(result == .abort)
+            }
+            if fromRunLoop {
+                RunLoop.main.perform { MainActor.assumeIsolated { showAlert() } }
+            } else {
+                DispatchQueue.main.async(execute: showAlert)
+            }
+            for _ in 0..<100 where probe.retries == 0 && !probe.timedOut {
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+            #expect(!probe.timedOut)
+            #expect(probe.retries == 1)
+        }
+    }
+
     @Test("SharedRecordingControls reserves more width for recording state")
     func sharedRecordingControls_RecordingStateWidth() {
         let idleWidth = SharedRecordingControls.minimumBarWidth(
@@ -225,7 +436,7 @@ struct AppIntegrationTests {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0 ..< 3 { root.deleteLastPathComponent() }
         let files = FileManager.default.enumerator(at: root.appendingPathComponent("SaneVideo"), includingPropertiesForKeys: nil)
-        let pattern = /(?:systemName|systemImage|icon): "([a-z0-9.]+)"/
+        let pattern = #/(?:systemName|systemImage|icon): "([a-z0-9.]+)"/#
         var checked = 0
         while let file = files?.nextObject() as? URL {
             guard file.pathExtension == "swift" else { continue }

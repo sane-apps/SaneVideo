@@ -135,14 +135,15 @@ class PlaybackState {
     }
 
     func loadProject(_ project: VideoProject, forceReload: Bool = false) {
+        prepareProject(project, forceReload: forceReload, playImmediately: false)
+    }
+
+    private func prepareProject(_ project: VideoProject, forceReload: Bool, playImmediately: Bool) {
         // Composing an empty timeline freezes, so skip it.
         let hasClips = project.timeline.tracks.contains { !$0.clips.isEmpty }
         guard hasClips else {
             AppLogger.playback.debug("loadProject called with empty timeline - skipping composition")
-            unload()
-            pendingProject = nil
-            isCompositionReady = false
-            isPreparingComposition = false
+            reset()
             return
         }
 
@@ -181,6 +182,10 @@ class PlaybackState {
 
         lastLoadedProjectID = project.id
         lastLoadedClipsHash = currentClipsHash
+
+        // Play can be the first request for a project. Record its identity above
+        // even when Play builds immediately, or the first edit looks like a switch.
+        if playImmediately { return }
 
         // Debounce composition: another load inside the window cancels this task.
         loadingTask = Task {
@@ -337,8 +342,7 @@ class PlaybackState {
 
         // Nothing loaded yet: build the player now, so Play always plays.
         if player == nil, pendingProject == nil {
-            pendingProject = project
-            isCompositionReady = false
+            prepareProject(project, forceReload: true, playImmediately: true)
         }
 
         if !isCompositionReady && pendingProject != nil {

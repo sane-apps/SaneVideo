@@ -209,6 +209,7 @@ SESSION_HANDOFF.md
 .cursor/
 build-logs/
 .sane/
+.sanemaster/
 
 # Generated test-pattern clips the test target bundles (no real footage)
 !Tests/Assets/*.mp4

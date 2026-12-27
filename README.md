@@ -5,7 +5,7 @@
 SaneVideo is a native macOS video recording and editing app. No subscriptions. Local recording, editing, and export run on your Mac.
 
 **Last updated:** 2026-12-19
-**Current direct release:** 1.1.0
+**Current direct release:** 1.1.4
 
 ---
 

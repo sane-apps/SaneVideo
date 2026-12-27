@@ -191,8 +191,6 @@ struct ExportView: View {
             resolution: prefs.defaultResolution, codec: prefs.defaultAVCodec
         )
         exportSettings = settings
-        // After the settings: changing resolution flips the picker to Custom.
-        await Task.yield()
         selectedPreset = preset
     }
 

@@ -66,7 +66,9 @@ struct AppIntegrationTests {
             let delegate = AppDelegate()
             let save = SlowSave()
             let alert = NSAlert()
+            alert.window.animationBehavior = .none
             alert.window.alphaValue = 0
+            print("Modal fixture window \(alert.window.windowNumber)")
             do {
                 let session = NSApp.beginModalSession(for: alert.window)
                 defer {
@@ -88,7 +90,9 @@ struct AppIntegrationTests {
             let delegate = AppDelegate()
             let save = SlowSave()
             let alert = NSAlert()
+            alert.window.animationBehavior = .none
             alert.window.alphaValue = 0
+            print("Modal fixture window \(alert.window.windowNumber)")
             do {
                 let session = NSApp.beginModalSession(for: alert.window)
                 defer {
@@ -167,7 +171,9 @@ struct AppIntegrationTests {
             let first = NSAlert()
             let second = NSAlert()
             var retries = 0
+            first.window.animationBehavior = .none
             first.window.alphaValue = 0
+            print("Modal fixture window \(first.window.windowNumber)")
             do {
                 let session = NSApp.beginModalSession(for: first.window)
                 defer {
@@ -176,7 +182,9 @@ struct AppIntegrationTests {
                 }
                 #expect(delegate.deferModalQuit(NSApp) { retries += 1 })
             }
+            second.window.animationBehavior = .none
             second.window.alphaValue = 0
+            print("Modal fixture window \(second.window.windowNumber)")
             do {
                 let next = NSApp.beginModalSession(for: second.window)
                 defer {
@@ -202,7 +210,9 @@ struct AppIntegrationTests {
                 let alert = NSAlert()
                 alert.messageText = "Fixture update check"
                 let window = alert.window
+                window.animationBehavior = .none
                 window.alphaValue = 0
+                print("Modal fixture window \(window.windowNumber)")
                 defer { window.orderOut(nil) }
                 RunLoop.main.perform(inModes: [.modalPanel]) {
                     MainActor.assumeIsolated {

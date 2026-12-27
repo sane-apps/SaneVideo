@@ -49,7 +49,7 @@ struct ExportConfigurationView: View {
                         Label(String(localized: "export.quality.label", defaultValue: "Quality"), systemImage: "dial.high")
                             .saneReadableLabel()
 
-                        Picker("", selection: $exportSettings.resolution) {
+                        Picker("", selection: manualSelection(\.resolution)) {
                             Text(String(localized: "export.res.uhd", defaultValue: "4K (2160p)")).tag(SaneExportSettings.ExportResolution.uhd4K)
                             Text(String(localized: "export.res.hd", defaultValue: "1080p")).tag(SaneExportSettings.ExportResolution.hd1080)
                             Text(String(localized: "export.res.sd", defaultValue: "720p")).tag(SaneExportSettings.ExportResolution.hd720)
@@ -60,7 +60,6 @@ struct ExportConfigurationView: View {
                         .frame(maxWidth: 120, alignment: .leading)
                         .accessibilityIdentifier("export.resolution_picker")
                         .accessibilityLabel("Export resolution")
-                        .onChange(of: exportSettings.resolution) { _, _ in selectedPreset = .custom }
                     }
                     .frame(width: 132, alignment: .leading)
 
@@ -68,7 +67,7 @@ struct ExportConfigurationView: View {
                         Label(String(localized: "export.format.label", defaultValue: "Format"), systemImage: "film")
                             .saneReadableLabel()
 
-                        Picker("", selection: $exportSettings.codec) {
+                        Picker("", selection: manualSelection(\.codec)) {
                             Text(String(localized: "export.codec.h264", defaultValue: "H.264 (Most Compatible)")).tag(AVVideoCodecType.h264)
                             Text(String(localized: "export.codec.hevc", defaultValue: "HEVC (Smaller File)")).tag(AVVideoCodecType.hevc)
                             Text(String(localized: "export.codec.hevc_alpha", defaultValue: "HEVC + Transparency")).tag(AVVideoCodecType.hevcWithAlpha)
@@ -80,7 +79,6 @@ struct ExportConfigurationView: View {
                         .frame(minWidth: 220, maxWidth: 260, alignment: .leading)
                         .accessibilityIdentifier("export.format_picker")
                         .accessibilityLabel("Export format")
-                        .onChange(of: exportSettings.codec) { _, _ in selectedPreset = .custom }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -102,7 +100,18 @@ struct ExportConfigurationView: View {
         .sanePanel(radius: 16, accent: Theme.Colors.accentSoft)
     }
 
-    private func applyPreset(_ preset: ExportPreset) {
+    // Only a picker edit is manual. A preset or source match writes the same fields.
+    func manualSelection<Value>(_ field: WritableKeyPath<SaneExportSettings, Value>) -> Binding<Value> {
+        Binding(
+            get: { exportSettings[keyPath: field] },
+            set: { value in
+                exportSettings[keyPath: field] = value
+                selectedPreset = .custom
+            }
+        )
+    }
+
+    func applyPreset(_ preset: ExportPreset) {
         selectedPreset = preset
         switch preset {
         case .youtube4K:

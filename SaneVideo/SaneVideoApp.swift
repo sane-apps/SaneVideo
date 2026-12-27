@@ -812,6 +812,31 @@ enum SheetQuitPolicy {
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    private var retryingQuit = false
+    private var confirmingExport = false
+
+    // Sparkle can run an app-modal alert inside a main-queue callback. A nested
+    // terminateLater would wait for cleanup on the very queue that alert holds.
+    func deferModalQuit(_ sender: NSApplication, retry: @escaping @MainActor @Sendable () -> Void) -> Bool {
+        guard let modal = sender.modalWindow, modal.sheetParent == nil else { return false }
+        guard !confirmingExport, !retryingQuit else { return true }
+        retryingQuit = true
+        if let panel = modal as? NSSavePanel {
+            panel.cancel(nil)
+        } else {
+            sender.abortModal()
+        }
+        DispatchQueue.main.async {
+            AppQuit.request { [self] in
+                defer { retryingQuit = false }
+                // A second alert deserves a new decision. Never abort it in a loop.
+                guard NSApp.modalWindow == nil else { return }
+                retry()
+            }
+        }
+        return true
+    }
+
     /// Every panel is drawn dark with white text. Following a Mac set to Light turned macOS's own labels black
     /// on those dark panels, and white buttons white on white sheets, so every window stays dark.
     static func keepDark() {
@@ -868,8 +893,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if confirmingExport || deferModalQuit(sender, retry: { NSApp.terminate(nil) }) {
+            return .terminateCancel
+        }
         let container = ServiceContainer.shared
-        if ExportActivity.shared.isRunning, !Self.confirmStoppingExport() { return .terminateCancel }
+        if ExportActivity.shared.isRunning {
+            confirmingExport = true
+            defer { confirmingExport = false }
+            guard Self.confirmStoppingExport() else { return .terminateCancel }
+        }
         Task { @MainActor in
             await ExportActivity.shared.cancelAll()
             await container.appState.finishRecordingBeforeQuit()

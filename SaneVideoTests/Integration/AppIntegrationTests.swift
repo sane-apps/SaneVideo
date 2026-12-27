@@ -7,6 +7,90 @@ import Testing
 
 @Suite("App Integration Tests")
 struct AppIntegrationTests {
+    @Test("Preset changes keep their label and only picker changes select Manual")
+    @MainActor
+    func presetAndPickerChanges() {
+        final class Model {
+            var settings = SaneExportSettings()
+            var preset: ExportPreset?
+        }
+        let model = Model()
+        let view = ExportConfigurationView(
+            exportSettings: Binding(get: { model.settings }, set: { model.settings = $0 }),
+            selectedPreset: Binding(get: { model.preset }, set: { model.preset = $0 }),
+            estimateFileSize: { "" }
+        )
+        view.applyPreset(.youtube4K)
+        #expect(model.preset == .youtube4K)
+        #expect(model.settings.codec == .hevc)
+        #expect(model.settings.resolution == .uhd4K)
+        view.manualSelection(\.resolution).wrappedValue = .hd1080
+        #expect(model.preset == .custom)
+        view.applyPreset(.youtube1080)
+        #expect(model.preset == .youtube1080)
+        view.manualSelection(\.codec).wrappedValue = .hevc
+        #expect(model.preset == .custom)
+    }
+
+    @Suite(.serialized)
+    @MainActor
+    struct ModalQuitTests {
+        @Test("A quit nested in a main-queue alert retries only after the modal loop returns")
+        func quitDuringModalAlert() async {
+            await checkRetry(fromRunLoop: false)
+        }
+
+        @Test("A quit nested in a run-loop alert retries exactly once after the alert returns")
+        func quitDuringRunLoopAlert() async {
+            await checkRetry(fromRunLoop: true)
+        }
+
+        private func checkRetry(fromRunLoop: Bool) async {
+            @MainActor final class Probe {
+                var retries = 0
+                var timedOut = false
+            }
+            let probe = Probe()
+            let showAlert: @MainActor @Sendable () -> Void = {
+                let delegate = AppDelegate()
+                let alert = NSAlert()
+                alert.messageText = "Fixture update check"
+                let window = alert.window
+                RunLoop.main.perform(inModes: [.modalPanel]) {
+                    MainActor.assumeIsolated {
+                        guard NSApp.modalWindow === window else { return }
+                        let deferred = delegate.deferModalQuit(NSApp) {
+                            #expect(NSApp.modalWindow == nil)
+                            probe.retries += 1
+                        }
+                        #expect(deferred)
+                    }
+                }
+                // Bound the nested loop even if a regression prevents the retry.
+                let timer = Timer(timeInterval: 2, repeats: false) { _ in
+                    MainActor.assumeIsolated {
+                        probe.timedOut = true
+                        if NSApp.modalWindow === window { NSApp.abortModal() }
+                    }
+                }
+                RunLoop.main.add(timer, forMode: .modalPanel)
+                let result = alert.runModal()
+                timer.invalidate()
+                #expect(result == .abort)
+            }
+            if fromRunLoop {
+                RunLoop.main.perform { MainActor.assumeIsolated { showAlert() } }
+            } else {
+                DispatchQueue.main.async(execute: showAlert)
+            }
+            for _ in 0..<100 where probe.retries == 0 && !probe.timedOut {
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+            #expect(!probe.timedOut)
+            #expect(probe.retries == 1)
+        }
+    }
+
     @Test("SharedRecordingControls reserves more width for recording state")
     func sharedRecordingControls_RecordingStateWidth() {
         let idleWidth = SharedRecordingControls.minimumBarWidth(

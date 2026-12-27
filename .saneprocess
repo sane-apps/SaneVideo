@@ -130,12 +130,9 @@ mcps:
   - xcode
 
 setapp:
-  # Off until the portal draft exists: setapp_config aborts every Setapp tool for an
-  # enabled app without app_id and version_id. Set both (from the Setapp portal), add
-  # the listing screenshots, then switch enabled to true.
-  enabled: false
+  enabled: true
   app_id: 2280
-  version_id: "01a28572-b68a-7e19-b563-ecdc7037031a"  # 1.1.1 (12), submitted 17 Dec 2026, In Review
+  version_id: "01a28572-b68a-7e19-b563-ecdc7037031a"
   scheme: SaneVideoSetapp
   configuration: Release-Setapp
   bundle_id: com.sanevideo.app-setapp
@@ -151,7 +148,18 @@ setapp:
     support_url: "https://sanevideo.com/support"
     screenshot_source: "real SaneVideo app-in-use screenshots, demo content only"
     screenshot_asset_root: docs/images/setapp
-    # screenshots / screenshot_roles: add the Setapp shots here before enabling.
+    screenshot_roles:
+      - core_workflow_editor
+      - core_workflow_shorts
+      - thumbnail_studio
+      - effects
+      - privacy_local_processing_audio
+    screenshots:
+      - docs/images/setapp/01-editor-meeting.png
+      - docs/images/setapp/02-shorts.png
+      - docs/images/setapp/03-thumbnail.png
+      - docs/images/setapp/04-effects.png
+      - docs/images/setapp/05-audio.png
   restrictions:
     no_sparkle: true
     no_direct_checkout: true

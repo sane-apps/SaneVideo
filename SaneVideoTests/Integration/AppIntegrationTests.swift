@@ -45,7 +45,30 @@ struct AppIntegrationTests {
             await checkRetry(fromRunLoop: true)
         }
 
-        private func checkRetry(fromRunLoop: Bool) async {
+        @Test("Quit survives an extra modal loop turn while the aborted alert is closing")
+        func quitDuringAlertTeardown() async {
+            await checkRetry(fromRunLoop: true, turnDuringTeardown: true)
+        }
+
+        @Test("A second alert stays open and does not inherit the first alert's Quit")
+        func quitDoesNotDismissSecondAlert() async {
+            let delegate = AppDelegate()
+            let first = NSAlert()
+            let second = NSAlert()
+            var retries = 0
+            let session = NSApp.beginModalSession(for: first.window)
+            #expect(delegate.deferModalQuit(NSApp) { retries += 1 })
+            NSApp.endModalSession(session)
+            let next = NSApp.beginModalSession(for: second.window)
+            try? await Task.sleep(for: .milliseconds(100))
+            #expect(NSApp.modalWindow === second.window)
+            #expect(NSApp.runModalSession(next) == .continue)
+            NSApp.endModalSession(next)
+            try? await Task.sleep(for: .milliseconds(50))
+            #expect(retries == 0)
+        }
+
+        private func checkRetry(fromRunLoop: Bool, turnDuringTeardown: Bool = false) async {
             @MainActor final class Probe {
                 var retries = 0
                 var timedOut = false
@@ -64,6 +87,11 @@ struct AppIntegrationTests {
                             probe.retries += 1
                         }
                         #expect(deferred)
+                        if turnDuringTeardown {
+                            for _ in 0..<5 where NSApp.modalWindow === window {
+                                _ = RunLoop.current.run(mode: .modalPanel, before: Date(timeIntervalSinceNow: 0.01))
+                            }
+                        }
                     }
                 }
                 // Bound the nested loop even if a regression prevents the retry.
@@ -309,7 +337,7 @@ struct AppIntegrationTests {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0 ..< 3 { root.deleteLastPathComponent() }
         let files = FileManager.default.enumerator(at: root.appendingPathComponent("SaneVideo"), includingPropertiesForKeys: nil)
-        let pattern = /(?:systemName|systemImage|icon): "([a-z0-9.]+)"/
+        let pattern = #/(?:systemName|systemImage|icon): "([a-z0-9.]+)"/#
         var checked = 0
         while let file = files?.nextObject() as? URL {
             guard file.pathExtension == "swift" else { continue }

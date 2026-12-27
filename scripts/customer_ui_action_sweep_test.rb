@@ -27,7 +27,7 @@ class CustomerUIActionSweepScreenshotTest < Minitest::Test
 
   def capture(id, changes = {})
     FileUtils.cp(ICON, path(id))
-    note = { action_id: id, version: '1.1.4', build: 1107, shows: 'Test icon', clicked: 'None',
+    note = { action_id: id, version: '1.1.4', build: 1108, shows: 'Test icon', clicked: 'None',
              captured_at: Time.now.utc.iso8601, sha256: Digest::SHA256.file(path(id)).hexdigest }
     File.write(path(id).sub(/\.png\z/, '.json'), JSON.generate(note.merge(changes)))
   end

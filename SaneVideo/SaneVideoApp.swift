@@ -826,15 +826,27 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             sender.abortModal()
         }
-        DispatchQueue.main.async {
-            AppQuit.request { [self] in
-                defer { retryingQuit = false }
-                // A second alert deserves a new decision. Never abort it in a loop.
-                guard NSApp.modalWindow == nil else { return }
-                retry()
-            }
+        DispatchQueue.main.async { [self] in
+            retryAfterModalClose(modal, remainingChecks: 50, retry: retry)
         }
         return true
+    }
+
+    private func retryAfterModalClose(_ closing: NSWindow, remainingChecks: Int,
+                                      retry: @escaping @MainActor @Sendable () -> Void) {
+        AppQuit.request { [self] in
+            // Common modes include the alert's own loop. Give that loop up to
+            // 50 short delays to unwind, but never dismiss a different alert.
+            if NSApp.modalWindow === closing, remainingChecks > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(10)) { [self] in
+                    retryAfterModalClose(closing, remainingChecks: remainingChecks - 1, retry: retry)
+                }
+                return
+            }
+            defer { retryingQuit = false }
+            guard NSApp.modalWindow == nil else { return }
+            retry()
+        }
     }
 
     /// Every panel is drawn dark with white text. Following a Mac set to Light turned macOS's own labels black

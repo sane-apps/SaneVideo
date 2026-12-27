@@ -147,7 +147,7 @@ setapp:
     privacy_policy_url: "https://sanevideo.com/privacy"
     support_url: "https://sanevideo.com/support"
     screenshot_source: "real SaneVideo app-in-use screenshots, demo content only"
-    screenshot_asset_root: docs/images/setapp
+    screenshot_asset_root: Setapp/gallery
     screenshot_roles:
       - core_workflow_editor
       - core_workflow_shorts
@@ -155,11 +155,11 @@ setapp:
       - effects
       - privacy_local_processing_audio
     screenshots:
-      - docs/images/setapp/01-editor-meeting.png
-      - docs/images/setapp/02-shorts.png
-      - docs/images/setapp/03-thumbnail.png
-      - docs/images/setapp/04-effects.png
-      - docs/images/setapp/05-audio.png
+      - Setapp/gallery/01-editor-meeting.png
+      - Setapp/gallery/02-shorts.png
+      - Setapp/gallery/03-thumbnail.png
+      - Setapp/gallery/04-effects.png
+      - Setapp/gallery/05-audio.png
   restrictions:
     no_sparkle: true
     no_direct_checkout: true

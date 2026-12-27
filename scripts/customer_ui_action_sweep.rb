@@ -178,25 +178,9 @@ class SaneVideoCustomerUIActionSweep
     'settings-tabs-and-updates' => 'Check Now is first-surface proof only; the sweep does not download or install an update.'
   }.freeze
 
-  # Clean single-instance Mini captures for the 1.1 surfaces, one per action.
-  SCREENSHOT_BY_ACTION = {
-    'app-shell-menus-and-shortcuts' => 'outputs/customer-ui/shots-20261017/app-shell-menus-and-shortcuts.png',
-    'recording-controls-and-hotkeys' => 'outputs/customer-ui/shots-20261017/recording-controls-and-hotkeys.png',
-    'camera-mic-screen-permission-surfaces' => 'outputs/customer-ui/shots-20261017/camera-mic-screen-permission-surfaces.png',
-    'recording-complete-handoff' => 'outputs/customer-ui/shots-20261017/recording-complete-handoff.png',
-    'project-library-and-import' => 'outputs/customer-ui/shots-20261017/project-library-and-import.png',
-    'editor-playback-and-view-controls' => 'outputs/customer-ui/shots-20261017/editor-playback-and-view-controls.png',
-    'timeline-editing-split-delete-undo' => 'outputs/customer-ui/shots-20261017/timeline-editing-split-delete-undo.png',
-    'clip-context-menu-actions' => 'outputs/customer-ui/shots-20261017/clip-context-menu-actions.png',
-    'clean-up-silence-fillers' => 'outputs/customer-ui/shots-20261017/clean-up-silence-fillers.png',
-    'inspector-framing-background-effects-audio' => 'outputs/customer-ui/shots-20261017/inspector-framing-background-effects-audio.png',
-    'captions-transcript-voiceover' => 'outputs/customer-ui/shots-20261017/captions-transcript-voiceover.png',
-    'export-presets-and-caption-file' => 'outputs/customer-ui/shots-20261017/export-presets-and-caption-file.png',
-    'shorts-gif-thumbnail' => 'outputs/customer-ui/shots-20261017/shorts-gif-thumbnail.png',
-    'teleprompter-script' => 'outputs/customer-ui/shots-20261017/teleprompter-script.png',
-    'settings-tabs-and-updates' => 'outputs/customer-ui/shots-20261017/settings-tabs-and-updates.png',
-    'export-templates-browser' => 'outputs/customer-ui/shots-20261017/export-templates-browser.png'
-  }.freeze
+  SCREENSHOT_BY_ACTION = SOURCE_GUARDS.keys.to_h do |id|
+    [id, "outputs/customer-ui/shots-1107/#{id}.png"]
+  end.freeze
 
   # SaneProcess customer_ui_sweep launches one SaneVideo ("Ensuring single SaneVideo
   # instance") and takes its visual precheck from it before this runner starts, so one
@@ -217,7 +201,7 @@ class SaneVideoCustomerUIActionSweep
     @artifacts = {}
     @action_results = {}
     @screenshots = {}
-    @used_digests = {}
+    @capture_notes = {}
   end
 
   def run
@@ -298,31 +282,32 @@ class SaneVideoCustomerUIActionSweep
     @transcript << "source_guards=passed actions=#{@action_ids.length}"
   end
 
-  def assign_unique_screenshots!
-    pool = screenshot_pool
-    @action_ids.each do |action_id|
-      preferred = SCREENSHOT_BY_ACTION[action_id]
-      chosen = nil
-      if preferred && valid_screenshot?(preferred)
-        digest = Digest::SHA256.file(File.join(PROJECT_ROOT, preferred)).hexdigest
-        chosen = preferred unless @used_digests.key?(digest)
-      end
-      unless chosen
-        pool.each do |candidate|
-          digest = Digest::SHA256.file(File.join(PROJECT_ROOT, candidate)).hexdigest
-          next if @used_digests.key?(digest)
-          next unless valid_screenshot?(candidate)
+  def assign_unique_screenshots!(root = PROJECT_ROOT)
+    seen = {}
+    @action_ids.each do |id|
+      path = SCREENSHOT_BY_ACTION.fetch(id)
+      absolute = File.join(root, path)
+      raise 'missing or unreadable PNG' unless valid_screenshot?(absolute)
 
-          chosen = candidate
-          break
-        end
-      end
-      raise "No unique screenshot available for #{action_id}" unless chosen
+      digest = Digest::SHA256.file(absolute).hexdigest
+      raise "duplicate screenshot of #{seen[digest]}" if seen.key?(digest)
 
-      digest = Digest::SHA256.file(File.join(PROJECT_ROOT, chosen)).hexdigest
-      @used_digests[digest] = action_id
-      @screenshots[action_id] = chosen
-      @transcript << "screenshot=#{action_id}=#{chosen} sha256=#{digest[0, 12]}"
+      note = JSON.parse(File.read(absolute.sub(/\.png\z/, '.json')))
+      raise 'wrong action' unless note.fetch('action_id') == id
+      raise 'expected version 1.1.4 build 1107' unless note.fetch('version') == '1.1.4' && note.fetch('build') == 1107
+      raise 'screenshot SHA-256 mismatch' unless note.fetch('sha256') == digest
+      %w[shows clicked captured_at].each do |field|
+        value = note.fetch(field)
+        raise "missing #{field}" unless value.is_a?(String) && !value.strip.empty?
+      end
+      raise 'future capture time' if Time.iso8601(note.fetch('captured_at')) > @started_at
+
+      seen[digest] = id
+      @screenshots[id] = path
+      @capture_notes[id] = note
+      @transcript << "screenshot=#{id}=#{path} sha256=#{digest}"
+    rescue StandardError => e
+      raise "#{id}: #{e.message}"
     end
   end
 
@@ -335,7 +320,7 @@ class SaneVideoCustomerUIActionSweep
       app: APP_NAME,
       runner: relative(__FILE__),
       proof_type: 'mixed_source_and_runtime',
-      note: 'Mini source/test guards plus observed screenshot digests from single-instance visual audit and prior runtime-evidence captures. Structured coverage only; not live click completion for every destructive/hardware surface.',
+      note: 'Build 1107 Mini captures with action notes and source/test guards. Structured coverage only, not live click completion.',
       running_sanevideo_processes: running,
       actions: @action_ids.map do |action_id|
         action = @actions.find { |row| row.fetch('id') == action_id }
@@ -347,6 +332,7 @@ class SaneVideoCustomerUIActionSweep
           inputs: Array(action['user_inputs']),
           expected_outputs: Array(action['expected_outputs']),
           screenshot: shot,
+          capture: @capture_notes.fetch(action_id),
           observed_screenshot_sha256: Digest::SHA256.file(abs).hexdigest,
           observed_screenshot_bytes: File.size(abs),
           source_guards_verified: SOURCE_GUARDS.fetch(action_id).length,
@@ -411,7 +397,7 @@ class SaneVideoCustomerUIActionSweep
       if required_types.include?('screenshot') || true
         evidence_items << evidence(
           'screenshot',
-          "Observed Mini screenshot for #{action_id}",
+          "Structured coverage only, not live click completion. #{@capture_notes.fetch(action_id).fetch('shows')}",
           path: @screenshots.fetch(action_id)
         )
       end
@@ -568,9 +554,9 @@ class SaneVideoCustomerUIActionSweep
     nil
   end
 
-  def valid_screenshot?(path)
-    absolute = File.join(PROJECT_ROOT, path)
-    return false unless File.size?(absolute)
+  def valid_screenshot?(absolute)
+    return false unless File.file?(absolute) && File.readable?(absolute) && !File.symlink?(absolute)
+    return false unless File.binread(absolute, 8) == "\x89PNG\r\n\x1A\n".b
 
     out, status = Open3.capture2e('sips', '-g', 'pixelWidth', '-g', 'pixelHeight', absolute)
     return false unless status.success?
@@ -578,20 +564,6 @@ class SaneVideoCustomerUIActionSweep
     width = out[/pixelWidth:\s*(\d+)/, 1].to_i
     height = out[/pixelHeight:\s*(\d+)/, 1].to_i
     width >= 80 && height >= 80
-  end
-
-  def screenshot_pool
-    roots = [
-      'outputs/visual-audit-sheet-readability-2026-09-08',
-      'outputs/customer-ui/runtime-evidence',
-      'outputs/customer-ui'
-    ]
-    paths = roots.flat_map { |root| Dir.glob(File.join(PROJECT_ROOT, root, '**', '*.png')) }
-                 .select { |path| File.file?(path) }
-                 .map { |path| relative(path) }
-                 .uniq
-    preferred = SCREENSHOT_BY_ACTION.values.select { |path| paths.include?(path) }
-    (preferred + paths).uniq
   end
 
   def first_existing_fixture(action)

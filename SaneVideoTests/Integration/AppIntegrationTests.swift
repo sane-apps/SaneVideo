@@ -210,11 +210,16 @@ struct AppIntegrationTests {
             let probe = Probe()
             let showAlert: @MainActor @Sendable () -> Void = {
                 let delegate = AppDelegate()
-                let window = modalFixture()
+                let alert = NSAlert()
+                alert.messageText = "Fixture update check"
+                let window = alert.window
+                window.animationBehavior = .none
+                window.alphaValue = 0
                 defer { window.orderOut(nil) }
                 RunLoop.main.perform(inModes: [.modalPanel]) {
                     MainActor.assumeIsolated {
                         guard NSApp.modalWindow === window else { return }
+                        print("Retry alert window \(window.windowNumber)")
                         let deferred = delegate.deferModalQuit(NSApp) {
                             #expect(NSApp.modalWindow == nil)
                             probe.retries += 1
@@ -235,7 +240,7 @@ struct AppIntegrationTests {
                     }
                 }
                 RunLoop.main.add(timer, forMode: .modalPanel)
-                let result = NSApp.runModal(for: window)
+                let result = alert.runModal()
                 timer.invalidate()
                 #expect(result == .abort)
             }

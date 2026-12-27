@@ -8,7 +8,6 @@ All notable changes to SaneVideo are documented here.
 
 Direct-download customers also get all the changes in 1.1.3 listed below.
 
-- SaneVideo remembers the camera you picked for your next recording. If it’s unavailable, SaneVideo looks for another camera.
 - SaneVideo checks free space on the drive where you save recordings.
 - A failed video export leaves existing files alone.
 - If SaneVideo can’t move a damaged project aside, it keeps the project and its backup.

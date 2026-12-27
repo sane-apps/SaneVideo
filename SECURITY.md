@@ -31,7 +31,7 @@ SaneVideo is a **video recording and editing application** that:
 
 1. **Requires Camera, Microphone, and Screen Recording permissions**
 2. **Stores projects locally** on your Mac
-3. **Keeps project media local by default** — network use is limited to updates, licensing, anonymous aggregate app counts, and a one-time speech model download (see PRIVACY.md)
+3. **Keeps project media local by default** — network use is limited to updates, licensing, and a one-time speech model download (see PRIVACY.md)
 4. **Uses Hardened Runtime** for macOS security compliance
 
 ### Data Handling
@@ -50,6 +50,6 @@ SaneVideo keeps project media local by default:
 - No external crash reporting
 - No project-media upload by default
 - No account required for local recording, editing, or export
-- Limited network requests may be used for updates, licensing, anonymous aggregate app counts, and the one-time speech model download
+- Limited network requests may be used for updates, licensing, and the one-time speech model download
 
 See [PRIVACY.md](PRIVACY.md) for the full privacy details.

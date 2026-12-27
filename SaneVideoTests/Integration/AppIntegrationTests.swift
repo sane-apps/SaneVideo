@@ -35,6 +35,105 @@ struct AppIntegrationTests {
     @Suite(.serialized)
     @MainActor
     struct ModalQuitTests {
+        @MainActor
+        private final class SlowSave {
+            var calls = 0
+            var replies: [Bool] = []
+            var released = false
+            var succeeds = true
+            var requests = 0
+
+            func start(_ delegate: AppDelegate) {
+                _ = delegate.beginTermination {
+                    self.calls += 1
+                    for _ in 0..<100 where !self.released {
+                        try? await Task.sleep(for: .milliseconds(10))
+                    }
+                    return self.succeeds
+                } reply: { self.replies.append($0) }
+            }
+
+            func finish() async {
+                released = true
+                for _ in 0..<100 where replies.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+            }
+        }
+
+        @Test("A second Quit before the modal retry owns the only pending save")
+        func secondQuitBeforeRetry() async {
+            let delegate = AppDelegate()
+            let save = SlowSave()
+            let alert = NSAlert()
+            let session = NSApp.beginModalSession(for: alert.window)
+            #expect(delegate.deferModalQuit(NSApp) { save.requests += 1 })
+            NSApp.endModalSession(session)
+            save.start(delegate)
+            try? await Task.sleep(for: .milliseconds(150))
+            #expect(save.requests == 0)
+            await save.finish()
+            #expect(save.calls == 1)
+            #expect(save.replies == [true])
+        }
+
+        @Test("Quit during or after modal retry must not start another save", arguments: [true, false])
+        func secondQuitDuringRetry(synchronous: Bool) async {
+            let delegate = AppDelegate()
+            let save = SlowSave()
+            let alert = NSAlert()
+            let session = NSApp.beginModalSession(for: alert.window)
+            #expect(delegate.deferModalQuit(NSApp) {
+                save.start(delegate)
+                if synchronous { save.start(delegate) }
+            })
+            NSApp.endModalSession(session)
+            for _ in 0..<100 where save.calls == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+            #expect(save.calls == 1)
+            if !synchronous { save.start(delegate) }
+            await save.finish()
+            #expect(save.calls == 1)
+            #expect(save.replies == [true])
+        }
+
+        @Test("Plain double Quit runs one slow cleanup")
+        func doubleQuit() async {
+            let save = SlowSave()
+            let delegate = AppDelegate()
+            save.start(delegate)
+            await Task.yield()
+            save.start(delegate)
+            await save.finish()
+            #expect(save.calls == 1)
+            #expect(save.replies == [true])
+        }
+
+        @Test("Window close scheduled before Quit yields to the pending cleanup")
+        func closeThenQuit() async {
+            let save = SlowSave()
+            let delegate = AppDelegate()
+            AppQuit.request({ save.requests += 1 }, delegate: delegate)
+            save.start(delegate)
+            try? await Task.sleep(for: .milliseconds(100))
+            #expect(save.requests == 0)
+            await save.finish()
+            #expect(save.replies == [true])
+        }
+
+        @Test("A canceled save permits a later Quit but not a stale queued request")
+        func saveFailureThenQuit() async {
+            let delegate = AppDelegate()
+            let failure = SlowSave()
+            failure.succeeds = false
+            failure.start(delegate)
+            await failure.finish()
+            #expect(failure.replies == [false])
+            let retry = SlowSave()
+            retry.start(delegate)
+            await retry.finish()
+            #expect(retry.replies == [true])
+        }
+
         @Test("A quit nested in a main-queue alert retries only after the modal loop returns")
         func quitDuringModalAlert() async {
             await checkRetry(fromRunLoop: false)

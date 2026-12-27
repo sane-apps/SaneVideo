@@ -179,7 +179,7 @@ class SaneVideoCustomerUIActionSweep
   }.freeze
 
   SCREENSHOT_BY_ACTION = SOURCE_GUARDS.keys.to_h do |id|
-    [id, "outputs/customer-ui/shots-1108/#{id}.png"]
+    [id, "outputs/customer-ui/shots-1109/#{id}.png"]
   end.freeze
 
   # SaneProcess customer_ui_sweep launches one SaneVideo ("Ensuring single SaneVideo
@@ -294,7 +294,7 @@ class SaneVideoCustomerUIActionSweep
 
       note = JSON.parse(File.read(absolute.sub(/\.png\z/, '.json')))
       raise 'wrong action' unless note.fetch('action_id') == id
-      raise 'expected version 1.1.4 build 1108' unless note.fetch('version') == '1.1.4' && note.fetch('build') == 1108
+      raise 'expected version 1.1.4 build 1109' unless note.fetch('version') == '1.1.4' && note.fetch('build') == 1109
       raise 'screenshot SHA-256 mismatch' unless note.fetch('sha256') == digest
       %w[shows clicked captured_at].each do |field|
         value = note.fetch(field)
@@ -320,7 +320,7 @@ class SaneVideoCustomerUIActionSweep
       app: APP_NAME,
       runner: relative(__FILE__),
       proof_type: 'mixed_source_and_runtime',
-      note: 'Build 1108 Mini captures with action notes and source/test guards. Structured coverage only, not live click completion.',
+      note: 'Build 1109 Mini captures with action notes and source/test guards. Structured coverage only, not live click completion.',
       running_sanevideo_processes: running,
       actions: @action_ids.map do |action_id|
         action = @actions.find { |row| row.fetch('id') == action_id }

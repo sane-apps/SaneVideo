@@ -781,8 +781,20 @@ enum AppLifecyclePolicy {
 
 /// Quits from a fresh run-loop turn. `terminate` waits for the cleanup in `applicationShouldTerminate`, which
 /// needs the main queue; called from a main-actor task it would hold that queue itself and never return.
+@MainActor
 enum AppQuit {
-    static func request(_ quit: @escaping @MainActor @Sendable () -> Void = { NSApp.terminate(nil) }) {
+    static func request(_ quit: @escaping @MainActor @Sendable () -> Void = { NSApp.terminate(nil) },
+                        delegate: AppDelegate? = nil) {
+        let owner = delegate ?? AppDelegate.active
+        guard owner?.terminationInProgress != true else { return }
+        let generation = owner?.terminationGeneration
+        schedule {
+            guard owner?.terminationInProgress != true, owner?.terminationGeneration == generation else { return }
+            quit()
+        }
+    }
+
+    fileprivate static func schedule(_ quit: @escaping @MainActor @Sendable () -> Void) {
         RunLoop.main.perform(inModes: [.common]) {
             MainActor.assumeIsolated { quit() }
         }
@@ -812,6 +824,11 @@ enum SheetQuitPolicy {
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    // SwiftUI installs a delegate proxy, so NSApp.delegate may not be our adaptor.
+    fileprivate static weak var active: AppDelegate?
+    fileprivate private(set) var terminationInProgress = false
+    // A canceled save must not revive a request queued before that save.
+    fileprivate private(set) var terminationGeneration = 0
     private var retryingQuit = false
     private var confirmingExport = false
 
@@ -819,7 +836,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // terminateLater would wait for cleanup on the very queue that alert holds.
     func deferModalQuit(_ sender: NSApplication, retry: @escaping @MainActor @Sendable () -> Void) -> Bool {
         guard let modal = sender.modalWindow, modal.sheetParent == nil else { return false }
-        guard !confirmingExport, !retryingQuit else { return true }
+        guard !terminationInProgress, !confirmingExport, !retryingQuit else { return true }
+        let generation = terminationGeneration
         retryingQuit = true
         if let panel = modal as? NSSavePanel {
             panel.cancel(nil)
@@ -827,19 +845,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             sender.abortModal()
         }
         DispatchQueue.main.async { [self] in
-            retryAfterModalClose(modal, remainingChecks: 50, retry: retry)
+            retryAfterModalClose(modal, generation: generation, remainingChecks: 50, retry: retry)
         }
         return true
     }
 
-    private func retryAfterModalClose(_ closing: NSWindow, remainingChecks: Int,
+    private func retryAfterModalClose(_ closing: NSWindow, generation: Int, remainingChecks: Int,
                                       retry: @escaping @MainActor @Sendable () -> Void) {
-        AppQuit.request { [self] in
+        AppQuit.schedule { [self] in
+            guard generation == terminationGeneration, !terminationInProgress else { return }
             // Common modes include the alert's own loop. Give that loop up to
             // 50 short delays to unwind, but never dismiss a different alert.
             if NSApp.modalWindow === closing, remainingChecks > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(10)) { [self] in
-                    retryAfterModalClose(closing, remainingChecks: remainingChecks - 1, retry: retry)
+                    retryAfterModalClose(closing, generation: generation, remainingChecks: remainingChecks - 1, retry: retry)
                 }
                 return
             }
@@ -856,6 +875,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_: Notification) {
+        Self.active = self
         Self.keepDark()
         SheetQuitPolicy.install()
         guard !TestEnvironment.isTesting else { return }
@@ -883,6 +903,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
+        guard !terminationInProgress else { return false }
         return AppLifecyclePolicy.shouldTerminateAfterLastWindowClosed(
             isRecording: ServiceContainer.shared.appState.recordingState.isRecording,
             isExporting: ExportActivity.shared.isRunning,
@@ -905,6 +926,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard !terminationInProgress else { return .terminateLater }
         if confirmingExport || deferModalQuit(sender, retry: { NSApp.terminate(nil) }) {
             return .terminateCancel
         }
@@ -914,13 +936,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             defer { confirmingExport = false }
             guard Self.confirmStoppingExport() else { return .terminateCancel }
         }
-        Task { @MainActor in
+        return beginTermination {
             await ExportActivity.shared.cancelAll()
             await container.appState.finishRecordingBeforeQuit()
             if container.appState.recordingSaveFailed, container.errorPresenter.activeError != nil {
                 container.appState.recordingSaveFailed = false
-                sender.reply(toApplicationShouldTerminate: false)
-                return
+                return false
             }
             container.appState.windowManager.cleanupAllWindows()
             container.appState.saveCurrentState()
@@ -931,7 +952,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 AppLogger.general.error("Camera or microphone did not stop within 2s; exiting")
                 exit(0)
             }
-            sender.reply(toApplicationShouldTerminate: true)
+            return true
+        } reply: { sender.reply(toApplicationShouldTerminate: $0) }
+    }
+
+    func beginTermination(cleanup: @escaping @MainActor () async -> Bool,
+                          reply: @escaping @MainActor (Bool) -> Void) -> NSApplication.TerminateReply {
+        guard !terminationInProgress else { return .terminateLater }
+        terminationInProgress = true
+        terminationGeneration += 1
+        retryingQuit = false
+        Task { @MainActor in
+            let finished = await cleanup()
+            if !finished { terminationInProgress = false }
+            reply(finished)
         }
         return .terminateLater
     }

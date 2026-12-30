@@ -53,7 +53,7 @@ packages:
     from: 0.17.7
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
-    from: 2.8.1
+    from: 2.10.1
   # Linked only by the SaneVideoSetapp target. Same version as SaneHosts and SaneBar.
   Setapp:
     url: https://github.com/MacPaw/Setapp-framework.git
@@ -119,8 +119,8 @@ targets:
         INFOPLIST_FILE: SaneVideo/Info.plist
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app
-        MARKETING_VERSION: 1.1.4
-        CURRENT_PROJECT_VERSION: 1109
+        MARKETING_VERSION: 1.1.5
+        CURRENT_PROJECT_VERSION: 1110
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
@@ -193,8 +193,8 @@ targets:
         INFOPLIST_FILE: SaneVideo/Info-AppStore.plist
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app
-        MARKETING_VERSION: 1.1.4
-        CURRENT_PROJECT_VERSION: 1109
+        MARKETING_VERSION: 1.1.5
+        CURRENT_PROJECT_VERSION: 1110
         ENABLE_PREVIEWS: YES
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
@@ -263,8 +263,8 @@ targets:
         INFOPLIST_FILE: SaneVideo/Info-Setapp.plist
         PRODUCT_NAME: SaneVideo
         PRODUCT_BUNDLE_IDENTIFIER: com.sanevideo.app-setapp
-        MARKETING_VERSION: 1.1.4
-        CURRENT_PROJECT_VERSION: 1109
+        MARKETING_VERSION: 1.1.5
+        CURRENT_PROJECT_VERSION: 1110
         SWIFT_VERSION: 6.2
         SWIFT_STRICT_CONCURRENCY: complete
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) SETAPP"

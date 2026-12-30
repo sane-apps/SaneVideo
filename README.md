@@ -226,7 +226,7 @@ Built on the three pillars of **Power**, **Love**, and **Sound Mind**:
 
 ## 📄 License
 
-[PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0) See [LICENSE](LICENSE) for the terms on competing products and distribution.
+[PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0). See [LICENSE](LICENSE) for the terms on competing products and distribution.
 
 ---
 

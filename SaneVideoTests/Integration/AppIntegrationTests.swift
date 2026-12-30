@@ -628,13 +628,17 @@ struct AppIntegrationTests {
             if let field = view as? NSTextField, field.isEditable { return field }
             return view.subviews.lazy.compactMap { field(in: $0) }.first
         }
+        try await Task.sleep(for: .milliseconds(800))
         for attempt in 1 ... 3 {
-            try await Task.sleep(for: .milliseconds(800))
             NotificationCenter.default.post(name: NSNotification.Name("ShowRenameProjectDialog"), object: nil)
-            try await Task.sleep(for: .milliseconds(1200))
+            #expect(try await eventually(timeout: .seconds(2)) { window.attachedSheet != nil },
+                    "Rename did not open, attempt \(attempt)")
             let alert = try #require(window.attachedSheet, "Rename did not open, attempt \(attempt)")
-            #expect(field(in: alert.contentView)?.stringValue == "Team Meeting", "attempt \(attempt)")
+            #expect(try await eventually(timeout: .seconds(2)) {
+                field(in: alert.contentView)?.stringValue == "Team Meeting"
+            }, "attempt \(attempt)")
             window.endSheet(alert, returnCode: .alertSecondButtonReturn)
+            #expect(try await eventually(timeout: .seconds(2)) { window.attachedSheet == nil })
         }
     }
 

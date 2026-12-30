@@ -106,17 +106,7 @@ extension ProjectState {
     private func triggerAudioEnhancement(for clipId: UUID) async {
         guard let project = currentProject else { return }
 
-        let timeline = project.timeline
-        var clipToUpdate: VideoClip?
-        var trackIdx: Int = -1
-        for (tIdx, track) in timeline.tracks.enumerated()
-        where track.clips.contains(where: { $0.id == clipId }) {
-            clipToUpdate = track.clips.first { $0.id == clipId }
-            trackIdx = tIdx
-            break
-        }
-
-        guard let clip = clipToUpdate, clip.enhancedAudioURL == nil else { return }
+        guard let clip = getClip(by: clipId), clip.enhancedAudioURL == nil else { return }
 
         AppLogger.audio.info("Starting background audio enhancement for clip \(clipId)")
 
@@ -124,21 +114,29 @@ extension ProjectState {
             let enhancedURL = try await ServiceContainer.shared.audioEnhancementService.enhanceAudio(
                 from: clip.url)
 
-            if var latestProject = currentProject {
-                if let latestCIdx = latestProject.timeline.tracks[trackIdx].clips.firstIndex(where: {
-                    $0.id == clipId
-                }) {
-                    latestProject.timeline.tracks[trackIdx].clips[latestCIdx].enhancedAudioURL = enhancedURL
-                    currentProject = latestProject
-                    saveProject(latestProject)
-                    AppLogger.audio.info("Audio enhancement complete for clip \(clipId)")
-                    ServiceContainer.shared.toastManager.show("Voice Isolation Ready", type: .success)
-                }
-            }
+            guard setEnhancedAudio(enhancedURL, clipId: clipId, projectId: project.id) else { return }
+            AppLogger.audio.info("Audio enhancement complete for clip \(clipId)")
+            ServiceContainer.shared.toastManager.show("Voice Isolation Ready", type: .success)
         } catch {
             AppLogger.audio.error("Audio enhancement failed: \(error.localizedDescription)")
             ServiceContainer.shared.toastManager.show("Enhancement Failed", type: .error)
         }
+    }
+
+    /// Stores a finished enhancement. The work takes minutes, so this reads the project again and finds the
+    /// clip again: edits made meanwhile stay, and another project opened meanwhile is left alone.
+    private func setEnhancedAudio(_ url: URL, clipId: UUID, projectId: UUID, undoName: String? = nil) -> Bool {
+        guard var project = currentProject, project.id == projectId else { return false }
+        for trackIndex in project.timeline.tracks.indices {
+            guard let clipIndex = project.timeline.tracks[trackIndex].clips.firstIndex(where: { $0.id == clipId })
+            else { continue }
+            if let undoName { registerUndo(undoName) }
+            project.timeline.tracks[trackIndex].clips[clipIndex].enhancedAudioURL = url
+            currentProject = project
+            saveProject(project)
+            return true
+        }
+        return false
     }
 
     func updateClipGating(clipId: UUID, enabled: Bool, transactionId: UUID? = nil) {
@@ -309,14 +307,15 @@ extension ProjectState {
         }
         guard let tIdx = trackIndex, let cIdx = clipIndex else { return }
 
-        let intersectingSilence = MagicFixService.filterRangesToTrimWindow(ranges: silentRanges, clip: clip)
+        // The caller's copy can be stale after silence detection.
+        var modifiedClip = project.timeline.tracks[tIdx].clips[cIdx]
+        let intersectingSilence = MagicFixService.filterRangesToTrimWindow(ranges: silentRanges, clip: modifiedClip)
         if intersectingSilence.isEmpty { return }
 
         ServiceContainer.shared.toastManager.show("Removing \(intersectingSilence.count) Silent Segments...")
 
-        var modifiedClip = clip
         for silence in intersectingSilence {
-            let activeRange = CMTimeRange(start: clip.trimStart, end: clip.trimEnd)
+            let activeRange = CMTimeRange(start: modifiedClip.trimStart, end: modifiedClip.trimEnd)
             let effectiveSilence = silence.intersection(activeRange)
             if effectiveSilence.duration.seconds > 0.1 {
                 modifiedClip.addRemovedRange(effectiveSilence)
@@ -335,14 +334,7 @@ extension ProjectState {
 extension ProjectState {
 
     func enhanceAudio(for clip: VideoClip) async {
-        guard var project = currentProject,
-              let index = project.timeline.tracks.firstIndex(where: {
-                  $0.clips.contains(where: { $0.id == clip.id })
-              }),
-              let clipIndex = project.timeline.tracks[index].clips.firstIndex(where: {
-                  $0.id == clip.id
-              })
-        else { return }
+        guard let projectId = currentProject?.id, getClip(by: clip.id) != nil else { return }
 
         do {
             let enhancedURL = try await ServiceContainer.shared.audioEnhancementService
@@ -353,11 +345,7 @@ extension ProjectState {
                     }
                 }
 
-            await MainActor.run {
-                registerUndo("Enhance Audio")
-                project.timeline.tracks[index].clips[clipIndex].enhancedAudioURL = enhancedURL
-                currentProject = project
-                saveProject(project)
+            if setEnhancedAudio(enhancedURL, clipId: clip.id, projectId: projectId, undoName: "Enhance Audio") {
                 ServiceContainer.shared.toastManager.show("🎙️ Audio Enhanced!")
             }
         } catch {

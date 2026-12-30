@@ -5,7 +5,38 @@
     <link>https://sanevideo.com/appcast.xml</link>
     <description>Most recent SaneVideo updates.</description>
     <language>en</language>
-                                                        <item>
+                                                                <item>
+            <title>1.1.5</title>
+            <link>https://sanevideo.com/download</link>
+            <pubDate>Wed, 30 Dec 2026 16:27:25 -0500</pubDate>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description>
+                <![CDATA[
+                <h2>What's New</h2>
+                <ul>
+                <li>Delete from Disk keeps your file if the track is locked, Clean Up is running or another clip in your projects uses it.</li>
+                <li>Enhance Audio, Voice Isolation and the transcript’s grammar fix no longer undo changes you make while they work. If you open another project before one finishes, run it again.</li>
+                <li>You can undo while Clean Up is running, and it no longer puts back a cut you undid.</li>
+                <li>After you delete a line of the transcript, the captions after it stay in time with the voice.</li>
+                <li>Captions in the editor, and clicking a line in the transcript, now follow trims and cuts.</li>
+                <li>Clips on audio tracks leave out what Clean Up cut when you export.</li>
+                <li>Auto-Zoom and Analyze + Apply Crop now follow trims and cuts.</li>
+                <li>Export as GIF, under More Options in the Export window, now uses the first 10 seconds of your edited video. Before, it used the first clip’s original file.</li>
+                <li>If SaneVideo can no longer write a recording to disk, it stops and tells you.</li>
+                <li>If your Mac sleeps during a take, the controls show that it is paused, and one press resumes it.</li>
+                <li>The Record button works again after a permission is refused.</li>
+                <li>Updates now use Sparkle 2.10.1.</li>
+                </ul>
+                ]]>
+            </description>
+            <enclosure url="https://dist.sanevideo.com/updates/SaneVideo-1.1.5.zip"
+                       sparkle:version="1110"
+                       sparkle:shortVersionString="1.1.5"
+                       length="16230682"
+                       type="application/octet-stream"
+                       sparkle:edSignature="xVJQlo3KjbZ9RiY/YTRdlHcVmmRcCgecyx1fEHMEhzWgxIUZqtjjt28sPw9ja9eVnP9dW3VXy2ol6rD1VPa/AQ=="/>
+        </item>
+<item>
             <title>1.1.4</title>
             <link>https://sanevideo.com/download</link>
             <pubDate>Sun, 27 Dec 2026 14:41:54 -0500</pubDate>

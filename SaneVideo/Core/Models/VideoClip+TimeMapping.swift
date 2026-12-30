@@ -194,6 +194,23 @@ extension VideoClip {
             .map { startTime.seconds + $0.seconds / speed }
     }
 
+    func plays(at time: CMTime) -> Bool {
+        time >= startTime && time < CMTimeAdd(startTime, effectiveDuration)
+    }
+
+    /// The moment of the source file that plays at a timeline time.
+    func sourceTime(atTimelineTime time: CMTime) -> CMTime {
+        originalTime(forEffectiveTime: CMTimeMultiplyByFloat64(CMTimeSubtract(time, startTime), multiplier: speed))
+    }
+
+    /// Where to seek to hear a caption, or nil if all of it was cut.
+    func timelineStart(of caption: Caption) -> CMTime? {
+        guard effectiveRange(for: caption) != nil,
+              let seconds = timelineSeconds(forSource: caption.startTime.seconds, forward: true) else { return nil }
+        // The mappings round down to 1/600 s; without 4 ms of footage to spare the seek can land on the line before.
+        return CMTime(seconds: seconds + 0.004 / speed, preferredTimescale: 60000)
+    }
+
     /// Moves a time that falls inside a cut to the nearest edge that plays.
     private func playedTime(_ seconds: Double, forward: Bool) -> CMTime {
         for removal in removedRanges.map(\.timeRange)

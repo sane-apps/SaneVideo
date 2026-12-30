@@ -213,13 +213,15 @@ extension ProjectState {
         let results = await BatchCoordinator.execute(
             items: allClips,
             config: .default,
-            operation: { clip, index in
+            operation: { @MainActor clip, index in
                 await MainActor.run {
                     self.processingStatus =
                         "Cleaning up \(index + 1) of \(allClips.count): \(clip.url.lastPathComponent)"
                     self.processingProgress = Double(index) / Double(allClips.count)
                 }
 
+                // A duplicate project holds clips with the same ids: leave it alone if it was opened meanwhile.
+                guard self.currentProject?.id == project.id else { throw CancellationError() }
                 // isBatchOperation skips nested undo groups and leaves currentProcessingTask alone.
                 await self.performMagicFix(for: clip, options: options, isBatchOperation: true)
             },
@@ -274,7 +276,7 @@ extension ProjectState {
                 }
 
                 do {
-                    _ = try await self.generateCaptions(for: clip, transactionId: nil)
+                    _ = try await self.generateCaptions(for: clip, in: project.id)
                 } catch {
                     AppLogger.project.error(
                         "Generate All Captions: Failed for clip \(clip.id): \(error)")

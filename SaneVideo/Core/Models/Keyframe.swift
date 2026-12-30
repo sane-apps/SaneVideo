@@ -214,6 +214,17 @@ struct KeyframeAnimation: Codable, Equatable, Sendable {
         tracks.allSatisfy { $0.keyframes.isEmpty }
     }
 
+    /// The same animation with every keyframe time passed through `transform`.
+    func retimed(_ transform: (CMTime) -> CMTime) -> KeyframeAnimation {
+        var copy = self
+        for track in copy.tracks.indices {
+            for keyframe in copy.tracks[track].keyframes.indices {
+                copy.tracks[track].keyframes[keyframe].time = transform(copy.tracks[track].keyframes[keyframe].time)
+            }
+        }
+        return copy
+    }
+
     subscript(_ property: AnimatableProperty) -> KeyframeTrack? {
         get {
             tracks.first(where: { $0.property == property })

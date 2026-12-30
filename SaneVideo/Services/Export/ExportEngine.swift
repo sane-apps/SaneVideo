@@ -100,6 +100,33 @@ class ExportEngine: ExportServiceProtocol {
 
     // MARK: - AVAssetWriter Implementation
 
+    /// Maps smart-crop keyframes, whose times are in each clip's file, onto the timeline. Every piece that plays
+    /// also holds its crop to its own edges: the renderer slides between keyframes, and would pan across a cut.
+    nonisolated static func timelineCropKeyframes(
+        clips: [VideoClip],
+        keyframesByFile: [URL: [CMTime: SuggestedCrop]]
+    ) -> [CMTime: SuggestedCrop] {
+        var mapped: [CMTime: SuggestedCrop] = [:]
+        guard keyframesByFile.values.contains(where: { !$0.isEmpty }) else { return mapped }
+        for clip in clips {
+            let frames = (keyframesByFile[clip.url] ?? [:]).sorted { $0.key < $1.key }
+            let sourceDuration = CMTimeSubtract(min(clip.trimEnd, clip.duration), clip.trimStart)
+            for piece in VideoTrackBuilder.computeValidSegments(clip: clip, sourceDuration: sourceDuration) {
+                guard let start = clip.timelineSeconds(forSource: piece.start.seconds, forward: true) else { continue }
+                func hold(_ crop: SuggestedCrop, at source: CMTime, early: Double = 0) {
+                    let seconds = start + (source - piece.start).seconds / clip.speed - early
+                    mapped[CMTime(seconds: seconds, preferredTimescale: 600)] = crop
+                }
+                // A frame right at the cut belongs to the part that was removed.
+                let usable = frames.filter { $0.key < piece.end }
+                hold((usable.last { $0.key <= piece.start } ?? usable.first)?.value ?? .default, at: piece.start)
+                for (source, crop) in frames where piece.containsTime(source) { hold(crop, at: source) }
+                hold(usable.last?.value ?? .default, at: piece.end, early: 1.0 / 600)
+            }
+        }
+        return mapped
+    }
+
     private func performAssetWriterExport(
         project: VideoProject,
         settings: SaneExportSettings,
@@ -112,18 +139,21 @@ class ExportEngine: ExportServiceProtocol {
 
         // Smart crop runs before building the composition, which needs its keyframes.
         var smartCropKeyframes: [CMTime: SuggestedCrop]?
-        if settings.smartCrop.enabled, let firstClip = project.timeline.tracks.first?.clips.first {
+        if settings.smartCrop.enabled,
+           let clips = project.timeline.tracks.first(where: { $0.type == .video && !$0.clips.isEmpty })?.clips {
             AppLogger.export.info("📐 Running smart crop analysis...")
-            do {
-                let cropResult = try await smartCropService.analyzeVideo(
-                    sourceURL: firstClip.url,
-                    settings: settings.smartCrop
-                )
-                smartCropKeyframes = cropResult.keyframes
-                AppLogger.export.info("📐 Smart crop: \(cropResult.keyframes.count) keyframes generated")
-            } catch {
-                AppLogger.export.warning("⚠️ Smart crop analysis failed: \(error). Continuing without smart crop.")
+            var keyframesByFile: [URL: [CMTime: SuggestedCrop]] = [:]
+            for file in Set(clips.map(\.url)) {
+                do {
+                    keyframesByFile[file] = try await smartCropService.analyzeVideo(
+                        sourceURL: file, settings: settings.smartCrop
+                    ).keyframes
+                } catch {
+                    AppLogger.export.warning("⚠️ Smart crop analysis failed: \(error). Continuing without it for this file.")
+                }
             }
+            smartCropKeyframes = Self.timelineCropKeyframes(clips: clips, keyframesByFile: keyframesByFile)
+            AppLogger.export.info("📐 Smart crop: \(smartCropKeyframes?.count ?? 0) keyframes")
         }
 
         let compositionResult = try await compositor.createComposition(from: project, settings: settings)

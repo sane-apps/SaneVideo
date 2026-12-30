@@ -69,7 +69,7 @@ extension ProjectState {
     ///   - isBatchOperation: When true, skips creating undo groups and setting currentProcessingTask
     ///                       (batch caller handles these at the batch level)
     func performMagicFix(for clip: VideoClip, options: MagicFixOptions, isBatchOperation: Bool = false) async {
-        guard currentProject != nil else { return }
+        guard let projectId = currentProject?.id else { return }
 
         let transactionId = beginTransaction()
         defer { endTransaction(transactionId) }
@@ -119,7 +119,7 @@ extension ProjectState {
                 try Task.checkCancellation()
                 do {
                     try await withTimeout(seconds: 600.0) {
-                        try await self.enhanceAudioFirst(for: clip)
+                        try await self.enhanceAudioFirst(for: clip, in: projectId)
                     }
                     self.updateTransactionProgress(transactionId, progress: 0.2)
                 } catch is CancellationError {
@@ -133,10 +133,9 @@ extension ProjectState {
             }
 
             // The clip may have been deleted during processing.
-            guard let enhancedClipId = Optional(clip.id),
-                  let preAnalysisClip = getClip(by: enhancedClipId)
-            else {
-                AppLogger.project.warning("⚠️ Magic Fix: Clip \(clip.id) no longer exists, aborting")
+            // Another project may be open by now, and a duplicate holds clips with the same ids.
+            guard currentProject?.id == projectId, let preAnalysisClip = getClip(by: clip.id) else {
+                AppLogger.project.warning("⚠️ Magic Fix: Clip \(clip.id) is no longer open, aborting")
                 return
             }
 
@@ -153,7 +152,8 @@ extension ProjectState {
                         processingStatus = "🎤 Transcribing audio..."
                         do {
                             _ = try await withTimeout(seconds: 600.0) {
-                                try await self.generateCaptions(for: preAnalysisClip, transactionId: transactionId)
+                                try await self.generateCaptions(
+                                    for: preAnalysisClip, in: projectId, transactionId: transactionId)
                             }
                         } catch is CancellationError {
                             throw CancellationError()
@@ -164,7 +164,9 @@ extension ProjectState {
                         }
                     }
                     updateTransactionProgress(transactionId, progress: 0.4)
-                    guard let updated = getClip(by: preAnalysisClip.id) else { throw CancellationError() }
+                    guard currentProject?.id == projectId, let updated = getClip(by: preAnalysisClip.id) else {
+                        throw CancellationError()
+                    }
                     return updated
                 }
                 updateTransactionProgress(transactionId, progress: 0.6)
@@ -218,6 +220,7 @@ extension ProjectState {
         for clip: VideoClip, options: MagicFixOptions, transactionId: UUID,
         prepareCaptions: @MainActor (VideoClip) async throws -> VideoClip
     ) async throws -> Bool {
+        let projectId = currentProject?.id
         var noSpeech = false
         AppLogger.project.info("✨ Magic Fix: Calling MagicFixService.applyMagicFix for cuts...")
         let keepRanges = try await MagicFixService.applyMagicFix(
@@ -236,11 +239,18 @@ extension ProjectState {
         AppLogger.project.info(
             "✨ Magic Fix: Received \(keepRanges.count) keep ranges from service")
 
+        guard currentProject?.id == projectId else { throw CancellationError() }
         if noSpeech { return true }
         let removedRanges = MagicFixService.calculateRemovedRanges(
             from: keepRanges, duration: clip.duration)
         let codableRemovals = removedRanges.map { CodableTimeRange($0) }
 
+        // The result includes the cuts this clip had when analysis began; writing it now would redo one the user undid.
+        if let now = getClip(by: clip.id), now.removedRanges != clip.removedRanges {
+            throw NSError(domain: "ProjectState", code: -2, userInfo: [
+                NSLocalizedDescriptionKey: "this clip's cuts changed while it was running. Run Clean Up again."
+            ])
+        }
         if codableRemovals != clip.removedRanges
             || options.smoothJumpCuts != clip.useSmoothCutForRemovals {
             await MainActor.run {
@@ -274,11 +284,11 @@ extension ProjectState {
         return false
     }
 
-    private func enhanceAudioFirst(for clip: VideoClip) async throws {
+    private func enhanceAudioFirst(for clip: VideoClip, in project: UUID) async throws {
         try Task.checkCancellation()
 
         // Note: processingStatus is updated with progress % in enhanceAudio's callback
-        await enhanceAudio(for: clip)
+        await enhanceAudio(for: clip, in: project)
 
         // enhanceAudio does not throw, so check that enhancedAudioURL was set.
         guard let updatedClip = getClip(by: clip.id),

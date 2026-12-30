@@ -395,104 +395,65 @@ enum AudioTrackBuilder {
             let trackParams = AVMutableAudioMixInputParameters(track: targetTrack)
             var hasParamUpdates = false
 
-            for clip in track.clips {
+            var lastEnd = CMTime.zero
+            for clip in track.clips.sorted(by: { $0.startTime < $1.startTime }) {
                 let asset = getAsset(for: clip.url, cache: &assetCache)
                 guard let assetTrack = try? await asset.load(.tracks).first(where: { $0.mediaType == .audio }) else { continue }
                 let duration = (try? await asset.load(.duration)) ?? .zero
                 let sourceDuration = CMTimeSubtract(min(clip.trimEnd, duration), clip.trimStart)
-                let range = CMTimeRange(start: clip.trimStart, duration: sourceDuration)
+                let sourceRange = CMTimeRange(start: clip.trimStart, duration: sourceDuration)
+                let rate = 1.0 / clip.speed
 
-                try? targetTrack.insertTimeRange(range, of: assetTrack, at: clip.startTime)
+                var gatedRanges: [CMTimeRange] = []
+                if clip.isGatingEnabled {
+                    let windows = try? await ServiceContainer.shared.soundAnalysisService.generateGatingMetadata(for: clip.url)
+                    gatedRanges = (windows ?? []).filter { !$0.shouldOpenGate }.map(\.timeRange)
+                }
 
-                let playDuration = CMTimeMultiplyByFloat64(sourceDuration, multiplier: 1.0 / clip.speed)
-                if clip.speed != 1.0 {
-                    let scaleRange = CMTimeRange(start: clip.startTime, duration: sourceDuration)
+                // Leave out Clean Up's cuts, as video clips do, so the sound ends where the timeline shows it.
+                // Gating times are in the file too: keep the parts that play, and move them to timeline time.
+                var keptDuration = CMTime.zero
+                var silentRanges: [CMTimeRange] = []
+                for segment in VideoTrackBuilder.computeValidSegments(clip: clip, sourceDuration: sourceDuration)
+                    .map({ $0.intersection(sourceRange) }) where segment.duration > .zero {
+                    try? targetTrack.insertTimeRange(segment, of: assetTrack, at: CMTimeAdd(clip.startTime, keptDuration))
+                    for gated in gatedRanges.map({ $0.intersection(segment) }) where gated.duration > .zero {
+                        let offset = CMTimeAdd(keptDuration, CMTimeSubtract(gated.start, segment.start))
+                        silentRanges.append(CMTimeRange(
+                            start: CMTimeAdd(clip.startTime, CMTimeMultiplyByFloat64(offset, multiplier: rate)),
+                            duration: CMTimeMultiplyByFloat64(gated.duration, multiplier: rate)
+                        ))
+                    }
+                    keptDuration = CMTimeAdd(keptDuration, segment.duration)
+                }
+
+                let playDuration = CMTimeMultiplyByFloat64(keptDuration, multiplier: rate)
+                if clip.speed != 1.0, keptDuration > .zero {
+                    let scaleRange = CMTimeRange(start: clip.startTime, duration: keptDuration)
                     targetTrack.scaleTimeRange(scaleRange, toDuration: playDuration)
                 }
 
-                // Volume with fade ramps to prevent clicks
-                let finalVolume = clip.isMuted ? 0.0 : clip.volume
+                // AVFoundation ends the app when two ramps partly overlap. Fading each audible part in and out
+                // inside its own bounds, and starting after the clip before, keeps every ramp apart.
+                let start = CMTimeMaximum(clip.startTime, lastEnd)
+                let end = CMTimeAdd(clip.startTime, playDuration)
+                guard end > start else { continue }
+                lastEnd = end
 
-                let fadeDuration = CMTime(seconds: 0.05, preferredTimescale: 600)
-
-                // Validate time range before calling setVolumeRamp to prevent crashes
-                let safeFadeDuration = CMTimeMinimum(fadeDuration, playDuration)
-                guard CMTimeCompare(safeFadeDuration, .zero) > 0 else {
-                    // Skip fade if clip is too short
-                    trackParams.setVolume(finalVolume, at: clip.startTime)
-                    continue
+                let volume = clip.isMuted ? 0.0 : clip.volume
+                let audible = audibleRanges(in: CMTimeRange(start: start, end: end), silent: silentRanges)
+                if audible.first?.start != start {
+                    trackParams.setVolume(0, at: start)
                 }
-
-                let fadeInRange = CMTimeRange(start: clip.startTime, duration: safeFadeDuration)
-                trackParams.setVolumeRamp(fromStartVolume: 0.0, toEndVolume: finalVolume, timeRange: fadeInRange)
-
-                let afterFadeIn = CMTimeAdd(clip.startTime, safeFadeDuration)
-                trackParams.setVolume(finalVolume, at: afterFadeIn)
-
-                // Fade out any clip longer than twice the fade; a 3x limit caused clicks on 0.05-0.15 s clips.
-                let clipEnd = CMTimeAdd(clip.startTime, playDuration)
-                if CMTimeCompare(playDuration, CMTimeMultiply(safeFadeDuration, multiplier: 2)) > 0 {
-                    // Calculate proportional fade-out duration for short clips
-                    let availableForFadeOut = CMTimeSubtract(playDuration, safeFadeDuration)
-                    let actualFadeOutDuration = CMTimeMinimum(safeFadeDuration, availableForFadeOut)
-                    let fadeOutStart = CMTimeSubtract(clipEnd, actualFadeOutDuration)
-                    if CMTimeCompare(fadeOutStart, CMTimeAdd(clip.startTime, safeFadeDuration)) > 0 {
-                        let fadeOutRange = CMTimeRange(start: fadeOutStart, duration: actualFadeOutDuration)
-                        trackParams.setVolumeRamp(fromStartVolume: finalVolume, toEndVolume: 0.0, timeRange: fadeOutRange)
-                    }
-                }
-
-                if clip.isGatingEnabled {
-                    let gatingSegments = try? await ServiceContainer.shared.soundAnalysisService.generateGatingMetadata(for: clip.url)
-                    if let segments = gatingSegments {
-                        let gateRampDuration = CMTime(seconds: 0.03, preferredTimescale: 600)
-                        let clipEnd = CMTimeAdd(clip.startTime, playDuration)
-
-                        for gatingSegment in segments where !gatingSegment.shouldOpenGate {
-                            // Gating times are in FILE TIME - must map through trimStart and speed
-                            let gatingStart = gatingSegment.timeRange.start
-                            let gatingEnd = gatingSegment.timeRange.end
-
-                            guard CMTimeCompare(gatingEnd, clip.trimStart) > 0,
-                                  CMTimeCompare(gatingStart, clip.trimEnd) < 0 else {
-                                continue
-                            }
-
-                            let clampedGatingStart = CMTimeMaximum(gatingStart, clip.trimStart)
-                            let clampedGatingEnd = CMTimeMinimum(gatingEnd, clip.trimEnd)
-
-                            // Map to composition time: (gatingTime - trimStart) / speed + clipStart
-                            let offsetFromTrimStart = CMTimeSubtract(clampedGatingStart, clip.trimStart)
-                            let offsetFromTrimEnd = CMTimeSubtract(clampedGatingEnd, clip.trimStart)
-                            let scaledOffsetStart = CMTimeMultiplyByFloat64(offsetFromTrimStart, multiplier: 1.0 / clip.speed)
-                            let scaledOffsetEnd = CMTimeMultiplyByFloat64(offsetFromTrimEnd, multiplier: 1.0 / clip.speed)
-
-                            let compositionStart = CMTimeAdd(clip.startTime, scaledOffsetStart)
-                            let compositionEnd = CMTimeAdd(clip.startTime, scaledOffsetEnd)
-                            let gatingDuration = CMTimeSubtract(compositionEnd, compositionStart)
-
-                            guard CMTimeCompare(compositionStart, clipEnd) < 0,
-                                  CMTimeCompare(gatingDuration, .zero) > 0 else {
-                                continue
-                            }
-
-                            let safeGateRampDuration = CMTimeMinimum(gateRampDuration, gatingDuration)
-                            guard CMTimeCompare(safeGateRampDuration, .zero) > 0 else { continue }
-
-                            let rampDownRange = CMTimeRange(start: compositionStart, duration: safeGateRampDuration)
-                            if CMTimeCompare(CMTimeAdd(compositionStart, safeGateRampDuration), clipEnd) <= 0 {
-                                trackParams.setVolumeRamp(fromStartVolume: finalVolume, toEndVolume: 0.0, timeRange: rampDownRange)
-                            }
-
-                            if CMTimeCompare(compositionEnd, CMTimeAdd(compositionStart, safeGateRampDuration)) > 0 {
-                                let rampUpStart = CMTimeSubtract(compositionEnd, safeGateRampDuration)
-                                if CMTimeCompare(rampUpStart, CMTimeAdd(compositionStart, safeGateRampDuration)) > 0 {
-                                    let rampUpRange = CMTimeRange(start: rampUpStart, duration: safeGateRampDuration)
-                                    trackParams.setVolumeRamp(fromStartVolume: 0.0, toEndVolume: finalVolume, timeRange: rampUpRange)
-                                }
-                            }
-                        }
-                    }
+                for range in audible {
+                    let fade = CMTimeMinimum(
+                        CMTime(seconds: 0.05, preferredTimescale: 600),
+                        CMTimeMultiplyByFloat64(range.duration, multiplier: 0.5))
+                    trackParams.setVolumeRamp(
+                        fromStartVolume: 0, toEndVolume: volume, timeRange: CMTimeRange(start: range.start, duration: fade))
+                    trackParams.setVolumeRamp(
+                        fromStartVolume: volume, toEndVolume: 0,
+                        timeRange: CMTimeRange(start: CMTimeSubtract(range.end, fade), duration: fade))
                 }
 
                 hasParamUpdates = true
@@ -507,6 +468,18 @@ enum AudioTrackBuilder {
     }
 
     // MARK: - Private Helpers
+
+    /// What is left of `range` outside the silent parts. Slivers under 10 ms come from rounding and are dropped.
+    private static func audibleRanges(in range: CMTimeRange, silent: [CMTimeRange]) -> [CMTimeRange] {
+        var audible: [CMTimeRange] = []
+        var cursor = range.start
+        for gap in silent.sorted(by: { $0.start < $1.start }) {
+            if gap.start > cursor { audible.append(CMTimeRange(start: cursor, end: gap.start)) }
+            cursor = CMTimeMaximum(cursor, gap.end)
+        }
+        if range.end > cursor { audible.append(CMTimeRange(start: cursor, end: range.end)) }
+        return audible.filter { $0.duration.seconds > 0.01 }
+    }
 
     private static func getAsset(for url: URL, cache: inout [URL: AVURLAsset]) -> AVURLAsset {
         if let cached = cache[url] {

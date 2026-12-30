@@ -139,7 +139,8 @@ struct VideoSection: View {
                 }
 
                 Button {
-                    Task { await applySmartCrop() }
+                    let projectId = appState.projectState.currentProject?.id
+                    Task { await applySmartCrop(in: projectId) }
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "crop")
@@ -188,7 +189,7 @@ struct VideoSection: View {
         }
     }
 
-    private func applySmartCrop() async {
+    private func applySmartCrop(in projectId: UUID?) async {
         guard !clip.isMissing else {
             await MainActor.run {
                 cropError = "Clip file is missing"
@@ -216,10 +217,11 @@ struct VideoSection: View {
             }
         }
 
-        await appState.projectState.applySmartCrop(
+        guard await appState.projectState.applySmartCrop(
             to: clip,
+            in: projectId,
             targetAspectRatio: selectedAspectRatio.ratio
-        )
+        ) else { return }
         await MainActor.run {
             cropResult = "Applied \(selectedAspectRatio.localizedLabel) crop for \(selectedAspectRatio.localizedPlatform)."
             cropError = nil

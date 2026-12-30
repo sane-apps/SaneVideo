@@ -42,6 +42,76 @@ struct CompositionBuilderTests {
         }
     }
 
+    @Test("An audio-track clip leaves Clean Up's cut out, so it ends where the timeline shows it")
+    func audioTrackClipHonoursCuts() async throws {
+        let url = TestEnvironment.mockAssetURL
+        let duration = try await AVURLAsset(url: url).load(.duration)
+        try #require(duration.seconds > 3, "test_video.mp4 is about 5 s")
+        let second = CMTime(seconds: 1, preferredTimescale: 600)
+        var voiceover = VideoClip(url: url, duration: duration, startTime: .zero)
+        voiceover.addRemovedRange(CMTimeRange(start: second, duration: second))
+        var project = VideoProject(name: "Voiceover")
+        project.timeline.tracks = [
+            Track(name: "Video", type: .video, clips: [VideoClip(url: url, duration: duration)], zIndex: 1),
+            Track(name: "Audio", type: .audio, clips: [voiceover], zIndex: 0),
+        ]
+
+        let built = try await CompositionBuilder.build(from: project)
+
+        // Audio-only tracks are added after the video clips' audio, so the voiceover has the highest track ID.
+        let audioTracks = try await built.composition.loadTracks(withMediaType: .audio)
+        let voiceoverTrack = try #require(audioTracks.max { $0.trackID < $1.trackID })
+        let range = try await voiceoverTrack.load(.timeRange)
+        #expect(abs(range.end.seconds - voiceover.effectiveDuration.seconds) < 0.05)
+        #expect(volume(of: voiceoverTrack.trackID, at: 1.5, in: built.audioMix) == 1, "Fades must not leave it muted")
+    }
+
+    /// The volume at a moment between two fades. AVFoundation answers with the next fade.
+    private func volume(of track: CMPersistentTrackID, at seconds: Double, in mix: AVAudioMix) -> Float? {
+        var from: Float = -1, to: Float = -1
+        var range = CMTimeRange.zero
+        let time = CMTime(seconds: seconds, preferredTimescale: 600)
+        guard let parameters = mix.inputParameters.first(where: { $0.trackID == track }),
+              parameters.getVolumeRamp(for: time, startVolume: &from, endVolume: &to, timeRange: &range)
+        else { return nil }
+        return time < range.start ? from : to
+    }
+
+    /// AVFoundation ends the process when two volume ramps partly overlap, so building at all is most of this test.
+    @Test("A noise-gated audio-track clip builds with cuts and speed, and is silent where nobody speaks", arguments: [1.0, 1.5])
+    func gatedAudioTrackClip(speed: Double) async throws {
+        let folder = try TestMedia.makeTempDirectory("Gated")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("tone.wav")
+        try TestMedia.writeToneAndSilence([(isTone: true, seconds: 8)], to: file)
+        func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
+        func gatedClip(at start: CMTime) -> VideoClip {
+            var clip = VideoClip(url: file, duration: time(8), startTime: start)
+            clip.isGatingEnabled = true
+            clip.speed = speed
+            clip.removedRanges = [CodableTimeRange(CMTimeRange(start: time(2), duration: time(1)))]
+            return clip
+        }
+        let clip = gatedClip(at: .zero)
+        let next = gatedClip(at: clip.effectiveDuration)
+        var project = VideoProject(name: "Gated")
+        let video = VideoClip(url: TestEnvironment.mockAssetURL, duration: time(4))
+        project.timeline.tracks = [
+            Track(name: "Video", type: .video, clips: [video], zIndex: 1),
+            Track(name: "Audio", type: .audio, clips: [clip, next], zIndex: 0)
+        ]
+
+        let built = try await CompositionBuilder.build(from: project)
+
+        let parameters = try #require(built.audioMix.inputParameters.last)
+        var from: Float = -1, to: Float = -1
+        var range = CMTimeRange.zero
+        for second in [1.0, 3.0, 4.0] {
+            _ = parameters.getVolumeRamp(for: time(second), startVolume: &from, endVolume: &to, timeRange: &range)
+            #expect(from == 0 && to == 0, "A steady tone is not speech, at \(second) s: \(from) to \(to)")
+        }
+    }
+
     // MARK: - Valid Segments Tests
 
     @Test("Compute valid segments for video clip")

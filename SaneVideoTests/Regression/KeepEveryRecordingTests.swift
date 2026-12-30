@@ -268,6 +268,35 @@ struct RecordingFileSurvivalTests {
         #expect(all, "All three screen frames should reach the writer")
     }
 
+    @Test("A writer that fails mid-take reports one error instead of dropping everything", arguments: ["picture", "mic", "system"])
+    func failedWriterReportsOnce(sample: String) async throws {
+        let engine = await RecordingEngine(
+            cameraService: CameraServiceProtocolMock(),
+            audioService: AudioService(permissionManager: PermissionManager()), screenRecorder: MockScreenRecorder())
+        let errors = OSAllocatedUnfairLock(initialState: 0)
+        await MainActor.run { engine.onError = { _ in errors.withLock { $0 += 1 } } }
+        // The mock is not writing, as when AVAssetWriter has failed.
+        engine.videoWriter = VideoWriterProtocolMock()
+        engine.isRecording = true
+        engine.currentSource = .screen
+        let step = CMTime(value: 1, timescale: 30)
+        for index in 0 ..< 3 {
+            switch sample {
+            case "picture":
+                let pixels = try TestMedia.pixelBuffer(width: 320, height: 240, gray: 100)
+                let time = CMTime(value: CMTimeValue(index + 1), timescale: 30)
+                engine.processSample(try TestMedia.videoSampleBuffer(pixels, at: time, frameDuration: step), source: .screen)
+            case "mic":
+                engine.processAudioSample(try TestMedia.pcmSampleBuffer(frames: 1600, startFrame: index * 1600))
+            default:
+                engine.processSystemAudioSample(try TestMedia.pcmSampleBuffer(frames: 1600, startFrame: index * 1600))
+            }
+        }
+        #expect(try await eventually(timeout: .seconds(1)) { errors.withLock { $0 } > 0 })
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(errors.withLock { $0 } == 1)
+    }
+
     @Test("Finishing a take can take more than thirty seconds")
     func slowFinishKeepsTheFile() async throws {
         struct PendingWriter: @unchecked Sendable {
@@ -276,18 +305,47 @@ struct RecordingFileSurvivalTests {
         let folder = try TestMedia.makeTempDirectory("SlowFinish")
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent("take.mp4")
+        // While the OS finish call below is held, every wait the writer asks for ends at once. A limit of any
+        // length, in one wait or thousands of short ones, then runs out while the file still lacks its index.
+        let held = OSAllocatedUnfairLock(initialState: false)
+        let released = OSAllocatedUnfairLock(initialState: false)
         let writer = VideoWriter(targetSize: Self.size, finishWriting: { asset, done in
-            // Hold the OS finish call itself so the file still lacks its index at the former deadline.
             let pending = PendingWriter(asset: asset)
-            DispatchQueue.global().asyncAfter(deadline: .now() + 31) {
+            held.withLock { $0 = true }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
+                released.withLock { $0 = true }
                 pending.asset.finishWriting(completionHandler: done)
             }
+        }, sleep: { asked in
+            if held.withLock({ $0 }) { await Task.yield() } else { try await Task.sleep(for: asked) }
         })
         try writer.start(outputURL: url, targetFrameRate: 30)
         try await write(seconds: 1, withMic: false, to: writer)
         let finished = try #require(await writer.finish())
+        #expect(released.withLock { $0 }, "finish() must not give up on the OS")
         #expect(finished == url)
         #expect(try await AVURLAsset(url: url).load(.isPlayable))
+    }
+
+    /// The test above only sees limits that use the writer's own clock. This keeps any other clock out.
+    @Test("No time limit on finishing can hide from the test above")
+    func finishHasNoOtherClock() throws {
+        let recording = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("SaneVideo/Services/Recording")
+        let writer = try String(contentsOf: recording.appendingPathComponent("VideoWriter.swift"), encoding: .utf8)
+        #expect(writer.components(separatedBy: "Task.sleep").count == 2, "Only the default clock sleeps")
+        for clock in ["imeout", "Dispatch", "asyncAfter", "Timer", "ContinuousClock", "SuspendingClock", "RunLoop", "Date("] {
+            #expect(!writer.contains(clock), "\(clock)")
+        }
+        let engine = try String(contentsOf: recording.appendingPathComponent("RecordingEngine.swift"), encoding: .utf8)
+        let start = try #require(engine.range(of: "func stopRecording()"))
+        let end = try #require(engine.range(of: "func pauseRecording()"))
+        let stop = engine[start.upperBound ..< end.lowerBound]
+        #expect(stop.contains("let finalURL = await videoWriter?.finish()\n"), "The engine waits without a limit")
+        for clock in ["withTimeout", "sleep", "asyncAfter", "Timer", "Clock"] {
+            #expect(!stop.contains(clock), "\(clock)")
+        }
     }
 
     @Test("An unfinished but playable movie is never a successful save")

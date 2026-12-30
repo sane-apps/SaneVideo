@@ -196,7 +196,8 @@ extension ProjectState {
 
         for (trackIndex, track) in project.timeline.tracks.enumerated() {
             if let clipIndex = track.clips.firstIndex(where: { $0.id == clip.id }) {
-                var updatedClip = clip
+                // The caller's copy can be stale after an await (Refine).
+                var updatedClip = track.clips[clipIndex]
                 updatedClip.captions = newCaptions
 
                 var tracks = project.timeline.tracks
@@ -217,6 +218,20 @@ extension ProjectState {
         }
     }
 
+    /// Refine takes seconds. Its text goes only to lines that are still there and were not edited meanwhile.
+    func applyRefinedText(_ refined: [Caption], replacing original: [Caption], for clip: VideoClip, projectId: UUID?) {
+        guard currentProject?.id == projectId, let lines = getClip(by: clip.id)?.captions else { return }
+        let updated = lines.map { line in
+            guard original.first(where: { $0.id == line.id })?.text == line.text,
+                  let better = refined.first(where: { $0.id == line.id }) else { return line }
+            var line = line
+            line.text = better.text
+            return line
+        }
+        // Text that was fine already must not add an undo step: that clears Redo.
+        if updated != lines { updateCaptions(updated, for: clip) }
+    }
+
     @MainActor
     func removeRange(_ range: CMTimeRange, from clip: VideoClip, rippleDelete: Bool = false) {
         guard let project = currentProject else { return }
@@ -225,7 +240,7 @@ extension ProjectState {
 
         for (trackIndex, track) in project.timeline.tracks.enumerated() {
             if let clipIndex = track.clips.firstIndex(where: { $0.id == clip.id }) {
-                var updatedClip = clip
+                var updatedClip = track.clips[clipIndex]
 
                 updatedClip.addRemovedRange(range)
 
@@ -247,12 +262,7 @@ extension ProjectState {
                         }
                         return nil
                     }
-                    if caption.startTime >= range.end {
-                        var shifted = caption
-                        shifted.startTime = CMTimeSubtract(caption.startTime, range.duration)
-                        shifted.endTime = CMTimeSubtract(caption.endTime, range.duration)
-                        return shifted
-                    }
+                    // Captions hold source times and playback skips the cut, so later ones stay where they are.
                     return caption
                 }
 

@@ -221,13 +221,10 @@ extension VideoProject {
     /// Reads the clip from the project by id: the editor's selected clip is a copy, and it goes
     /// stale when captions are added or words are cut.
     func previewCaption(at time: CMTime, preferring selectedClipId: UUID?) -> (Caption, CMTime)? {
-        let clips = timeline.tracks.flatMap(\.clips).filter {
-            time >= $0.startTime && time < CMTimeAdd($0.startTime, $0.effectiveDuration)
-        }
+        let clips = timeline.tracks.flatMap(\.clips).filter { $0.plays(at: time) }
         let ordered = clips.filter { $0.id == selectedClipId } + clips.filter { $0.id != selectedClipId }
         for clip in ordered {
-            // Accounts for trimStart and removedRanges.
-            let mediaTime = clip.originalTime(forEffectiveTime: CMTimeSubtract(time, clip.startTime))
+            let mediaTime = clip.sourceTime(atTimelineTime: time)
             if let caption = clip.captions.first(where: { mediaTime >= $0.startTime && mediaTime < $0.endTime })?
                 .removingWords(in: clip.removedRanges) {
                 return (caption, mediaTime)

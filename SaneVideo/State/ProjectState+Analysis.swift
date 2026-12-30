@@ -64,8 +64,10 @@ extension ProjectState {
 
 extension ProjectState {
 
-    func generateCaptions(for clip: VideoClip, transactionId: UUID? = nil) async throws -> Int {
-        guard currentProject != nil else { return 0 }
+    /// - Parameter project: The project this work started in, for callers that waited since. Another one may be
+    ///   open by now, and a duplicate holds clips with the same ids.
+    func generateCaptions(for clip: VideoClip, in project: UUID? = nil, transactionId: UUID? = nil) async throws -> Int {
+        guard let projectId = currentProject?.id, projectId == project ?? projectId else { return 0 }
 
         let localTransactionId = transactionId ?? beginTransaction()
         defer { endTransaction(localTransactionId) }
@@ -96,6 +98,7 @@ extension ProjectState {
                 }
             }
 
+            guard currentProject?.id == projectId else { return 0 }
             await MainActor.run {
                 AppLogger.project.info(
                     "ProjectState: Received \(captions.count) captions. Applying to clip...")
@@ -124,6 +127,8 @@ extension ProjectState {
                 AppLogger.project.info(
                     "ProjectState: Found clip in track \(tIdx) at index \(cIdx). Setting \(captions.count) captions.")
                 var updatedClip = track.clips[cIdx]
+                // Nothing to undo, and an empty step would clear Redo.
+                if captions.isEmpty, updatedClip.captions.isEmpty { return }
                 updatedClip.captions = captions
                 registerUndo("Update Captions")
                 project.timeline.tracks[tIdx].clips[cIdx] = updatedClip

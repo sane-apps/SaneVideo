@@ -8,7 +8,7 @@ import SwiftUI
 extension ProjectState {
 
     func regenerateSmartThumbnail(for clip: VideoClip, transactionId: UUID? = nil) async {
-        guard currentProject != nil else { return }
+        guard let projectId = currentProject?.id else { return }
 
         let localTransactionId = transactionId ?? beginTransaction()
         defer { endTransaction(localTransactionId) }
@@ -24,7 +24,7 @@ extension ProjectState {
                 for: clip.url, strategy: .faceQuality)
 
             await MainActor.run {
-                guard var project = currentProject else { return }
+                guard var project = currentProject, project.id == projectId else { return }
                 for (tIdx, track) in project.timeline.tracks.enumerated() {
                     if let cIdx = track.clips.firstIndex(where: { $0.id == clip.id }) {
                         var updatedClip = track.clips[cIdx]
@@ -63,7 +63,7 @@ extension ProjectState {
         guard let tIdx = trackIndex, let cIdx = clipIndex else { return }
 
         registerUndo("Delete Caption & Video")
-        var modifiedClip = clip
+        var modifiedClip = project.timeline.tracks[tIdx].clips[cIdx]
         modifiedClip.captions.removeAll { $0.id == caption.id }
         let rangeToRemove = CMTimeRange(start: caption.startTime, end: caption.endTime)
         modifiedClip.addRemovedRange(rangeToRemove)
@@ -109,13 +109,15 @@ extension ProjectState {
 
 extension ProjectState {
 
+    /// Returns whether the crop was applied.
     func applySmartCrop(
-        to clip: VideoClip, targetAspectRatio: CGFloat = 9.0 / 16.0, transactionId: UUID? = nil
-    ) async {
+        to clip: VideoClip, in projectId: UUID?, targetAspectRatio: CGFloat = 9.0 / 16.0, transactionId: UUID? = nil
+    ) async -> Bool {
+        guard currentProject?.id == projectId else { return false }
         let localTransactionId = transactionId ?? beginTransaction()
         defer { endTransaction(localTransactionId) }
 
-        guard !shouldBlockOperation(transactionId: localTransactionId) else { return }
+        guard !shouldBlockOperation(transactionId: localTransactionId) else { return false }
 
         await MainActor.run {
             ServiceContainer.shared.toastManager.show("🎨 Analyzing attention flow...")
@@ -133,21 +135,21 @@ extension ProjectState {
                 await MainActor.run {
                     ServiceContainer.shared.toastManager.show("No saliency data found", type: .info)
                 }
-                return
+                return false
             }
 
+            guard currentProject?.id == projectId, getClip(by: clip.id)?.url == clip.url else { return false }
             let keyframes = buildSmartCropKeyframes(from: analysis)
-
-            await MainActor.run {
-                self.applyKeyframesToClip(keyframes, clip: clip, undoName: "Apply Vision Effects")
-                ServiceContainer.shared.toastManager.show("✅ Smart 9:16 Crop applied")
-            }
+            guard applyKeyframesToClip(keyframes, clip: clip, undoName: "Apply Vision Effects") else { return false }
+            ServiceContainer.shared.toastManager.show("✅ Smart 9:16 Crop applied")
+            return true
 
         } catch {
             AppLogger.project.error("Smart crop failed: \(error)")
             await MainActor.run {
                 ServiceContainer.shared.toastManager.show("Smart crop failed", type: .error)
             }
+            return false
         }
     }
 
@@ -303,11 +305,12 @@ extension ProjectState {
 
 extension ProjectState {
 
-    /// Apply keyframes to the clip and save.
+    /// Apply keyframes to the clip and save. Returns false on a locked track.
+    @discardableResult
     private func applyKeyframesToClip(
         _ keyframes: KeyframeAnimation, clip: VideoClip, undoName: String
-    ) {
-        guard var project = currentProject else { return }
+    ) -> Bool {
+        guard var project = currentProject else { return false }
 
         var timeline = project.timeline
 
@@ -315,7 +318,7 @@ extension ProjectState {
             if let index = track.clips.firstIndex(where: { $0.id == clip.id }) {
                 if track.isLocked {
                     ServiceContainer.shared.toastManager.show("Track is locked", type: .error)
-                    return
+                    return false
                 }
 
                 registerUndo(undoName)
@@ -336,5 +339,6 @@ extension ProjectState {
             name: NSNotification.Name("ProjectEffectsChanged"),
             object: project
         )
+        return true
     }
 }

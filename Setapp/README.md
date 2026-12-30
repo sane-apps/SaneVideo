@@ -41,6 +41,10 @@ key and the Developer ID key):
 ./scripts/SaneMaster.rb setapp_package --project "$(pwd)" --app-name SaneVideo --scheme SaneVideoSetapp --version 1.1.1
 ```
 
+Setapp's reviewers asked that every submission explain each capability its upload
+check flags. Check `review-capabilities.txt` against the build, then put it in the
+file given to `setapp_upload --review-comments-file` (2,000 characters at most).
+
 Setapp release notes are public customer copy. Keep review-team context in
 the private review comments. Never submit for review or release without the
 owner's say-so.

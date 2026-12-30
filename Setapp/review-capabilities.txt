@@ -1,0 +1,10 @@
+Why SaneVideo needs each capability listed by the upload check:
+- App Sandbox: the app runs in the macOS sandbox.
+- Camera: records the user on camera. macOS asks for permission first.
+- Microphone and audio input: record the user's voice with the video.
+- Movies folder, read and write: SaneVideo saves recordings, exports and projects in the user's Movies folder and opens them from there.
+- User-selected files, read and write: imports videos the user picks and saves exports where the user chooses.
+- Outgoing network connections: downloads the speech model for captions from Hugging Face the first time it is needed, and connects to Setapp. Recordings and transcripts are not uploaded.
+- Apple Events exception for com.apple.screenCaptureUI: limited to the macOS screen and window picker. SaneVideo's own code sends no Apple Events to other apps.
+- Mach lookup exception for com.setapp.ProvisioningService: used by the Setapp framework.
+Screen recording and speech recognition are macOS permissions. The app records the screen and the Mac's sound only when the user starts screen capture, and turns speech into captions on the Mac.

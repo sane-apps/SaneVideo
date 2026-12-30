@@ -110,7 +110,7 @@ xctest=0
 swift=0
 if [[ -f "$log" ]]; then
   xctest=$(grep -E 'Executed [0-9]+ test' "$log" | awk '{s+=$2} END {print s+0}')
-  swift=$(grep -E 'Test run with [0-9]+ tests' "$log" | tail -1 | awk '{print $4}')
+  swift=$(grep -E 'Test run with [0-9]+ tests' "$log" | tail -1 | sed -E 's/.*Test run with ([0-9]+) tests.*/\1/')
   swift=${swift:-0}
   echo "TEST_LINES"
   grep -E 'Executed [0-9]+ test|Test run with [0-9]+ tests|failed \(' "$log" | tail -30 || true

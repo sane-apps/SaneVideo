@@ -126,6 +126,8 @@ struct TimelineUndoRedoTests {
         state.splitClip(clipA, atTimelineTime: CMTime(seconds: 4, preferredTimescale: 600))
         state.beginUndoGroup("Clean Up")
         undoManager.undo()
+        // What a transcription without a single word does.
+        state.applyCaptions(to: clipA, captions: [])
         state.endUndoGroup()
 
         #expect(undoManager.canRedo)

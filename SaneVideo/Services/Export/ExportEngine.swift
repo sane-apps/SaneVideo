@@ -122,7 +122,9 @@ class ExportEngine: ExportServiceProtocol {
                 }
                 hold(crop(at: piece.start), at: piece.start)
                 for (source, crop) in frames where piece.containsTime(source) { hold(crop, at: source) }
-                hold(crop(at: piece.end), at: piece.end, early: 1.0 / 600)
+                // A frame right at the cut belongs to the part that was removed.
+                let last = frames.last { $0.key < piece.end }?.value ?? crop(at: piece.start)
+                hold(last, at: piece.end, early: 1.0 / 600)
             }
         }
         return mapped

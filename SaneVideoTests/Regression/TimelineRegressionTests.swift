@@ -196,7 +196,7 @@ struct TimelineRegressionTests {
         clip.captions = [
             Caption(text: "one", startTime: time(0), endTime: time(3)),
             Caption(text: "two", startTime: time(3), endTime: time(6)),
-            Caption(text: "three", startTime: time(6), endTime: time(9)),
+            Caption(text: "three", startTime: time(6), endTime: time(9))
         ]
         let state = ProjectState()
         state.startNewProject()
@@ -394,6 +394,33 @@ struct EditsKeepWorkTests {
         await run.value
 
         #expect(state.getClip(by: clip.id)?.removedRanges.isEmpty == true)
+    }
+
+    @Test("Work that started in one project leaves a duplicate opened meanwhile alone")
+    func lateWorkSkipsDuplicate() async throws {
+        let folder = try TestMedia.makeTempDirectory("LateWork")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("voice.wav")
+        try TestMedia.writeToneAndSilence([(isTone: true, seconds: 4)], to: file)
+        var clip = VideoClip(url: file, duration: time(4))
+        clip.captions = [Caption(text: "um", startTime: time(1), endTime: time(2))]
+        // The open project is the duplicate; the work below started in the original.
+        let state = try open(clip)
+        let original = UUID()
+
+        await state.removeFillerWordsInternal(from: clip, in: original)
+        #expect(state.getClip(by: clip.id)?.removedRanges.isEmpty == true)
+
+        await state.enhanceAudio(for: clip, in: original)
+        #expect(state.getClip(by: clip.id)?.enhancedAudioURL == nil)
+
+        #expect(try await state.generateCaptions(for: clip, in: original) == 0)
+        #expect(state.getClip(by: clip.id)?.captions == clip.captions)
+
+        // The same calls do work in the project they started in.
+        let open = try #require(state.currentProject?.id)
+        await state.removeFillerWordsInternal(from: clip, in: open)
+        #expect(state.getClip(by: clip.id)?.removedRanges.isEmpty == false)
     }
 
     @Test("Refined text skips lines edited or deleted while it was written")

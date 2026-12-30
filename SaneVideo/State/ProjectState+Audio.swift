@@ -250,7 +250,7 @@ extension ProjectState {
     }
 
     func removeFillerWords(from clip: VideoClip) {
-        guard currentProject != nil else { return }
+        guard let projectId = currentProject?.id else { return }
         guard currentProject?.timeline.tracks.contains(where: {
             $0.clips.contains(where: { $0.id == clip.id })
         }) == true else { return }
@@ -259,13 +259,13 @@ extension ProjectState {
             // GenerateCaptions handles its own status updates
             Task {
                 do {
-                    _ = try await generateCaptions(for: clip)
+                    _ = try await generateCaptions(for: clip, in: projectId)
                     if let project = currentProject,
                        let track = project.timeline.tracks.first(where: {
                            $0.clips.contains(where: { $0.id == clip.id })
                        }),
                        let updatedClip = track.clips.first(where: { $0.id == clip.id }) {
-                        await removeFillerWordsInternal(from: updatedClip)
+                        await removeFillerWordsInternal(from: updatedClip, in: projectId)
                     }
                 } catch {
                     ServiceContainer.shared.toastManager.show("Caption generation failed", type: .error)
@@ -274,11 +274,11 @@ extension ProjectState {
             }
             return
         }
-        Task { await removeFillerWordsInternal(from: clip) }
+        Task { await removeFillerWordsInternal(from: clip, in: projectId) }
     }
 
-    func removeFillerWordsInternal(from clip: VideoClip) async {
-        let projectId = currentProject?.id
+    func removeFillerWordsInternal(from clip: VideoClip, in projectId: UUID) async {
+        guard currentProject?.id == projectId else { return }
         isProcessing = true
         processingStatus = "🧼 Removing fillers..."
         processingProgress = 0.0
@@ -340,8 +340,8 @@ extension ProjectState {
 
 extension ProjectState {
 
-    func enhanceAudio(for clip: VideoClip) async {
-        guard let projectId = currentProject?.id, getClip(by: clip.id) != nil else { return }
+    func enhanceAudio(for clip: VideoClip, in project: UUID? = nil) async {
+        guard let projectId = currentProject?.id, projectId == project ?? projectId, getClip(by: clip.id) != nil else { return }
 
         do {
             let enhancedURL = try await ServiceContainer.shared.audioEnhancementService
@@ -404,16 +404,15 @@ extension ProjectState {
                         self.processingProgress = Double(index) / total
                     }
 
-                    guard await self.currentProject?.id == project.id else { return .failed }
-                    let result = await self.removeSilenceInternal(for: clip)
+                    let result = await self.removeSilenceInternal(for: clip, in: project.id)
                     guard result == .cleaned else { return result }
 
                     if clip.captions.isEmpty {
-                        _ = try? await self.generateCaptions(for: clip)
+                        _ = try? await self.generateCaptions(for: clip, in: project.id)
                     }
 
                     if let updatedClip = await self.getClip(by: clip.id) {
-                        await self.removeFillerWordsInternal(from: updatedClip)
+                        await self.removeFillerWordsInternal(from: updatedClip, in: project.id)
                     }
                     return .cleaned
                 }
@@ -434,8 +433,8 @@ extension ProjectState {
 
     private enum CleanupResult: Sendable { case cleaned, noSpeech, failed }
 
-    private func removeSilenceInternal(for clip: VideoClip) async -> CleanupResult {
-        let projectId = currentProject?.id
+    private func removeSilenceInternal(for clip: VideoClip, in projectId: UUID) async -> CleanupResult {
+        guard currentProject?.id == projectId else { return .failed }
         do {
             let ranges = try await ServiceContainer.shared.silenceDetector.detectSilence(in: clip)
             guard currentProject?.id == projectId else { return .failed }

@@ -40,7 +40,7 @@ struct SmartCropExportRegressionTests {
 
         let mapped = ExportEngine.timelineCropKeyframes(
             clips: [first, second],
-            keyframesByFile: [fileA: [time(1): left, time(4): left], fileB: [time(1): right, time(2.5): left, time(4): right]]
+            keyframesByFile: [fileA: [time(1): left, time(4): left], fileB: [time(1): right, time(2): left, time(4): right]]
         )
 
         let bySeconds = mapped.map { (seconds: $0.key.seconds, crop: $0.value) }.sorted { $0.seconds < $1.seconds }

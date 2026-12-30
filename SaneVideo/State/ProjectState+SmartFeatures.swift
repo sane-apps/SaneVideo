@@ -119,7 +119,7 @@ extension ProjectState {
                 try Task.checkCancellation()
                 do {
                     try await withTimeout(seconds: 600.0) {
-                        try await self.enhanceAudioFirst(for: clip)
+                        try await self.enhanceAudioFirst(for: clip, in: projectId)
                     }
                     self.updateTransactionProgress(transactionId, progress: 0.2)
                 } catch is CancellationError {
@@ -152,7 +152,8 @@ extension ProjectState {
                         processingStatus = "🎤 Transcribing audio..."
                         do {
                             _ = try await withTimeout(seconds: 600.0) {
-                                try await self.generateCaptions(for: preAnalysisClip, transactionId: transactionId)
+                                try await self.generateCaptions(
+                                    for: preAnalysisClip, in: projectId, transactionId: transactionId)
                             }
                         } catch is CancellationError {
                             throw CancellationError()
@@ -283,11 +284,11 @@ extension ProjectState {
         return false
     }
 
-    private func enhanceAudioFirst(for clip: VideoClip) async throws {
+    private func enhanceAudioFirst(for clip: VideoClip, in project: UUID) async throws {
         try Task.checkCancellation()
 
         // Note: processingStatus is updated with progress % in enhanceAudio's callback
-        await enhanceAudio(for: clip)
+        await enhanceAudio(for: clip, in: project)
 
         // enhanceAudio does not throw, so check that enhancedAudioURL was set.
         guard let updatedClip = getClip(by: clip.id),

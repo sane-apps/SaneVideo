@@ -8,7 +8,7 @@ import SwiftUI
 extension ProjectState {
 
     func regenerateSmartThumbnail(for clip: VideoClip, transactionId: UUID? = nil) async {
-        guard currentProject != nil else { return }
+        guard let projectId = currentProject?.id else { return }
 
         let localTransactionId = transactionId ?? beginTransaction()
         defer { endTransaction(localTransactionId) }
@@ -24,7 +24,7 @@ extension ProjectState {
                 for: clip.url, strategy: .faceQuality)
 
             await MainActor.run {
-                guard var project = currentProject else { return }
+                guard var project = currentProject, project.id == projectId else { return }
                 for (tIdx, track) in project.timeline.tracks.enumerated() {
                     if let cIdx = track.clips.firstIndex(where: { $0.id == clip.id }) {
                         var updatedClip = track.clips[cIdx]
@@ -112,6 +112,7 @@ extension ProjectState {
     func applySmartCrop(
         to clip: VideoClip, targetAspectRatio: CGFloat = 9.0 / 16.0, transactionId: UUID? = nil
     ) async {
+        let projectId = currentProject?.id
         let localTransactionId = transactionId ?? beginTransaction()
         defer { endTransaction(localTransactionId) }
 
@@ -136,6 +137,7 @@ extension ProjectState {
                 return
             }
 
+            guard currentProject?.id == projectId else { return }
             let keyframes = buildSmartCropKeyframes(from: analysis)
 
             await MainActor.run {

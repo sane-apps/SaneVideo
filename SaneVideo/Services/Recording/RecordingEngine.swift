@@ -20,6 +20,9 @@ class RecordingEngine: NSObject {
   // Callback to notify when user selects content in picker (PiP can now be shown)
   @MainActor var onContentSelected: (() -> Void)?
 
+  // The engine paused a take itself (sleep, capture interruption, audio device change).
+  @MainActor var onPausedBySystem: (() -> Void)?
+
   var audioLevelSubject: PassthroughSubject<Float, Never> {
     audioService.audioLevelSubject
   }
@@ -41,6 +44,7 @@ class RecordingEngine: NSObject {
   @RecordingActor var isMicMuted = false
   @RecordingActor var isMicrophoneAudioEnabled = true
   @RecordingActor var outputURL: URL?
+  @RecordingActor private var didReportWriterFailure = false
   let diskSpaceMonitor = DiskSpaceMonitor()
 
   @RecordingActor let timeCoordinator = RecordingTimeCoordinator()
@@ -113,6 +117,11 @@ class RecordingEngine: NSObject {
     Task { @RecordingActor in
       if isRecording, !isPaused {
         pauseRecording()
+        await MainActor.run {
+          self.onPausedBySystem?()
+          ServiceContainer.shared.toastManager.show(
+            "Recording Paused: the Mac went to sleep. Press Resume to continue.", type: .info)
+        }
       }
     }
   }
@@ -125,6 +134,7 @@ class RecordingEngine: NSObject {
       AppLogger.recording.warning("⚠️ Recording Interrupted. Pausing...")
       pauseRecording()
       await MainActor.run {
+        self.onPausedBySystem?()
         ServiceContainer.shared.toastManager.show(
           "Recording Paused: Camera Interrupted", type: .error)
       }
@@ -154,6 +164,7 @@ class RecordingEngine: NSObject {
       AppLogger.recording.warning("⚠️ Audio Configuration Changed. Pausing...")
       pauseRecording()
       await MainActor.run {
+        self.onPausedBySystem?()
         ServiceContainer.shared.toastManager.show(
           "Recording Paused: Check Audio Device", type: .error)
       }
@@ -184,6 +195,7 @@ class RecordingEngine: NSObject {
       isMicrophoneAudioEnabled = includeMicrophoneAudio
       currentSource = initialSource
       timeCoordinator.reset()
+      didReportWriterFailure = false
       return
     }
 
@@ -225,6 +237,7 @@ class RecordingEngine: NSObject {
     }
 
     timeCoordinator.reset()
+    didReportWriterFailure = false
 
     // Set isRecording only after every service starts, so a partial failure never leaves it true.
     let renderingService = RenderingService.shared
@@ -579,15 +592,7 @@ class RecordingEngine: NSObject {
         sourceSwitchTimeoutTask = nil
       }
 
-      guard let writer = videoWriter, writer.isWriting else { return }
-
-      if !writer.isWriting, isRecording, !isPaused, !isSwitching {
-        let errorDescription = writer.error?.localizedDescription ?? "Unknown writer error"
-        Task { @MainActor in
-          self.onError?(AppError.recordingEngineError("Recording failed: \(errorDescription)"))
-        }
-        return
-      }
+      guard writerAcceptsSamples() else { return }
 
       let samplePresentationTime = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
       let wasRecalibrating = timeCoordinator.startTimeNeedsRecalibration
@@ -620,10 +625,26 @@ class RecordingEngine: NSObject {
     }
   }
 
+  /// AVAssetWriter leaves .writing during a take only when it fails. That is reported once per take, so the
+  /// take ends with a message; it used to drop everything from then on without a word.
+  @RecordingActor private func writerAcceptsSamples() -> Bool {
+    guard !isPaused, isRecording, let writer = videoWriter else { return false }
+    if writer.isWriting { return true }
+    if !isSwitching, !didReportWriterFailure {
+      didReportWriterFailure = true
+      let reason = writer.error?.localizedDescription ?? "Unknown writer error"
+      AppLogger.recording.error("Video writer stopped mid-take: \(reason)")
+      Task { @MainActor in
+        self.onError?(AppError.recordingEngineError("Recording failed: \(reason)"))
+      }
+    }
+    return false
+  }
+
   @RecordingActor func processAudioSample(_ sampleBuffer: CMSampleBuffer) {
     autoreleasepool {
       guard !isMicMuted else { return }
-      guard !isPaused, isRecording, let writer = videoWriter, writer.isWriting else { return }
+      guard writerAcceptsSamples() else { return }
       let needsInitialSessionStart = timeCoordinator.startTime == .zero
 
       if needsInitialSessionStart {
@@ -662,7 +683,7 @@ class RecordingEngine: NSObject {
     autoreleasepool {
       let shouldRouteSystemAudio = currentSource == .screen || pendingSource == .screen
       guard shouldRouteSystemAudio else { return }
-      guard !isPaused, isRecording, let writer = videoWriter, writer.isWriting else { return }
+      guard writerAcceptsSamples() else { return }
       let needsInitialSessionStart = timeCoordinator.startTime == .zero
 
       if needsInitialSessionStart {

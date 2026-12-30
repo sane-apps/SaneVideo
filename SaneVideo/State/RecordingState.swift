@@ -86,6 +86,13 @@ class RecordingState {
             }
         }
 
+        recordingEngine?.onPausedBySystem = { [weak self] in
+            Task { @MainActor in
+                // Show the pause, so the clock stops and Resume resumes instead of pausing again.
+                if let self, self.isRecording, !self.isStopping { self.isPaused = true }
+            }
+        }
+
         recordingEngine?.onError = { [weak self] (error: AppError) in
             Task { @MainActor in
                 AppLogger.recording.error("Engine reported error: \(error.localizedDescription)")
@@ -322,6 +329,8 @@ class RecordingState {
 
         if !hasPermissions {
             NSLog("🎬 ❌ Permission check FAILED! Cannot start recording.")
+            // Still preparing after the permission prompt; left set, every later Record press is ignored.
+            cancelCountdown()
             presentMissingPermissionFeedback(
                 isScreenSharing: isScreenSharing,
                 includeCameraOverlay: includeCameraOverlay
@@ -334,6 +343,7 @@ class RecordingState {
         if let engine = recordingEngine {
             do { try engine.diskSpaceMonitor.verifyDiskSpace() } catch {
                 NSLog("🎬 ❌ Disk space check FAILED")
+                cancelCountdown()
                 ServiceContainer.shared.errorPresenter.present(error)
                 return
             }

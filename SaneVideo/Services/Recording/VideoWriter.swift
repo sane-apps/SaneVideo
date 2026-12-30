@@ -95,6 +95,8 @@ final class VideoWriter: VideoWriterProtocol {
     }
 
     private let finishWriting: @Sendable (AVAssetWriter, @escaping @Sendable () -> Void) -> Void
+    /// The writer's only clock, so a test can prove finishing has no time limit without waiting one out.
+    private let sleep: @Sendable (Duration) async throws -> Void
 
     init(
         renderingService: RenderingService = .shared,
@@ -102,12 +104,14 @@ final class VideoWriter: VideoWriterProtocol {
         includesMicrophone: Bool = true,
         finishWriting: @escaping @Sendable (AVAssetWriter, @escaping @Sendable () -> Void) -> Void = {
             $0.finishWriting(completionHandler: $1)
-        }
+        },
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.ciContext = renderingService.ciContext
         self.targetSize = targetSize
         self.includesMicrophone = includesMicrophone
         self.finishWriting = finishWriting
+        self.sleep = sleep
     }
 
     func start(outputURL: URL, targetFrameRate: Double = 30.0) throws {
@@ -624,7 +628,7 @@ final class VideoWriter: VideoWriterProtocol {
             if before == micTrack.samples + systemTrack.samples {
                 stalls += 1
                 guard stalls < 500 else { return false }
-                try? await Task.sleep(for: .milliseconds(10))
+                try? await sleep(.milliseconds(10))
             } else {
                 stalls = 0
             }

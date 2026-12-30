@@ -588,6 +588,8 @@ class RecordingEngine: NSObject {
           "Seamless Handoff: Received first frame from \(source). Switching currentSource.")
         currentSource = source
         pendingSource = nil
+        // The switch is over. Left set, it blocked every later switch in the take.
+        isSwitching = false
         sourceSwitchTimeoutTask?.cancel()
         sourceSwitchTimeoutTask = nil
       }
@@ -630,7 +632,7 @@ class RecordingEngine: NSObject {
   @RecordingActor private func writerAcceptsSamples() -> Bool {
     guard !isPaused, isRecording, let writer = videoWriter else { return false }
     if writer.isWriting { return true }
-    if !isSwitching, !didReportWriterFailure {
+    if !didReportWriterFailure {
       didReportWriterFailure = true
       let reason = writer.error?.localizedDescription ?? "Unknown writer error"
       AppLogger.recording.error("Video writer stopped mid-take: \(reason)")

@@ -63,6 +63,18 @@ struct CompositionBuilderTests {
         let voiceoverTrack = try #require(audioTracks.max { $0.trackID < $1.trackID })
         let range = try await voiceoverTrack.load(.timeRange)
         #expect(abs(range.end.seconds - voiceover.effectiveDuration.seconds) < 0.05)
+        #expect(volume(of: voiceoverTrack.trackID, at: 1.5, in: built.audioMix) == 1, "Fades must not leave it muted")
+    }
+
+    /// The volume at a moment between two fades. AVFoundation answers with the next fade.
+    private func volume(of track: CMPersistentTrackID, at seconds: Double, in mix: AVAudioMix) -> Float? {
+        var from: Float = -1, to: Float = -1
+        var range = CMTimeRange.zero
+        let time = CMTime(seconds: seconds, preferredTimescale: 600)
+        guard let parameters = mix.inputParameters.first(where: { $0.trackID == track }),
+              parameters.getVolumeRamp(for: time, startVolume: &from, endVolume: &to, timeRange: &range)
+        else { return nil }
+        return time < range.start ? from : to
     }
 
     /// AVFoundation ends the process when two volume ramps partly overlap, so building at all is most of this test.

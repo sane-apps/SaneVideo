@@ -194,6 +194,10 @@ extension VideoClip {
             .map { startTime.seconds + $0.seconds / speed }
     }
 
+    func plays(at time: CMTime) -> Bool {
+        time >= startTime && time < CMTimeAdd(startTime, effectiveDuration)
+    }
+
     /// The moment of the source file that plays at a timeline time.
     func sourceTime(atTimelineTime time: CMTime) -> CMTime {
         originalTime(forEffectiveTime: CMTimeMultiplyByFloat64(CMTimeSubtract(time, startTime), multiplier: speed))

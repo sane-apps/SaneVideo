@@ -65,7 +65,7 @@ extension ProjectState {
 extension ProjectState {
 
     func generateCaptions(for clip: VideoClip, transactionId: UUID? = nil) async throws -> Int {
-        guard currentProject != nil else { return 0 }
+        guard let projectId = currentProject?.id else { return 0 }
 
         let localTransactionId = transactionId ?? beginTransaction()
         defer { endTransaction(localTransactionId) }
@@ -96,6 +96,7 @@ extension ProjectState {
                 }
             }
 
+            guard currentProject?.id == projectId else { return 0 }
             await MainActor.run {
                 AppLogger.project.info(
                     "ProjectState: Received \(captions.count) captions. Applying to clip...")

@@ -220,6 +220,8 @@ extension ProjectState {
                     self.processingProgress = Double(index) / Double(allClips.count)
                 }
 
+                // A duplicate project holds clips with the same ids: leave it alone if it was opened meanwhile.
+                guard await self.currentProject?.id == project.id else { throw CancellationError() }
                 // isBatchOperation skips nested undo groups and leaves currentProcessingTask alone.
                 await self.performMagicFix(for: clip, options: options, isBatchOperation: true)
             },

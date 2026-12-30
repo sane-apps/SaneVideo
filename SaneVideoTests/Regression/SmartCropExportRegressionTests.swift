@@ -44,11 +44,16 @@ struct SmartCropExportRegressionTests {
         )
 
         let bySeconds = mapped.map { (seconds: $0.key.seconds, crop: $0.value) }.sorted { $0.seconds < $1.seconds }
-        // Each clip also holds its crop to its own edges, so the picture does not slide across a join.
-        let expected = [0, 2, 8 - 1.0 / 600, 8, 8.5, 9.5, 10 - 1.0 / 600]
+        // Each piece holds its crop to its own edges, so the picture does not slide across a join or a cut.
+        let tick = 1.0 / 600
+        let expected = [0, 2, 8 - tick, 8, 8.5, 9 - tick, 9, 9.5, 10 - tick]
         try #require(bySeconds.count == expected.count, "\(bySeconds.map(\.seconds))")
         for (found, want) in zip(bySeconds, expected) { #expect(abs(found.seconds - want) < 0.001) }
-        #expect(bySeconds.map(\.crop) == [left, left, left, right, right, right, right])
+        #expect(bySeconds.map(\.crop) == [left, left, left, right, right, right, left, right, right])
+
+        // A file with no faces is shown whole, not with its neighbour's framing.
+        let plain = ExportEngine.timelineCropKeyframes(clips: [first, second], keyframesByFile: [fileA: [time(4): left]])
+        #expect(plain[time(8)] == .default)
     }
 
     @Test("Injecting smart crop keyframes keeps interaction overlay layers")

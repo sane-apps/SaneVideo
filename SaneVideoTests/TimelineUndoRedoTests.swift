@@ -121,6 +121,18 @@ struct TimelineUndoRedoTests {
         #expect(layout == [10, 6])
     }
 
+    @Test("A Clean Up that changes nothing leaves Redo alone")
+    func emptyGroupKeepsRedo() {
+        state.splitClip(clipA, atTimelineTime: CMTime(seconds: 4, preferredTimescale: 600))
+        state.beginUndoGroup("Clean Up")
+        undoManager.undo()
+        state.endUndoGroup()
+
+        #expect(undoManager.canRedo)
+        undoManager.redo()
+        #expect(layout == [4, 6, 6])
+    }
+
     @Test("Undo then Redo during Clean Up: undoing Clean Up still removes all of Clean Up's changes", .timeLimit(.minutes(1)))
     func undoRedoDuringOpenGroup() {
         state.splitClip(clipA, atTimelineTime: CMTime(seconds: 4, preferredTimescale: 600))

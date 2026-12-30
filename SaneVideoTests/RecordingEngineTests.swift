@@ -347,6 +347,7 @@ struct RecordingEngineTests {
         let pendingSource = await engine.pendingSource
         #expect(currentSource == .screen)
         #expect(pendingSource == nil)
+        #expect(await engine.isSwitching == false, "Left on, it blocks later switches and hides a failed writer")
 
         _ = await engine.stopRecording()
     }

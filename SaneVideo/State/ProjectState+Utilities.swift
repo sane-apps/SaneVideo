@@ -218,6 +218,18 @@ extension ProjectState {
         }
     }
 
+    /// Refine takes seconds. Its text goes only to lines that are still there and were not edited meanwhile.
+    func applyRefinedText(_ refined: [Caption], replacing original: [Caption], for clip: VideoClip, projectId: UUID?) {
+        guard currentProject?.id == projectId, let lines = getClip(by: clip.id)?.captions else { return }
+        updateCaptions(lines.map { line in
+            guard original.first(where: { $0.id == line.id })?.text == line.text,
+                  let better = refined.first(where: { $0.id == line.id }) else { return line }
+            var line = line
+            line.text = better.text
+            return line
+        }, for: clip)
+    }
+
     @MainActor
     func removeRange(_ range: CMTimeRange, from clip: VideoClip, rippleDelete: Bool = false) {
         guard let project = currentProject else { return }

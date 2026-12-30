@@ -415,6 +415,15 @@ extension ProjectState {
     }
   }
 
+  /// Where a clip's file is now. Projects that are not open still hold the old path of a file moved in Finder.
+  private func currentFile(of clip: VideoClip) -> URL {
+    if !FileManager.default.fileExists(atPath: clip.url.path), let bookmark = clip.bookmarkData,
+       let moved = try? ServiceContainer.shared.projectFileManager.resolveBookmark(data: bookmark).0 {
+      return moved.standardizedFileURL
+    }
+    return clip.url.standardizedFileURL
+  }
+
   func deleteClipFile(_ clip: VideoClip) {
     guard let unchanged = currentProject else { return }
     var project = unchanged
@@ -422,7 +431,7 @@ extension ProjectState {
     // Duplicate Project keeps clip ids, so only this project is matched by id.
     let otherClips = unchanged.timeline.tracks.flatMap(\.clips).filter { $0.id != clip.id }
       + projects.filter { $0.id != unchanged.id }.flatMap(\.timeline.tracks).flatMap(\.clips)
-    if otherClips.contains(where: { $0.url.standardizedFileURL == clip.url.standardizedFileURL }) {
+    if otherClips.contains(where: { currentFile(of: $0) == clip.url.standardizedFileURL }) {
       if deleteClip(clip) {
         ServiceContainer.shared.toastManager.show("Removed the clip. The file was kept: other clips still use it.", type: .info)
       }

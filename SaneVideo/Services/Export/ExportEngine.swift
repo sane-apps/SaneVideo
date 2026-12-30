@@ -100,26 +100,29 @@ class ExportEngine: ExportServiceProtocol {
 
     // MARK: - AVAssetWriter Implementation
 
-    /// Maps smart-crop keyframes, whose times are in each clip's file, onto the timeline. Each clip also holds
-    /// its crop to its own edges, because the renderer slides between keyframes and would pan across a join.
+    /// Maps smart-crop keyframes, whose times are in each clip's file, onto the timeline. Every piece that plays
+    /// also holds its crop to its own edges: the renderer slides between keyframes, and would pan across a cut.
     nonisolated static func timelineCropKeyframes(
         clips: [VideoClip],
         keyframesByFile: [URL: [CMTime: SuggestedCrop]]
     ) -> [CMTime: SuggestedCrop] {
-        let tick = CMTime(value: 1, timescale: 600)
         var mapped: [CMTime: SuggestedCrop] = [:]
+        guard keyframesByFile.values.contains(where: { !$0.isEmpty }) else { return mapped }
         for clip in clips {
             let frames = (keyframesByFile[clip.url] ?? [:]).sorted { $0.key < $1.key }
-            guard let first = frames.first else { continue }
-            for (source, crop) in frames where clip.effectiveTime(forOriginalTime: source) != nil {
-                if let seconds = clip.timelineSeconds(forSource: source.seconds, forward: true) {
+            func crop(at source: CMTime) -> SuggestedCrop {
+                (frames.last { $0.key <= source } ?? frames.first)?.value ?? .default
+            }
+            let sourceDuration = CMTimeSubtract(min(clip.trimEnd, clip.duration), clip.trimStart)
+            for piece in VideoTrackBuilder.computeValidSegments(clip: clip, sourceDuration: sourceDuration) {
+                guard let start = clip.timelineSeconds(forSource: piece.start.seconds, forward: true) else { continue }
+                func hold(_ crop: SuggestedCrop, at source: CMTime, early: Double = 0) {
+                    let seconds = start + (source - piece.start).seconds / clip.speed - early
                     mapped[CMTime(seconds: seconds, preferredTimescale: 600)] = crop
                 }
-            }
-            let end = CMTimeSubtract(CMTimeAdd(clip.startTime, clip.effectiveDuration), tick)
-            for edge in [clip.startTime, end] {
-                let source = clip.sourceTime(atTimelineTime: edge)
-                mapped[edge] = (frames.last { $0.key <= source } ?? first).value
+                hold(crop(at: piece.start), at: piece.start)
+                for (source, crop) in frames where piece.containsTime(source) { hold(crop, at: source) }
+                hold(crop(at: piece.end), at: piece.end, early: 1.0 / 600)
             }
         }
         return mapped

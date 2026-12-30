@@ -177,6 +177,7 @@ struct TranscriptionEditorView: View {
     }
     
     private func isPlayheadAt(_ caption: Caption, in clip: VideoClip) -> Bool {
+        guard clip.plays(at: appState.playbackState.currentTime) else { return false }
         let mediaTime = clip.sourceTime(atTimelineTime: appState.playbackState.currentTime)
         return mediaTime >= caption.startTime && mediaTime < caption.endTime
     }
@@ -205,13 +206,15 @@ struct TranscriptionEditorView: View {
 
     private func refineCaptions() {
         guard let clip = currentClip else { return }
+        let projectId = appState.projectState.currentProject?.id
         isRefining = true
         Task {
             do {
                 // Use dynamic provider selection (prefers on-device, falls back to cloud if available)
                 let refined = try await ServiceContainer.shared.aiService.refineCaptions(clip.captions)
                 await MainActor.run {
-                    appState.projectState.updateCaptions(refined, for: clip)
+                    appState.projectState.applyRefinedText(
+                        refined, replacing: clip.captions, for: clip, projectId: projectId)
                     isRefining = false
                     ServiceContainer.shared.toastManager.show(String(localized: "toast.transcript.refined", defaultValue: "✨ Transcript refined!"))
                 }

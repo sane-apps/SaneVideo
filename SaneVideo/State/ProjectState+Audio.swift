@@ -114,7 +114,9 @@ extension ProjectState {
             let enhancedURL = try await ServiceContainer.shared.audioEnhancementService.enhanceAudio(
                 from: clip.url)
 
-            guard setEnhancedAudio(enhancedURL, clipId: clipId, projectId: project.id) else { return }
+            // Voice Isolation may have been turned off or undone meanwhile.
+            guard getClip(by: clipId)?.isVoiceIsolationEnabled == true,
+                  setEnhancedAudio(enhancedURL, for: clip, projectId: project.id) else { return }
             AppLogger.audio.info("Audio enhancement complete for clip \(clipId)")
             ServiceContainer.shared.toastManager.show("Voice Isolation Ready", type: .success)
         } catch {
@@ -124,12 +126,14 @@ extension ProjectState {
     }
 
     /// Stores a finished enhancement. The work takes minutes, so this reads the project again and finds the
-    /// clip again: edits made meanwhile stay, and another project opened meanwhile is left alone.
-    private func setEnhancedAudio(_ url: URL, clipId: UUID, projectId: UUID, undoName: String? = nil) -> Bool {
+    /// clip again: edits made meanwhile stay. Another project opened meanwhile, or a clip relinked to another
+    /// file, is left alone.
+    private func setEnhancedAudio(_ url: URL, for clip: VideoClip, projectId: UUID, undoName: String? = nil) -> Bool {
         guard var project = currentProject, project.id == projectId else { return false }
         for trackIndex in project.timeline.tracks.indices {
-            guard let clipIndex = project.timeline.tracks[trackIndex].clips.firstIndex(where: { $0.id == clipId })
-            else { continue }
+            guard let clipIndex = project.timeline.tracks[trackIndex].clips.firstIndex(where: {
+                $0.id == clip.id && $0.url == clip.url
+            }) else { continue }
             if let undoName { registerUndo(undoName) }
             project.timeline.tracks[trackIndex].clips[clipIndex].enhancedAudioURL = url
             currentProject = project
@@ -190,7 +194,7 @@ extension ProjectState {
 extension ProjectState {
 
     func removeSilence(from clip: VideoClip) {
-        guard currentProject != nil else { return }
+        guard let projectId = currentProject?.id else { return }
 
         let silenceDetector = ServiceContainer.shared.silenceDetector
         self.isProcessing = true
@@ -220,6 +224,7 @@ extension ProjectState {
                     }
                 }
 
+                guard currentProject?.id == projectId else { return }
                 if MagicFixService.wouldRemoveSpeechWindow(in: clip, silenceRanges: silentRanges) {
                     ServiceContainer.shared.toastManager.show("No speech found")
                     return
@@ -273,6 +278,7 @@ extension ProjectState {
     }
 
     func removeFillerWordsInternal(from clip: VideoClip) async {
+        let projectId = currentProject?.id
         isProcessing = true
         processingStatus = "🧼 Removing fillers..."
         processingProgress = 0.0
@@ -283,6 +289,7 @@ extension ProjectState {
         }
 
         let fillerRanges = await MagicFixService.detectFillerWords(in: clip)
+        guard currentProject?.id == projectId else { return }
         if fillerRanges.isEmpty {
             ServiceContainer.shared.toastManager.show("No filler words detected")
             return
@@ -345,7 +352,7 @@ extension ProjectState {
                     }
                 }
 
-            if setEnhancedAudio(enhancedURL, clipId: clip.id, projectId: projectId, undoName: "Enhance Audio") {
+            if setEnhancedAudio(enhancedURL, for: clip, projectId: projectId, undoName: "Enhance Audio") {
                 ServiceContainer.shared.toastManager.show("🎙️ Audio Enhanced!")
             }
         } catch {
@@ -397,6 +404,7 @@ extension ProjectState {
                         self.processingProgress = Double(index) / total
                     }
 
+                    guard await self.currentProject?.id == project.id else { return .failed }
                     let result = await self.removeSilenceInternal(for: clip)
                     guard result == .cleaned else { return result }
 
@@ -427,8 +435,10 @@ extension ProjectState {
     private enum CleanupResult: Sendable { case cleaned, noSpeech, failed }
 
     private func removeSilenceInternal(for clip: VideoClip) async -> CleanupResult {
+        let projectId = currentProject?.id
         do {
             let ranges = try await ServiceContainer.shared.silenceDetector.detectSilence(in: clip)
+            guard currentProject?.id == projectId else { return .failed }
             if MagicFixService.wouldRemoveSpeechWindow(in: clip, silenceRanges: ranges) {
                 return .noSpeech
             }

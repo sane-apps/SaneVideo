@@ -305,16 +305,20 @@ struct RecordingFileSurvivalTests {
         let folder = try TestMedia.makeTempDirectory("SlowFinish")
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent("take.mp4")
-        // Every wait the writer asks for ends after 10 ms, so a limit of any length passes while the OS finish
-        // call below is still held and the file still lacks its index.
+        // While the OS finish call below is held, every wait the writer asks for ends at once. A limit of any
+        // length, in one wait or thousands of short ones, then runs out while the file still lacks its index.
+        let held = OSAllocatedUnfairLock(initialState: false)
         let released = OSAllocatedUnfairLock(initialState: false)
         let writer = VideoWriter(targetSize: Self.size, finishWriting: { asset, done in
             let pending = PendingWriter(asset: asset)
+            held.withLock { $0 = true }
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
                 released.withLock { $0 = true }
                 pending.asset.finishWriting(completionHandler: done)
             }
-        }, sleep: { _ in try await Task.sleep(for: .milliseconds(10)) })
+        }, sleep: { asked in
+            if held.withLock({ $0 }) { await Task.yield() } else { try await Task.sleep(for: asked) }
+        })
         try writer.start(outputURL: url, targetFrameRate: 30)
         try await write(seconds: 1, withMic: false, to: writer)
         let finished = try #require(await writer.finish())
@@ -331,11 +335,17 @@ struct RecordingFileSurvivalTests {
             .appendingPathComponent("SaneVideo/Services/Recording")
         let writer = try String(contentsOf: recording.appendingPathComponent("VideoWriter.swift"), encoding: .utf8)
         #expect(writer.components(separatedBy: "Task.sleep").count == 2, "Only the default clock sleeps")
-        for clock in ["imeout", "Dispatch", "asyncAfter", "Timer", "ContinuousClock", "SuspendingClock", "RunLoop"] {
+        for clock in ["imeout", "Dispatch", "asyncAfter", "Timer", "ContinuousClock", "SuspendingClock", "RunLoop", "Date("] {
             #expect(!writer.contains(clock), "\(clock)")
         }
         let engine = try String(contentsOf: recording.appendingPathComponent("RecordingEngine.swift"), encoding: .utf8)
-        #expect(engine.contains("let finalURL = await videoWriter?.finish()\n"), "The engine waits without a limit")
+        let start = try #require(engine.range(of: "func stopRecording()"))
+        let end = try #require(engine.range(of: "func pauseRecording()"))
+        let stop = engine[start.upperBound ..< end.lowerBound]
+        #expect(stop.contains("let finalURL = await videoWriter?.finish()\n"), "The engine waits without a limit")
+        for clock in ["withTimeout", "sleep", "asyncAfter", "Timer", "Clock"] {
+            #expect(!stop.contains(clock), "\(clock)")
+        }
     }
 
     @Test("An unfinished but playable movie is never a successful save")

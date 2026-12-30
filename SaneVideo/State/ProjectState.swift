@@ -86,7 +86,11 @@ class ProjectState {
 
     func registerUndo(_ actionName: String) {
         // The snapshot taken when an undo group began already covers this step.
-        guard let project = currentProject, undoGroupSnapshot?.id != project.id else { return }
+        guard let project = currentProject else { return }
+        guard undoGroupSnapshot?.id != project.id else {
+            undoGroupHasEdits = true
+            return
+        }
         registerUndoStep(restoring: project, named: actionName)
     }
 
@@ -113,14 +117,17 @@ class ProjectState {
     @ObservationIgnored private var undoGroupDepth = 0
     @ObservationIgnored private var undoGroupSnapshot: VideoProject?
     @ObservationIgnored private var undoGroupName = ""
+    // Without edits there is no step to register; registering one would clear Redo.
+    @ObservationIgnored private var undoGroupHasEdits = false
     // Snapshots replaced by an undo during the group, so the matching redo can put them back.
-    @ObservationIgnored private var undoGroupSnapshotsBeforeUndo: [VideoProject] = []
+    @ObservationIgnored private var undoGroupSnapshotsBeforeUndo: [(snapshot: VideoProject, hasEdits: Bool)] = []
 
     /// Makes every change until endUndoGroup() one undo step.
     func beginUndoGroup(_ groupName: String) {
         if undoGroupDepth == 0 {
             undoGroupSnapshot = currentProject
             undoGroupName = groupName
+            undoGroupHasEdits = false
             undoGroupSnapshotsBeforeUndo = []
         }
         undoGroupDepth += 1
@@ -132,7 +139,7 @@ class ProjectState {
         guard undoGroupDepth == 0, let snapshot = undoGroupSnapshot else { return }
         undoGroupSnapshot = nil
         undoGroupSnapshotsBeforeUndo = []
-        guard currentProject?.id == snapshot.id else { return }
+        guard undoGroupHasEdits, currentProject?.id == snapshot.id else { return }
         registerUndoStep(restoring: snapshot, named: undoGroupName)
     }
 
@@ -142,12 +149,14 @@ class ProjectState {
         guard let snapshot = undoGroupSnapshot, snapshot.id == restored.id else { return }
         if undoManager?.isRedoing == true, let previous = undoGroupSnapshotsBeforeUndo.popLast() {
             // Redoing an undo made during the group: that redo state can hold the group's own changes.
-            undoGroupSnapshot = previous
+            undoGroupSnapshot = previous.snapshot
+            undoGroupHasEdits = previous.hasEdits
         } else {
             if undoManager?.isUndoing == true {
-                undoGroupSnapshotsBeforeUndo.append(snapshot)
+                undoGroupSnapshotsBeforeUndo.append((snapshot, undoGroupHasEdits))
             }
             undoGroupSnapshot = restored
+            undoGroupHasEdits = false
         }
     }
 

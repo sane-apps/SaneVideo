@@ -25,16 +25,25 @@ on:
           - all
           - a
           - b
+      probe:
+        description: yes only prints the runner clock, on three Mac labels. no builds and tests.
+        required: true
+        default: "no"
+        type: choice
+        options:
+          - "no"
+          - "yes"
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-mac-${{ github.repository }}-${{ github.ref }}-${{ inputs.shard }}
+  group: github-mac-${{ github.repository }}-${{ github.ref }}-${{ inputs.shard }}-${{ inputs.probe }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    if: inputs.probe != 'yes'
     name: Build and unit test
     runs-on: xcode-27
     timeout-minutes: 45
@@ -64,3 +73,45 @@ jobs:
 
       - name: Build and test
         run: bash .github/workflows/hosted-mac-test.sh
+
+  probe-xcode-27:
+    if: inputs.probe == 'yes'
+    name: Probe xcode-27
+    runs-on: xcode-27
+    timeout-minutes: 10
+    steps:
+      - name: Clock
+        run: |
+          echo "PROBE_LABEL xcode-27"
+          echo "PROBE_START $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          sw_vers
+          sysctl -n hw.ncpu
+          sysctl -n hw.memsize
+
+  probe-macos-26:
+    if: inputs.probe == 'yes'
+    name: Probe macos-26
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - name: Clock
+        run: |
+          echo "PROBE_LABEL macos-26"
+          echo "PROBE_START $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          sw_vers
+          sysctl -n hw.ncpu
+          sysctl -n hw.memsize
+
+  probe-macos-15:
+    if: inputs.probe == 'yes'
+    name: Probe macos-15
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Clock
+        run: |
+          echo "PROBE_LABEL macos-15"
+          echo "PROBE_START $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          sw_vers
+          sysctl -n hw.ncpu
+          sysctl -n hw.memsize

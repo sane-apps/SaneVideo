@@ -4,8 +4,8 @@
 
 SaneVideo is a native macOS video recording and editing app. No subscriptions. Local recording, editing, and export run on your Mac.
 
-**Last updated:** 2026-12-19
-**Current direct release:** 1.1.4
+**Last updated:** 2026-12-30
+**Current direct release:** 1.1.5
 
 ---
 
@@ -32,7 +32,7 @@ SaneVideo is free, with 100% Transparent Code (PolyForm Shield). Every recording
 
 ## Download
 
-**[Download SaneVideo](https://sanevideo.com)** or clone the source. Current release: **1.1.4**. The app is signed, notarized, and built for local screen, camera, and microphone recording without uploading your footage to SaneApps servers.
+**[Download SaneVideo](https://sanevideo.com)** or clone the source. Current release: **1.1.5**. The app is signed, notarized, and built for local screen, camera, and microphone recording without uploading your footage to SaneApps servers.
 
 Support: [GitHub Sponsors](https://github.com/sponsors/MrSaneApps) · Contribute: https://github.com/sane-apps/SaneVideo
 
@@ -226,7 +226,7 @@ Built on the three pillars of **Power**, **Love**, and **Sound Mind**:
 
 ## 📄 License
 
-[PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0) — free for any use except building a competing product. See [LICENSE](LICENSE)
+[PolyForm Shield 1.0.0](https://polyformproject.org/licenses/shield/1.0.0) See [LICENSE](LICENSE) for the terms on competing products and distribution.
 
 ---
 

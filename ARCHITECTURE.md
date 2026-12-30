@@ -118,7 +118,7 @@ stateDiagram-v2
 
 - Camera, Microphone, and Screen Recording are required for capture.
 - Recording, editing, and local export processing are local-first.
-- Network use is scoped to updates, licensing, anonymous aggregate app counts, and the one-time speech model download.
+- Network use is scoped to updates, licensing, and the one-time speech model download.
 - Sparkle update checks contact the configured appcast URL only.
 
 ## Build and Release Truth

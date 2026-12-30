@@ -29,7 +29,7 @@ You should receive a response within 48 hours.
 
 SaneVideo is a **video recording and editing application** that:
 
-1. **Requires Camera, Microphone, and Screen Recording permissions**
+1. **Asks for Camera, Microphone, and Screen Recording access** only for the sources you record
 2. **Stores projects locally** on your Mac
 3. **Keeps project media local by default** — network use is limited to updates, licensing, and a one-time speech model download (see PRIVACY.md)
 4. **Uses Hardened Runtime** for macOS security compliance
@@ -38,7 +38,7 @@ SaneVideo is a **video recording and editing application** that:
 
 - All video/audio data stays on your device
 - Project media is not uploaded by default
-- Licensing, update, aggregate app-count, and model-download requests never include your project media
+- Licensing, update, and model-download requests never include your project media
 - Project files are stored in user-accessible locations
 
 ---

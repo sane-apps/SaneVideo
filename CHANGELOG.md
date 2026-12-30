@@ -8,15 +8,15 @@ All notable changes to SaneVideo are documented here.
 
 Fixes for deleting, sound, captions and exports.
 
-- Delete from Disk keeps your file if the track is locked, Clean Up is running or another project uses it.
-- Changes you make while Enhance Audio, Voice Isolation or the transcript’s grammar fix is working are kept, and you can open another project meanwhile.
+- Delete from Disk keeps your file if the track is locked, Clean Up is running or another clip in your projects uses it.
+- Enhance Audio, Voice Isolation and the transcript’s grammar fix no longer undo changes you make while they work. If you open another project before one finishes, run it again.
 - You can undo while Clean Up is running, and it no longer puts back a cut you undid.
-- Deleting a line of the transcript no longer moves the captions after it.
+- After you delete a line of the transcript, the captions after it stay in time with the voice.
 - Captions in the editor, and clicking a line in the transcript, now follow trims and cuts.
 - Clips on audio tracks leave out what Clean Up cut when you export.
-- Auto-Zoom and auto-framing follow trims and cuts. Smart Crop now covers every clip on your main video track.
-- Export as GIF uses the first 10 seconds of your edited video. Before, it used the first clip’s original file.
-- If a recording can’t go on, SaneVideo stops and tells you.
+- Auto-Zoom and auto-framing follow trims and cuts. Smart Crop now looks at all the clips on your main video track. Before, it looked only at the first.
+- Export as GIF, under More Options in the Export window, now uses the first 10 seconds of your edited video. Before, it used the first clip’s original file.
+- If SaneVideo can no longer write a recording to disk, it stops and tells you.
 - If your Mac sleeps during a take, the controls show that it is paused, and one press resumes it.
 - The Record button works again after a permission is refused.
 - Updates now use Sparkle 2.10.1.

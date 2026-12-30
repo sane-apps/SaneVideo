@@ -221,13 +221,15 @@ extension ProjectState {
     /// Refine takes seconds. Its text goes only to lines that are still there and were not edited meanwhile.
     func applyRefinedText(_ refined: [Caption], replacing original: [Caption], for clip: VideoClip, projectId: UUID?) {
         guard currentProject?.id == projectId, let lines = getClip(by: clip.id)?.captions else { return }
-        updateCaptions(lines.map { line in
+        let updated = lines.map { line in
             guard original.first(where: { $0.id == line.id })?.text == line.text,
                   let better = refined.first(where: { $0.id == line.id }) else { return line }
             var line = line
             line.text = better.text
             return line
-        }, for: clip)
+        }
+        // Text that was fine already must not add an undo step: that clears Redo.
+        if updated != lines { updateCaptions(updated, for: clip) }
     }
 
     @MainActor

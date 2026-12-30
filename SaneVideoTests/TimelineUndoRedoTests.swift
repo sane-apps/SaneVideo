@@ -129,6 +129,8 @@ struct TimelineUndoRedoTests {
         // What a transcription without a single word does.
         state.applyCaptions(to: clipA, captions: [])
         state.endUndoGroup()
+        // The grammar fix found nothing to change.
+        state.applyRefinedText([], replacing: [], for: clipA, projectId: state.currentProject?.id)
 
         #expect(undoManager.canRedo)
         undoManager.redo()

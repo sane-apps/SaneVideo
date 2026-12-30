@@ -54,6 +54,10 @@ struct SmartCropExportRegressionTests {
         // A file with no faces is shown whole, not with its neighbour's framing.
         let plain = ExportEngine.timelineCropKeyframes(clips: [first, second], keyframesByFile: [fileA: [time(4): left]])
         #expect(plain[time(8)] == .default)
+
+        // The first face appears in the part that was cut: the piece before it does not borrow that framing.
+        let late = ExportEngine.timelineCropKeyframes(clips: [second], keyframesByFile: [fileB: [time(2): left]])
+        #expect(late[time(8)] == .default)
     }
 
     @Test("Injecting smart crop keyframes keeps interaction overlay layers")

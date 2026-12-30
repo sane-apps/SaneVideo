@@ -110,9 +110,6 @@ class ExportEngine: ExportServiceProtocol {
         guard keyframesByFile.values.contains(where: { !$0.isEmpty }) else { return mapped }
         for clip in clips {
             let frames = (keyframesByFile[clip.url] ?? [:]).sorted { $0.key < $1.key }
-            func crop(at source: CMTime) -> SuggestedCrop {
-                (frames.last { $0.key <= source } ?? frames.first)?.value ?? .default
-            }
             let sourceDuration = CMTimeSubtract(min(clip.trimEnd, clip.duration), clip.trimStart)
             for piece in VideoTrackBuilder.computeValidSegments(clip: clip, sourceDuration: sourceDuration) {
                 guard let start = clip.timelineSeconds(forSource: piece.start.seconds, forward: true) else { continue }
@@ -120,11 +117,11 @@ class ExportEngine: ExportServiceProtocol {
                     let seconds = start + (source - piece.start).seconds / clip.speed - early
                     mapped[CMTime(seconds: seconds, preferredTimescale: 600)] = crop
                 }
-                hold(crop(at: piece.start), at: piece.start)
-                for (source, crop) in frames where piece.containsTime(source) { hold(crop, at: source) }
                 // A frame right at the cut belongs to the part that was removed.
-                let last = frames.last { $0.key < piece.end }?.value ?? crop(at: piece.start)
-                hold(last, at: piece.end, early: 1.0 / 600)
+                let usable = frames.filter { $0.key < piece.end }
+                hold((usable.last { $0.key <= piece.start } ?? usable.first)?.value ?? .default, at: piece.start)
+                for (source, crop) in frames where piece.containsTime(source) { hold(crop, at: source) }
+                hold(usable.last?.value ?? .default, at: piece.end, early: 1.0 / 600)
             }
         }
         return mapped

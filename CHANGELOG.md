@@ -14,7 +14,7 @@ Fixes for deleting, sound, captions and exports.
 - After you delete a line of the transcript, the captions after it stay in time with the voice.
 - Captions in the editor, and clicking a line in the transcript, now follow trims and cuts.
 - Clips on audio tracks leave out what Clean Up cut when you export.
-- Auto-Zoom and auto-framing follow trims and cuts. Smart Crop now looks at all the clips on your main video track. Before, it looked only at the first.
+- Auto-Zoom and Analyze + Apply Crop now follow trims and cuts.
 - Export as GIF, under More Options in the Export window, now uses the first 10 seconds of your edited video. Before, it used the first clip’s original file.
 - If SaneVideo can no longer write a recording to disk, it stops and tells you.
 - If your Mac sleeps during a take, the controls show that it is paused, and one press resumes it.

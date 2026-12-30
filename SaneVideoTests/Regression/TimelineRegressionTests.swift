@@ -423,6 +423,24 @@ struct EditsKeepWorkTests {
         #expect(state.getClip(by: clip.id)?.removedRanges.isEmpty == false)
     }
 
+    @Test("Analyze + Apply Crop leaves a duplicate opened meanwhile alone")
+    func cropSkipsDuplicate() async throws {
+        let folder = try TestMedia.makeTempDirectory("LateCrop")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try await TestMedia.writeVideo(to: file, width: 320, height: 180, fps: 10, frameCount: 10)
+        let clip = VideoClip(url: file, duration: time(1))
+        let state = try open(clip)
+        let open = try #require(state.currentProject?.id)
+
+        // The open project is the duplicate; the crop was asked for in the original.
+        #expect(await state.applySmartCrop(to: clip, in: UUID()) == false)
+        #expect(state.getClip(by: clip.id)?.keyframeAnimation == clip.keyframeAnimation)
+
+        #expect(await state.applySmartCrop(to: clip, in: open))
+        #expect(state.getClip(by: clip.id)?.keyframeAnimation != clip.keyframeAnimation)
+    }
+
     @Test("Refined text skips lines edited or deleted while it was written")
     func refineKeepsNewerEdits() throws {
         var clip = VideoClip(url: URL(fileURLWithPath: "/tmp/talk.mov"), duration: time(12))

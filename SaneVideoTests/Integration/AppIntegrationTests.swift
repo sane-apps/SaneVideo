@@ -629,12 +629,15 @@ struct AppIntegrationTests {
             return view.subviews.lazy.compactMap { field(in: $0) }.first
         }
         for attempt in 1 ... 3 {
-            try await Task.sleep(for: .milliseconds(800))
+            // Let the view start listening, or put the last alert away; it gives no signal for either.
+            try await Task.sleep(for: .milliseconds(200))
             NotificationCenter.default.post(name: NSNotification.Name("ShowRenameProjectDialog"), object: nil)
-            try await Task.sleep(for: .milliseconds(1200))
+            #expect(try await eventually {
+                field(in: window.attachedSheet?.contentView)?.stringValue == "Team Meeting"
+            }, "attempt \(attempt)")
             let alert = try #require(window.attachedSheet, "Rename did not open, attempt \(attempt)")
-            #expect(field(in: alert.contentView)?.stringValue == "Team Meeting", "attempt \(attempt)")
             window.endSheet(alert, returnCode: .alertSecondButtonReturn)
+            #expect(try await eventually { window.attachedSheet == nil })
         }
     }
 

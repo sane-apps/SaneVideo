@@ -315,6 +315,36 @@ struct GIFExporterTests {
         let frames = try readGIF(gif).frameCount
         #expect(frames == Int((clipDuration.seconds - 1.0) * 10), "the 1 s cut must not be in the GIF")
     }
+
+    @Test("The Export window's GIF is the edited timeline: every clip, at its speed")
+    @MainActor
+    func projectGIFFollowsTimeline() async throws {
+        let folder = try TestMedia.makeTempDirectory("GIFProject")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func clip(_ name: String, _ color: SIMD3<Double>, speed: Double) async throws -> VideoClip {
+            let video = folder.appendingPathComponent(name)
+            try await TestMedia.writeVideo(to: video, width: 320, height: 240, fps: 30, frameCount: 60, color: color)
+            var clip = VideoClip(url: video, duration: try await AVURLAsset(url: video).load(.duration))
+            clip.speed = speed
+            return clip
+        }
+        let red = try await clip("red.mp4", [1, 0, 0], speed: 2)
+        var blue = try await clip("blue.mp4", [0, 0, 1], speed: 1)
+        blue.startTime = red.effectiveDuration
+        var project = VideoProject(name: "Two clips")
+        project.updateTimeline(Timeline(tracks: [Track(name: "Video 1", type: .video, clips: [red, blue], zIndex: 0)]))
+        let gif = folder.appendingPathComponent("project.gif")
+
+        try await GIFExporter.export(project: project, outputURL: gif)
+
+        let source = try #require(CGImageSourceCreateWithURL(gif as CFURL, nil))
+        let count = CGImageSourceGetCount(source)
+        #expect(abs(count - 30) <= 1, "1 s of red at double speed, then 2 s of blue, at 10 fps: \(count)")
+        let last = try #require(CGImageSourceCreateImageAtIndex(source, count - 1, nil))
+        let color = try #require(NSBitmapImageRep(cgImage: last).colorAt(x: last.width / 2, y: last.height / 2)?
+            .usingColorSpace(.sRGB))
+        #expect(color.blueComponent > 0.6 && color.redComponent < 0.4, "The GIF ends on the second clip")
+    }
 }
 
 @Suite("Export window's starting choice")

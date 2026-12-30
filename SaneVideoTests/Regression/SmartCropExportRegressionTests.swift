@@ -25,6 +25,32 @@ struct SmartCropExportRegressionTests {
         #expect(abs(result.duration.seconds - assetDuration.seconds) < 0.01)
     }
 
+    @Test("Smart crop keyframes from each clip's file land where that clip plays on the timeline")
+    func smartCropKeyframesMapToTimeline() throws {
+        func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
+        let fileA = URL(fileURLWithPath: "/tmp/crop-a.mov")
+        let fileB = URL(fileURLWithPath: "/tmp/crop-b.mov")
+        // A is trimmed to start 2 s in and plays at 0-8 s; B follows at double speed without its 2-3 s.
+        let first = VideoClip(url: fileA, duration: time(10), startTime: .zero, trimStart: time(2))
+        var second = VideoClip(url: fileB, duration: time(5), startTime: time(8))
+        second.speed = 2
+        second.removedRanges = [CodableTimeRange(CMTimeRange(start: time(2), duration: time(1)))]
+        let left = SuggestedCrop(centerX: 0.2, centerY: 0.5, scale: 1.0)
+        let right = SuggestedCrop(centerX: 0.8, centerY: 0.5, scale: 1.0)
+
+        let mapped = ExportEngine.timelineCropKeyframes(
+            clips: [first, second],
+            keyframesByFile: [fileA: [time(1): left, time(4): left], fileB: [time(1): right, time(2.5): left, time(4): right]]
+        )
+
+        let bySeconds = mapped.map { (seconds: $0.key.seconds, crop: $0.value) }.sorted { $0.seconds < $1.seconds }
+        // Each clip also holds its crop to its own edges, so the picture does not slide across a join.
+        let expected = [0, 2, 8 - 1.0 / 600, 8, 8.5, 9.5, 10 - 1.0 / 600]
+        try #require(bySeconds.count == expected.count, "\(bySeconds.map(\.seconds))")
+        for (found, want) in zip(bySeconds, expected) { #expect(abs(found.seconds - want) < 0.001) }
+        #expect(bySeconds.map(\.crop) == [left, left, left, right, right, right, right])
+    }
+
     @Test("Injecting smart crop keyframes keeps interaction overlay layers")
     @MainActor
     func injectSmartCropPreservesInteractionLayers() async throws {

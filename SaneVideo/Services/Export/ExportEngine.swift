@@ -100,6 +100,31 @@ class ExportEngine: ExportServiceProtocol {
 
     // MARK: - AVAssetWriter Implementation
 
+    /// Maps smart-crop keyframes, whose times are in each clip's file, onto the timeline. Each clip also holds
+    /// its crop to its own edges, because the renderer slides between keyframes and would pan across a join.
+    nonisolated static func timelineCropKeyframes(
+        clips: [VideoClip],
+        keyframesByFile: [URL: [CMTime: SuggestedCrop]]
+    ) -> [CMTime: SuggestedCrop] {
+        let tick = CMTime(value: 1, timescale: 600)
+        var mapped: [CMTime: SuggestedCrop] = [:]
+        for clip in clips {
+            let frames = (keyframesByFile[clip.url] ?? [:]).sorted { $0.key < $1.key }
+            guard let first = frames.first else { continue }
+            for (source, crop) in frames where clip.effectiveTime(forOriginalTime: source) != nil {
+                if let seconds = clip.timelineSeconds(forSource: source.seconds, forward: true) {
+                    mapped[CMTime(seconds: seconds, preferredTimescale: 600)] = crop
+                }
+            }
+            let end = CMTimeSubtract(CMTimeAdd(clip.startTime, clip.effectiveDuration), tick)
+            for edge in [clip.startTime, end] {
+                let source = clip.sourceTime(atTimelineTime: edge)
+                mapped[edge] = (frames.last { $0.key <= source } ?? first).value
+            }
+        }
+        return mapped
+    }
+
     private func performAssetWriterExport(
         project: VideoProject,
         settings: SaneExportSettings,
@@ -112,18 +137,21 @@ class ExportEngine: ExportServiceProtocol {
 
         // Smart crop runs before building the composition, which needs its keyframes.
         var smartCropKeyframes: [CMTime: SuggestedCrop]?
-        if settings.smartCrop.enabled, let firstClip = project.timeline.tracks.first?.clips.first {
+        if settings.smartCrop.enabled,
+           let clips = project.timeline.tracks.first(where: { $0.type == .video && !$0.clips.isEmpty })?.clips {
             AppLogger.export.info("📐 Running smart crop analysis...")
-            do {
-                let cropResult = try await smartCropService.analyzeVideo(
-                    sourceURL: firstClip.url,
-                    settings: settings.smartCrop
-                )
-                smartCropKeyframes = cropResult.keyframes
-                AppLogger.export.info("📐 Smart crop: \(cropResult.keyframes.count) keyframes generated")
-            } catch {
-                AppLogger.export.warning("⚠️ Smart crop analysis failed: \(error). Continuing without smart crop.")
+            var keyframesByFile: [URL: [CMTime: SuggestedCrop]] = [:]
+            for file in Set(clips.map(\.url)) {
+                do {
+                    keyframesByFile[file] = try await smartCropService.analyzeVideo(
+                        sourceURL: file, settings: settings.smartCrop
+                    ).keyframes
+                } catch {
+                    AppLogger.export.warning("⚠️ Smart crop analysis failed: \(error). Continuing without it for this file.")
+                }
             }
+            smartCropKeyframes = Self.timelineCropKeyframes(clips: clips, keyframesByFile: keyframesByFile)
+            AppLogger.export.info("📐 Smart crop: \(smartCropKeyframes?.count ?? 0) keyframes")
         }
 
         let compositionResult = try await compositor.createComposition(from: project, settings: settings)

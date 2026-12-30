@@ -72,7 +72,9 @@ struct TranscriptionEditorView: View {
                         captions: filteredCaptions,
                         isCurrent: { isPlayheadAt($0, in: clip) },
                         onSelect: { caption in
-                            appState.playbackState.seek(to: CMTimeAdd(clip.startTime, caption.startTime))
+                            if let start = clip.timelineStart(of: caption) {
+                                appState.playbackState.seek(to: start)
+                            }
                         },
                         onTextChange: { caption, newText in
                             updateCaptionText(caption, newText)
@@ -175,8 +177,7 @@ struct TranscriptionEditorView: View {
     }
     
     private func isPlayheadAt(_ caption: Caption, in clip: VideoClip) -> Bool {
-        let currentTime = appState.playbackState.currentTime
-        let mediaTime = clip.originalTime(forEffectiveTime: CMTimeSubtract(currentTime, clip.startTime))
+        let mediaTime = clip.sourceTime(atTimelineTime: appState.playbackState.currentTime)
         return mediaTime >= caption.startTime && mediaTime < caption.endTime
     }
     

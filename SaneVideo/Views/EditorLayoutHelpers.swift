@@ -226,8 +226,7 @@ extension VideoProject {
         }
         let ordered = clips.filter { $0.id == selectedClipId } + clips.filter { $0.id != selectedClipId }
         for clip in ordered {
-            // Accounts for trimStart and removedRanges.
-            let mediaTime = clip.originalTime(forEffectiveTime: CMTimeSubtract(time, clip.startTime))
+            let mediaTime = clip.sourceTime(atTimelineTime: time)
             if let caption = clip.captions.first(where: { mediaTime >= $0.startTime && mediaTime < $0.endTime })?
                 .removingWords(in: clip.removedRanges) {
                 return (caption, mediaTime)

@@ -260,10 +260,8 @@ struct GIFExportSheet: View {
                 let start = useFullVideo ? 0 : startTime
                 let duration = useFullVideo ? clipDuration : (endTime - startTime)
 
-                // The edited timeline, so Clean Up cuts and trims are in the GIF.
-                let built = try await CompositionBuilder.build(from: project)
                 try await GIFExporter.export(
-                    source: .init(asset: built.composition, videoComposition: built.videoComposition),
+                    project: project,
                     outputURL: url,
                     fps: Double(fps),
                     width: CGFloat(width),

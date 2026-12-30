@@ -188,4 +188,179 @@ struct TimelineRegressionTests {
         #expect(segments.last?.start.seconds == 6.0)
         #expect(segments.last?.duration.seconds == 4.0)
     }
+
+    @Test("Deleting a transcript line leaves later captions on their source times")
+    @MainActor
+    func removeRangeKeepsLaterCaptionTimes() throws {
+        var clip = VideoClip(url: videoURL, duration: time(12), startTime: .zero)
+        clip.captions = [
+            Caption(text: "one", startTime: time(0), endTime: time(3)),
+            Caption(text: "two", startTime: time(3), endTime: time(6)),
+            Caption(text: "three", startTime: time(6), endTime: time(9)),
+        ]
+        let state = ProjectState()
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+
+        state.removeRange(CMTimeRange(start: time(3), end: time(6)), from: clip)
+
+        let edited = try #require(state.currentProject?.timeline.tracks.first?.clips.first)
+        #expect(edited.captions.map(\.text) == ["one", "three"])
+        #expect(edited.captions.last?.startTime.seconds == 6.0, "The cut is skipped at playback, not by moving captions")
+    }
+
+    @Test("Clicking a transcript line lands on it, and the preview shows it, after a trim, a cut and any speed",
+          arguments: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 4])
+    func captionClickLandsOnItsLine(speed: Double) throws {
+        // Starts at 3 s on the timeline, trimmed to 1 s, 2-4 s cut: source 6 s plays 3 s into the kept footage.
+        var clip = VideoClip(url: videoURL, duration: time(10), startTime: time(3), trimStart: time(1))
+        clip.addRemovedRange(CMTimeRange(start: time(2), duration: time(2)))
+        clip.speed = speed
+        let start = CMTime(value: 6007, timescale: 1000)
+        let line = Caption(text: "later", startTime: start, endTime: time(7))
+        clip.captions = [Caption(text: "earlier", startTime: time(4.5), endTime: start), line]
+        var project = VideoProject(name: "Talk")
+        project.timeline.tracks = [Track(name: "Video", type: .video, clips: [clip], zIndex: 0)]
+
+        let seek = try #require(clip.timelineStart(of: line))
+
+        #expect(abs(seek.seconds - (3 + 3.007 / speed)) < 0.03)
+        #expect(project.previewCaption(at: seek, preferring: nil)?.0.text == "later")
+        let source = clip.sourceTime(atTimelineTime: seek)
+        #expect(source >= line.startTime && source < line.endTime, "The transcript highlights the clicked line")
+    }
+}
+
+@Suite("Edits keep the user's work", .serialized)
+@MainActor
+struct EditsKeepWorkTests {
+    private func time(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 600) }
+
+    private func open(_ clip: VideoClip, type: TrackType = .video, locked: Bool = false) throws -> ProjectState {
+        let state = ProjectState()
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        var track = Track(name: "Track", type: type, clips: [clip], zIndex: 0)
+        track.isLocked = locked
+        project.timeline.tracks = [track]
+        state.currentProject = project
+        return state
+    }
+
+    enum Refusal: CaseIterable { case lockedVideoTrack, lockedAudioTrack, cleanUpRunning }
+
+    @Test("A refused Delete from Disk keeps the clip and its file", arguments: Refusal.allCases)
+    func refusedDeleteKeepsFile(refusal: Refusal) async throws {
+        let folder = try TestMedia.makeTempDirectory("RefusedDelete")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let state = try open(
+            clip, type: refusal == .lockedAudioTrack ? .audio : .video, locked: refusal != .cleanUpRunning)
+        if refusal == .cleanUpRunning { _ = state.beginTransaction() }
+
+        state.deleteClipFile(clip)
+        // The file is trashed in a background Task; give it time to show up.
+        try await Task.sleep(for: .milliseconds(300))
+
+        let clips = try #require(state.currentProject?.timeline.tracks.first?.clips)
+        #expect(clips.map(\.id) == [clip.id])
+        #expect(clips.first?.isMissing == false)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Delete from Disk keeps a file that another project uses")
+    func otherProjectsFileIsKept() async throws {
+        let folder = try TestMedia.makeTempDirectory("SharedFile")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let state = try open(clip)
+        // Duplicate Project copies the clips, ids included.
+        var other = VideoProject(name: "Copy")
+        other.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.projects.append(other)
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.isEmpty == true)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    private func startEnhancing(_ clip: VideoClip, isolation: Bool, in state: ProjectState) async throws {
+        if isolation {
+            state.updateClipVoiceIsolation(clipId: clip.id, enabled: true)
+        } else {
+            Task { await state.enhanceAudio(for: clip) }
+        }
+        await Task.yield()
+        try #require(state.getClip(by: clip.id)?.enhancedAudioURL == nil, "Must still be running")
+    }
+
+    @Test("Edits made while Enhance Audio or Voice Isolation runs are kept", arguments: [false, true])
+    func enhancementKeepsEdits(isolation: Bool) async throws {
+        let folder = try TestMedia.makeTempDirectory("Enhance")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("voice.wav")
+        try TestMedia.writeToneAndSilence([(isTone: true, seconds: 4)], to: file)
+        let clip = VideoClip(url: file, duration: time(4))
+        let state = try open(clip)
+        try await startEnhancing(clip, isolation: isolation, in: state)
+
+        state.currentProject?.timeline.tracks.insert(Track(name: "New", type: .video, clips: [], zIndex: 1), at: 0)
+        state.updateClipVolume(clipId: clip.id, volume: 0.4)
+
+        #expect(try await eventually(timeout: .seconds(10)) { state.getClip(by: clip.id)?.enhancedAudioURL != nil })
+        #expect(state.getClip(by: clip.id)?.volume == 0.4)
+        #expect(state.currentProject?.timeline.tracks.count == 2)
+        if let made = state.getClip(by: clip.id)?.enhancedAudioURL { try? FileManager.default.removeItem(at: made) }
+    }
+
+    @Test("Opening another project while enhancement runs leaves that project alone", arguments: [false, true])
+    func enhancementLeavesOtherProjectAlone(isolation: Bool) async throws {
+        let folder = try TestMedia.makeTempDirectory("EnhanceSwitch")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("voice.wav")
+        try TestMedia.writeToneAndSilence([(isTone: true, seconds: 4)], to: file)
+        let clip = VideoClip(url: file, duration: time(4))
+        let state = try open(clip)
+        try await startEnhancing(clip, isolation: isolation, in: state)
+
+        var other = VideoProject(name: "Other")
+        other.timeline.tracks = []
+        state.openProject(other)
+        try await Task.sleep(for: .seconds(2))
+
+        #expect(state.currentProject?.id == other.id)
+    }
+
+    enum StaleEdit: CaseIterable { case trimSilence, deleteCaptionAndVideo, editCaptions, deleteLine }
+
+    @Test("An edit that starts from an old copy of the clip keeps newer changes", arguments: StaleEdit.allCases)
+    func staleCopyKeepsNewerChanges(edit: StaleEdit) throws {
+        var clip = VideoClip(url: URL(fileURLWithPath: "/tmp/talk.mov"), duration: time(12))
+        clip.captions = [
+            Caption(text: "one", startTime: time(0), endTime: time(3)),
+            Caption(text: "two", startTime: time(3), endTime: time(6))
+        ]
+        let state = try open(clip)
+        state.updateClipVolume(clipId: clip.id, volume: 0.4)
+        let line = CMTimeRange(start: time(3), end: time(6))
+
+        switch edit {
+        case .trimSilence: state.applySilenceRemoval(to: clip, silentRanges: [line])
+        case .deleteCaptionAndVideo: state.deleteCaptionAndRange(clip.captions[1], from: clip)
+        case .editCaptions: state.updateCaptions([clip.captions[0]], for: clip)
+        case .deleteLine: state.removeRange(line, from: clip)
+        }
+
+        let edited = try #require(state.getClip(by: clip.id))
+        #expect(edited.volume == 0.4)
+        #expect(edited.removedRanges.count == (edit == .editCaptions ? 0 : 1), "The edit itself still happened")
+    }
 }

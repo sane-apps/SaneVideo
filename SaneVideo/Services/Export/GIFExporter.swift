@@ -56,6 +56,24 @@ enum GIFExporter {
         }
     }
 
+    /// Exports the edited timeline, so every clip, trim, Clean Up cut and speed is in the GIF.
+    @MainActor
+    static func export(
+        project: VideoProject,
+        outputURL: URL,
+        fps: Double = 10,
+        width: CGFloat = 480,
+        startTime: Double = 0,
+        duration: Double = 10,
+        progress: (@Sendable (Double) -> Void)? = nil
+    ) async throws {
+        let built = try await CompositionBuilder.build(from: project)
+        try await export(
+            source: Source(asset: built.composition, videoComposition: built.videoComposition), outputURL: outputURL,
+            fps: fps, width: width, startTime: startTime, duration: duration, progress: progress
+        )
+    }
+
     private static func write(
         source: Source, to outputURL: URL, fps: Double, width: CGFloat,
         startTime: Double, duration: Double, progress: (@Sendable (Double) -> Void)?

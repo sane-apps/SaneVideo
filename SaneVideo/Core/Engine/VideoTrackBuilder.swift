@@ -133,6 +133,17 @@ enum VideoTrackBuilder {
             targetTrack.scaleTimeRange(scaleRange, toDuration: playDuration)
           }
 
+          // Zoom and auto-frame keyframes hold source times, and the compositor reads them from the start of
+          // their range. One range for the whole clip ignored trims, cuts and speed, so each piece gets its own.
+          if let keyframes = clip.keyframeAnimation {
+            let sourceStart = finalSegment.start
+            let retimed = keyframes.retimed {
+              CMTimeMultiplyByFloat64(CMTimeSubtract($0, sourceStart), multiplier: 1.0 / clip.speed)
+            }
+            trackKeyframes[targetTrack.trackID, default: []].append(
+              (CMTimeRange(start: finalInsertStart, duration: playDuration), [retimed]))
+          }
+
           if clip.useSmoothCutForRemovals && segIndex > 0 && actualOverlapPlayed > .zero {
             let fromTrackID = (targetTrack === trackA) ? trackB.trackID : trackA.trackID
             let toTrackID = targetTrack.trackID
@@ -221,14 +232,6 @@ enum VideoTrackBuilder {
             var effects = trackEffects[instructionTrack.trackID] ?? []
             effects.append((CMTimeRange(start: insertStart, duration: playDuration), clip.effects))
             trackEffects[instructionTrack.trackID] = effects
-          }
-        }
-
-        if let keyframes = clip.keyframeAnimation {
-          for instructionTrack in instructionTracks {
-            var kfs = trackKeyframes[instructionTrack.trackID] ?? []
-            kfs.append((CMTimeRange(start: insertStart, duration: playDuration), [keyframes]))
-            trackKeyframes[instructionTrack.trackID] = kfs
           }
         }
 

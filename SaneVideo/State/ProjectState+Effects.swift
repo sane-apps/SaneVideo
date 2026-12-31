@@ -139,9 +139,19 @@ extension ProjectState {
             }
 
             guard currentProject?.id == projectId, getClip(by: clip.id)?.url == clip.url else { return false }
-            let keyframes = buildSmartCropKeyframes(from: analysis)
-            guard applyKeyframesToClip(keyframes, clip: clip, undoName: "Apply Vision Effects") else { return false }
-            ServiceContainer.shared.toastManager.show("✅ Smart 9:16 Crop applied")
+            let sourceAspectRatio = await videoAspectRatio(for: clip.url)
+            let keyframes = buildSmartCropKeyframes(
+                from: analysis,
+                targetAspectRatio: targetAspectRatio,
+                sourceAspectRatio: sourceAspectRatio
+            )
+            guard applyKeyframesToClip(
+                keyframes,
+                clip: clip,
+                outputAspectRatio: Double(targetAspectRatio),
+                undoName: "Apply Vision Effects"
+            ) else { return false }
+            ServiceContainer.shared.toastManager.show("✅ Smart crop applied")
             return true
 
         } catch {
@@ -153,15 +163,19 @@ extension ProjectState {
         }
     }
 
-    private func buildSmartCropKeyframes(from analysis: [CMTime: SaliencyResult]) -> KeyframeAnimation {
+    private func buildSmartCropKeyframes(
+        from analysis: [CMTime: SaliencyResult],
+        targetAspectRatio: CGFloat,
+        sourceAspectRatio: CGFloat
+    ) -> KeyframeAnimation {
         var keyframes = KeyframeAnimation()
         let sortedTimes = analysis.keys.sorted { $0 < $1 }
+        let sourceAspect = sourceAspectRatio > 0 ? sourceAspectRatio : 16.0 / 9.0
+        let targetAspect = targetAspectRatio > 0 ? targetAspectRatio : 9.0 / 16.0
+        let scale = max(sourceAspect / targetAspect, targetAspect / sourceAspect)
 
         for time in sortedTimes {
             guard let result = analysis[time] else { continue }
-
-            // Scale for 9:16 conversion from 16:9: (16/9) / (9/16) = 3.16
-            let scale = 3.16
 
             let center = CGPoint(x: 0.5, y: 0.5)
             let attention = result.attentionPoint
@@ -179,6 +193,21 @@ extension ProjectState {
         }
 
         return keyframes
+    }
+
+    private func videoAspectRatio(for url: URL) async -> CGFloat {
+        let asset = AVURLAsset(url: url)
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let size = try? await track.load(.naturalSize),
+              let transform = try? await track.load(.preferredTransform),
+              size.width > 0, size.height > 0
+        else {
+            return 16.0 / 9.0
+        }
+        let rotated = transform.b != 0 || transform.c != 0
+        let width = rotated ? size.height : size.width
+        let height = rotated ? size.width : size.height
+        return width / height
     }
 }
 
@@ -308,7 +337,7 @@ extension ProjectState {
     /// Apply keyframes to the clip and save. Returns false on a locked track.
     @discardableResult
     private func applyKeyframesToClip(
-        _ keyframes: KeyframeAnimation, clip: VideoClip, undoName: String
+        _ keyframes: KeyframeAnimation, clip: VideoClip, outputAspectRatio: Double? = nil, undoName: String
     ) -> Bool {
         guard var project = currentProject else { return false }
 
@@ -332,6 +361,7 @@ extension ProjectState {
         }
 
         project.timeline = timeline
+        project.outputAspectRatio = outputAspectRatio
         currentProject = project
         saveProject(project)
 

@@ -164,7 +164,13 @@ struct ExportView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
         .frame(width: 560)
-        .task { await matchSourceFootage() }
+        .task {
+            await matchSourceFootage()
+            if let ratio = appState.currentProject?.outputAspectRatio {
+                exportSettings.aspectRatio = nil
+                exportSettings.customAspectRatio = CGFloat(ratio)
+            }
+        }
         .sanePanel(radius: 18, emphasized: true, accent: Theme.Colors.accentSoft)
         .accessibilityIdentifier(AccessibilityIdentifiers.exportSheet)
         .alert(String(localized: "export.error.title", defaultValue: "Export Error"), isPresented: $showingError, actions: {

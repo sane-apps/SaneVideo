@@ -436,14 +436,20 @@ struct EditsKeepWorkTests {
         #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 1.0))
         let squareScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
         #expect(squareScale == 16.0 / 9.0, "A square target needs a 16:9 crop, not 9:16")
+        #expect(state.currentProject?.outputAspectRatio == 1.0)
+        #expect(state.currentProject?.previewRenderSize == CGSize(width: 1080, height: 1080))
+        #expect(SaneExportSettings(resolution: .hd1080, customAspectRatio: 1.0).renderSize == CGSize(width: 1080, height: 1080))
 
         #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 16.0 / 9.0))
         let wideScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
         #expect(wideScale == 1.0, "A 16:9 target should keep the whole frame")
+        #expect(state.currentProject?.previewRenderSize == CGSize(width: 1920, height: 1080))
 
         #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 21.0 / 9.0))
         let cinemaScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
         #expect(cinemaScale == 21.0 / 16.0, "A 21:9 target should crop the top and bottom")
+        #expect(state.currentProject?.previewRenderSize == CGSize(width: 2520, height: 1080))
+        #expect(SaneExportSettings(resolution: .hd1080, customAspectRatio: 21.0 / 9.0).renderSize == CGSize(width: 2520, height: 1080))
     }
 
     @Test("Analyze + Apply Crop leaves a duplicate opened meanwhile alone")

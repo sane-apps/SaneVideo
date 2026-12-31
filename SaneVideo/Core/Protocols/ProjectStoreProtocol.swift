@@ -14,3 +14,11 @@ protocol ProjectStoreProtocol: AnyObject, Sendable {
     /// Get the file URL for a given project (if using file-based storage)
     func fileURL(for project: VideoProject) -> URL
 }
+
+extension ProjectStoreProtocol {
+    /// Projects used to decide whether deleting a file is safe.
+    /// Returns nil when any project file that could reference the file cannot be inspected.
+    @MainActor func projectsForFileSafetyCheck(knownProjects: [VideoProject]) -> [VideoProject]? {
+        knownProjects
+    }
+}

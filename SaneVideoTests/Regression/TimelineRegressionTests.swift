@@ -287,13 +287,75 @@ struct EditsKeepWorkTests {
             try FileManager.default.moveItem(at: file, to: target)
             (file, clip.url) = (target, target)
         }
-        let state = try open(clip)
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var openProject = try #require(state.currentProject)
+        openProject.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = openProject
         state.projects.append(other)
+        try await store.saveProject(other)
 
         state.deleteClipFile(clip)
         try await Task.sleep(for: .milliseconds(300))
 
         #expect(state.currentProject?.timeline.tracks.first?.clips.isEmpty == true)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Delete from Disk refuses when a project file is missing")
+    func missingProjectStopsDelete() async throws {
+        let folder = try TestMedia.makeTempDirectory("MissingProject")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+
+        var other = VideoProject(name: "Other")
+        other.timeline.tracks = [Track(
+            name: "Track",
+            type: .video,
+            clips: [VideoClip(url: folder.appendingPathComponent("other.mov"), duration: time(5))],
+            zIndex: 0
+        )]
+        try await store.saveProject(other)
+        state.projects = [other]
+        try FileManager.default.removeItem(at: store.fileURL(for: other))
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.map(\.id) == [clip.id])
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Delete from Disk refuses when a project file cannot be decoded")
+    func unreadableProjectStopsDelete() async throws {
+        let folder = try TestMedia.makeTempDirectory("UnreadableProject")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+
+        let badProject = VideoProject(name: "Bad")
+        try Data("not a project".utf8).write(to: store.fileURL(for: badProject))
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.map(\.id) == [clip.id])
         #expect(FileManager.default.fileExists(atPath: file.path))
     }
 

@@ -11,8 +11,9 @@ graph, or focused command help.
 2. Read `SESSION_HANDOFF.md` for active state, blockers, and latest proof.
 3. Use `./scripts/SaneMaster.rb` wrappers for build, test, launch, release, and
    diagnostics.
-4. Use the Mac Mini for SaneApps build/test/runtime proof unless the user
-   explicitly approves a local fallback for this exact task.
+4. Builds and tests follow SaneProcess `docs/AI_RESOURCES.md`. From this
+   checkout run `./scripts/SaneMaster.rb github_mac --app SaneVideo --commit SHA`
+   before a Mini build. Do not prefix ruby. Do not build on the Air.
 
 ## Core Commands
 

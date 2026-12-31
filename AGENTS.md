@@ -22,10 +22,15 @@ Native macOS video recording and editing app. Local recording, editing, and expo
 
 Product roster & pricing (canonical): see ~/SaneApps/infra/SaneProcess/docs/FLEET_RESOURCES.md (and ~/SaneApps/apps/SaneBar/AGENTS.md for SaneBar v3 details/pricing — never copy-paste prices here).
 
-## Build & Test (Mini-first)
+## Build and test
 
-- Canonical route: run `./scripts/SaneMaster.rb verify` on the Mac Mini (build + unit tests). `scripts/SaneMaster.rb` is the main CLI (build, test, verify, gen_test, gen_mock, etc.); use it instead of raw `xcodebuild`.
-- Local Xcode builds on the Air are an explicitly-approved fallback only.
+The order is in SaneProcess `docs/AI_RESOURCES.md`. From this checkout, before a Mini build or test:
+
+```bash
+./scripts/SaneMaster.rb github_mac --app SaneVideo --commit SHA
+```
+
+Do not prefix that with ruby. `SHA` is the full commit. `scripts/SaneMaster.rb` remains the CLI for verify, gen_test and gen_mock. Call github_mac before the heavy lock. If GitHub's Mac queue is still waiting after 20 minutes, the command cancels that run and exits 75. It does not start the Mini. Exit 75 means the Mini job may start. An app that is not proven yet may still use the Mini queue. A green run does not replace the Mini until three matching test counts are accepted. Release is never refused. The Mini still does signing, notarizing, uploads, Mac screen checks, update checks, and tests that need a real screen, camera or Touch ID. Do not build on the Air. Use the wrapper instead of raw `xcodebuild`.
 - Release: `bash ~/SaneApps/infra/SaneProcess/scripts/release.sh --project <path> --full` (ships ZIPs).
 - Hooks are managed globally at `~/SaneApps/infra/SaneProcess/`; MCP health checks go through the shared `check-mcps` / `mcp_watchdog` tooling there.
 

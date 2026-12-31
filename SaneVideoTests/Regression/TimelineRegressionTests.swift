@@ -423,6 +423,29 @@ struct EditsKeepWorkTests {
         #expect(state.getClip(by: clip.id)?.removedRanges.isEmpty == false)
     }
 
+    @Test("Analyze + Apply Crop uses the shape picked on screen")
+    func cropUsesSelectedAspectRatio() async throws {
+        let folder = try TestMedia.makeTempDirectory("CropShape")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try await TestMedia.writeVideo(to: file, width: 320, height: 180, fps: 10, frameCount: 10)
+        let clip = VideoClip(url: file, duration: time(1))
+        let state = try open(clip)
+        let open = try #require(state.currentProject?.id)
+
+        #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 1.0))
+        let squareScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
+        #expect(squareScale == 16.0 / 9.0, "A square target needs a 16:9 crop, not 9:16")
+
+        #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 16.0 / 9.0))
+        let wideScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
+        #expect(wideScale == 1.0, "A 16:9 target should keep the whole frame")
+
+        #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 21.0 / 9.0))
+        let cinemaScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
+        #expect(cinemaScale == 21.0 / 16.0, "A 21:9 target should crop the top and bottom")
+    }
+
     @Test("Analyze + Apply Crop leaves a duplicate opened meanwhile alone")
     func cropSkipsDuplicate() async throws {
         let folder = try TestMedia.makeTempDirectory("LateCrop")

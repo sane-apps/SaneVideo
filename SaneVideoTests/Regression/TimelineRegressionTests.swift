@@ -388,6 +388,30 @@ struct EditsKeepWorkTests {
         #expect(FileManager.default.fileExists(atPath: file.path))
     }
 
+    @Test("Delete from Disk trashes a normally saved project's file")
+    func savedProjectFileIsDeleted() async throws {
+        let folder = try TestMedia.makeTempDirectory("SavedProjectDelete")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+        state.projects = [project]
+        state.saveProject(project)
+        await state.finishSaving()
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.isEmpty == true)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
     private func startEnhancing(_ clip: VideoClip, isolation: Bool, in state: ProjectState) async throws {
         if isolation {
             state.updateClipVoiceIsolation(clipId: clip.id, enabled: true)
@@ -602,6 +626,35 @@ struct EditsKeepWorkTests {
         let store = SafetyBlindProjectStore()
 
         #expect(store.projectsForFileSafetyCheck(knownProjects: []) == nil)
+    }
+
+    @Test("Applying keyframes for a missing clip leaves the project unchanged")
+    func missingClipDoesNotApply() throws {
+        let clip = VideoClip(url: URL(fileURLWithPath: "/tmp/test.mp4"), duration: time(5))
+        let state = try open(clip)
+        let before = state.currentProject
+        let missing = VideoClip(url: URL(fileURLWithPath: "/tmp/missing.mov"), duration: time(5))
+
+        let applied = state.applyKeyframesToClip(
+            KeyframeAnimation(), clip: missing, projectId: before?.id, undoName: "Test")
+
+        #expect(!applied)
+        #expect(state.currentProject == before)
+    }
+
+    @Test("Applying keyframes for another project leaves the open project untouched")
+    func otherProjectDoesNotApply() throws {
+        let clip = VideoClip(url: URL(fileURLWithPath: "/tmp/test.mp4"), duration: time(5))
+        let state = try open(clip)
+        let owner = try #require(state.currentProject)
+        let other = VideoProject(name: "Other")
+        state.currentProject = other
+
+        let applied = state.applyKeyframesToClip(
+            KeyframeAnimation(), clip: clip, projectId: owner.id, undoName: "Test")
+
+        #expect(!applied)
+        #expect(state.currentProject == other)
     }
 
     enum StaleEdit: CaseIterable { case trimSilence, deleteCaptionAndVideo, editCaptions, deleteLine }

@@ -437,7 +437,7 @@ extension ProjectState {
       return
     }
     let otherClips = unchanged.timeline.tracks.flatMap(\.clips).filter { $0.id != clip.id }
-      + checkedProjects.flatMap(\.timeline.tracks).flatMap(\.clips)
+      + checkedProjects.filter { $0.id != unchanged.id }.flatMap(\.timeline.tracks).flatMap(\.clips)
     if otherClips.contains(where: { uses(clip.url, $0) }) {
       if deleteClip(clip) {
         ServiceContainer.shared.toastManager.show("Removed the clip. The file was kept: other clips still use it.", type: .info)

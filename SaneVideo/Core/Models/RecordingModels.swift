@@ -29,6 +29,9 @@ public struct SaneExportSettings: Codable, Sendable {
     /// Used by vertical platform presets (TikTok, Reels, Shorts)
     var aspectRatio: ShortAspectRatio?
 
+    /// Exact output shape chosen with Analyze + Apply Crop, for ratios the preset enum does not carry.
+    var customAspectRatio: CGFloat?
+
     /// When enabled, uses face/saliency tracking to keep subjects in frame
     var smartCrop: SmartCropSettings = .init()
 
@@ -50,7 +53,7 @@ public struct SaneExportSettings: Codable, Sendable {
 
     // Custom Codable to handle AVVideoCodecType
     enum CodingKeys: String, CodingKey {
-        case codec, resolution, bitrate, frameRate, aspectRatio, smartCrop
+        case codec, resolution, bitrate, frameRate, aspectRatio, customAspectRatio, smartCrop
     }
 
     public init(
@@ -59,6 +62,7 @@ public struct SaneExportSettings: Codable, Sendable {
         bitrate: Int = 20_000_000,
         frameRate: Float = 60.0,
         aspectRatio: ShortAspectRatio? = nil,
+        customAspectRatio: CGFloat? = nil,
         smartCrop: SmartCropSettings = SmartCropSettings()
     ) {
         self.codec = codec
@@ -66,6 +70,7 @@ public struct SaneExportSettings: Codable, Sendable {
         self.bitrate = bitrate
         self.frameRate = frameRate
         self.aspectRatio = aspectRatio
+        self.customAspectRatio = customAspectRatio
         self.smartCrop = smartCrop
     }
 
@@ -77,6 +82,7 @@ public struct SaneExportSettings: Codable, Sendable {
         bitrate = try container.decode(Int.self, forKey: .bitrate)
         frameRate = try container.decode(Float.self, forKey: .frameRate)
         aspectRatio = try container.decodeIfPresent(ShortAspectRatio.self, forKey: .aspectRatio)
+        customAspectRatio = try container.decodeIfPresent(CGFloat.self, forKey: .customAspectRatio)
         smartCrop = try container.decodeIfPresent(SmartCropSettings.self, forKey: .smartCrop) ?? SmartCropSettings()
     }
 
@@ -87,6 +93,7 @@ public struct SaneExportSettings: Codable, Sendable {
         try container.encode(bitrate, forKey: .bitrate)
         try container.encode(frameRate, forKey: .frameRate)
         try container.encodeIfPresent(aspectRatio, forKey: .aspectRatio)
+        try container.encodeIfPresent(customAspectRatio, forKey: .customAspectRatio)
         try container.encode(smartCrop, forKey: .smartCrop)
     }
 
@@ -94,11 +101,14 @@ public struct SaneExportSettings: Codable, Sendable {
     /// For vertical formats (9:16), swaps width/height
     /// For square (1:1), uses height for both dimensions
     var renderSize: CGSize {
+        let baseHeight = resolution.size.height
+        if let custom = customAspectRatio {
+            return aspectRatioRenderSize(custom, baseHeight: baseHeight)
+        }
         guard let aspect = aspectRatio else {
             return resolution.size
         }
 
-        let baseHeight = resolution.size.height
         switch aspect {
         case .vertical9x16:
             // Vertical: swap orientation — base height becomes width, height is taller
@@ -117,6 +127,15 @@ public struct SaneExportSettings: Codable, Sendable {
     var fileExtension: String {
         codec == .hevcWithAlpha ? "mov" : "mp4"
     }
+}
+
+func aspectRatioRenderSize(_ ratio: CGFloat, baseHeight: CGFloat) -> CGSize {
+    let safeRatio = ratio > 0 ? ratio : 1
+    let safeHeight = baseHeight > 0 ? baseHeight : 1080
+    let width = safeRatio >= 1 ? safeHeight * safeRatio : safeHeight
+    let height = safeRatio >= 1 ? safeHeight : safeHeight / safeRatio
+    func even(_ value: CGFloat) -> CGFloat { CGFloat(Int((value / 2).rounded(.down))) * 2 }
+    return CGSize(width: even(width), height: even(height))
 }
 
 extension SaneExportSettings {

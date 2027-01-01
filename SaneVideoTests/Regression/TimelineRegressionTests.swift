@@ -287,14 +287,129 @@ struct EditsKeepWorkTests {
             try FileManager.default.moveItem(at: file, to: target)
             (file, clip.url) = (target, target)
         }
-        let state = try open(clip)
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var openProject = try #require(state.currentProject)
+        openProject.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = openProject
         state.projects.append(other)
+        try await store.saveProject(other)
 
         state.deleteClipFile(clip)
         try await Task.sleep(for: .milliseconds(300))
 
         #expect(state.currentProject?.timeline.tracks.first?.clips.isEmpty == true)
         #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Delete from Disk refuses when a project file is missing")
+    func missingProjectStopsDelete() async throws {
+        let folder = try TestMedia.makeTempDirectory("MissingProject")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+
+        var other = VideoProject(name: "Other")
+        other.timeline.tracks = [Track(
+            name: "Track",
+            type: .video,
+            clips: [VideoClip(url: folder.appendingPathComponent("other.mov"), duration: time(5))],
+            zIndex: 0
+        )]
+        try await store.saveProject(other)
+        state.projects = [other]
+        try FileManager.default.removeItem(at: store.fileURL(for: other))
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.map(\.id) == [clip.id])
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Delete from Disk refuses when a project file cannot be decoded")
+    func unreadableProjectStopsDelete() async throws {
+        let folder = try TestMedia.makeTempDirectory("UnreadableProject")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+
+        let badProject = VideoProject(name: "Bad")
+        try Data("not a project".utf8).write(to: store.fileURL(for: badProject))
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.map(\.id) == [clip.id])
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Delete from Disk refuses after a corrupt project was quarantined")
+    func quarantinedProjectStopsDelete() async throws {
+        let folder = try TestMedia.makeTempDirectory("QuarantinedProject")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+
+        let badProject = VideoProject(name: "Bad")
+        try Data("not a project".utf8).write(to: store.fileURL(for: badProject))
+        _ = try await store.loadProjects()
+        let quarantine = folder.appendingPathComponent(".quarantine", isDirectory: true)
+        let quarantined = try FileManager.default.contentsOfDirectory(
+            at: quarantine, includingPropertiesForKeys: nil)
+        #expect(quarantined.contains { $0.lastPathComponent.contains(".svproj") })
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.map(\.id) == [clip.id])
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test("Delete from Disk trashes a normally saved project's file")
+    func savedProjectFileIsDeleted() async throws {
+        let folder = try TestMedia.makeTempDirectory("SavedProjectDelete")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+        state.projects = [project]
+        state.saveProject(project)
+        await state.finishSaving()
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.isEmpty == true)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
     private func startEnhancing(_ clip: VideoClip, isolation: Bool, in state: ProjectState) async throws {
@@ -423,6 +538,53 @@ struct EditsKeepWorkTests {
         #expect(state.getClip(by: clip.id)?.removedRanges.isEmpty == false)
     }
 
+    @Test("Analyze + Apply Crop uses the shape picked on screen")
+    func cropUsesSelectedAspectRatio() async throws {
+        let folder = try TestMedia.makeTempDirectory("CropShape")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try await TestMedia.writeVideo(to: file, width: 320, height: 180, fps: 10, frameCount: 10)
+        let clip = VideoClip(url: file, duration: time(1))
+        let state = try open(clip)
+        let open = try #require(state.currentProject?.id)
+
+        #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 1.0))
+        let squareScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
+        #expect(squareScale == 16.0 / 9.0, "A square target needs a 16:9 crop, not 9:16")
+        #expect(state.currentProject?.outputAspectRatio == 1.0)
+        #expect(state.currentProject?.previewRenderSize == CGSize(width: 1080, height: 1080))
+        #expect(SaneExportSettings(resolution: .hd1080, customAspectRatio: 1.0).renderSize == CGSize(width: 1080, height: 1080))
+
+        #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 16.0 / 9.0))
+        let wideScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
+        #expect(wideScale == 1.0, "A 16:9 target should keep the whole frame")
+        #expect(state.currentProject?.previewRenderSize == CGSize(width: 1920, height: 1080))
+
+        #expect(await state.applySmartCrop(to: clip, in: open, targetAspectRatio: 21.0 / 9.0))
+        let cinemaScale = try #require(state.getClip(by: clip.id)?.keyframeAnimation?[.scale]?.keyframes.first?.value)
+        #expect(abs(cinemaScale - 21.0 / 16.0) < 0.0001, "A 21:9 target should crop the top and bottom")
+        #expect(state.currentProject?.previewRenderSize == CGSize(width: 2520, height: 1080))
+        #expect(SaneExportSettings(resolution: .hd1080, customAspectRatio: 21.0 / 9.0).renderSize == CGSize(width: 2520, height: 1080))
+    }
+
+    @Test("A crop wider than the source keeps horizontal position centered")
+    func wideCropHasNoHorizontalPan() {
+        let state = ProjectState()
+        let saliency = SaliencyResult(
+            attentionPoint: CGPoint(x: 0.95, y: 0.5),
+            attentionRect: .zero,
+            objectnessRect: nil,
+            confidence: 1
+        )
+        let keyframes = state.buildSmartCropKeyframes(
+            from: [time(1): saliency],
+            targetAspectRatio: 21.0 / 9.0,
+            sourceAspectRatio: 16.0 / 9.0
+        )
+
+        #expect(keyframes[.positionX]?.keyframes.first?.value == 0)
+    }
+
     @Test("Analyze + Apply Crop leaves a duplicate opened meanwhile alone")
     func cropSkipsDuplicate() async throws {
         let folder = try TestMedia.makeTempDirectory("LateCrop")
@@ -459,6 +621,43 @@ struct EditsKeepWorkTests {
         #expect(state.getClip(by: clip.id)?.captions.map(\.text) == ["one.", "TWO"])
     }
 
+    @Test("A project store without a safety implementation fails closed")
+    func safetyDefaultsToNil() {
+        let store = SafetyBlindProjectStore()
+
+        #expect(store.projectsForFileSafetyCheck(knownProjects: []) == nil)
+    }
+
+    @Test("Applying keyframes for a missing clip leaves the project unchanged")
+    func missingClipDoesNotApply() throws {
+        let clip = VideoClip(url: URL(fileURLWithPath: "/tmp/test.mp4"), duration: time(5))
+        let state = try open(clip)
+        let before = state.currentProject
+        let missing = VideoClip(url: URL(fileURLWithPath: "/tmp/missing.mov"), duration: time(5))
+
+        let applied = state.applyKeyframesToClip(
+            KeyframeAnimation(), clip: missing, projectId: before?.id, undoName: "Test")
+
+        #expect(!applied)
+        #expect(state.currentProject == before)
+    }
+
+    @Test("Applying keyframes for another project leaves the open project untouched")
+    func otherProjectDoesNotApply() throws {
+        let clip = VideoClip(url: URL(fileURLWithPath: "/tmp/test.mp4"), duration: time(5))
+        let state = try open(clip)
+        let owner = try #require(state.currentProject)
+        var other = VideoProject(name: "Other")
+        other.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = other
+
+        let applied = state.applyKeyframesToClip(
+            KeyframeAnimation(), clip: clip, projectId: owner.id, undoName: "Test")
+
+        #expect(!applied)
+        #expect(state.currentProject == other)
+    }
+
     enum StaleEdit: CaseIterable { case trimSilence, deleteCaptionAndVideo, editCaptions, deleteLine }
 
     @Test("An edit that starts from an old copy of the clip keeps newer changes", arguments: StaleEdit.allCases)
@@ -482,5 +681,15 @@ struct EditsKeepWorkTests {
         let edited = try #require(state.getClip(by: clip.id))
         #expect(edited.volume == 0.4)
         #expect(edited.removedRanges.count == (edit == .editCaptions ? 0 : 1), "The edit itself still happened")
+    }
+}
+
+private final class SafetyBlindProjectStore: ProjectStoreProtocol, @unchecked Sendable {
+    func loadProjects() async throws -> [VideoProject] { [] }
+    func saveProject(_ project: VideoProject) async throws {}
+    func deleteProject(_ project: VideoProject) async throws {}
+    func recentProjects(limit: Int) async throws -> [VideoProject] { [] }
+    func fileURL(for project: VideoProject) -> URL {
+        URL(fileURLWithPath: "/tmp/\(project.id.uuidString).svproj")
     }
 }

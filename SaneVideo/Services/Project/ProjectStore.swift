@@ -230,6 +230,58 @@ final class ProjectStore: ProjectStoreProtocol {
         }
     }
 
+    @MainActor
+    func projectsForFileSafetyCheck(knownProjects: [VideoProject]) -> [VideoProject]? {
+        let fileManager = FileManager.default
+        guard let files = try? fileManager.contentsOfDirectory(
+            at: projectsDirectory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else {
+            return nil
+        }
+
+        var projectFiles = files.filter { $0.pathExtension == "svproj" && Self.isRegularProjectFile($0) }
+        let quarantine = projectsDirectory.appendingPathComponent(".quarantine", isDirectory: true)
+        var isDirectory: ObjCBool = false
+        if fileManager.fileExists(atPath: quarantine.path, isDirectory: &isDirectory) {
+            guard isDirectory.boolValue,
+                  let quarantined = try? fileManager.contentsOfDirectory(
+                    at: quarantine,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                  ) else {
+                return nil
+            }
+            projectFiles.append(contentsOf: quarantined.filter {
+                $0.lastPathComponent.contains(".svproj") && Self.isRegularProjectFile($0)
+            })
+        }
+
+        var inspected = knownProjects
+        for fileURL in projectFiles {
+            guard fileManager.isReadableFile(atPath: fileURL.path),
+                  let data = try? Data(contentsOf: fileURL),
+                  let project = try? JSONDecoder().decode(VideoProject.self, from: data)
+            else {
+                AppLogger.project.error("Delete from Disk blocked: cannot read \(fileURL.lastPathComponent)")
+                return nil
+            }
+            inspected.append(project)
+        }
+
+        for project in knownProjects {
+            let url = fileURL(for: project)
+            guard fileManager.fileExists(atPath: url.path),
+                  fileManager.isReadableFile(atPath: url.path)
+            else {
+                AppLogger.project.error("Delete from Disk blocked: project file is missing for \(project.name)")
+                return nil
+            }
+        }
+        return inspected
+    }
+
     func saveProject(_ project: VideoProject) async throws {
         try await retryOperation(maxAttempts: 3, initialDelay: 0.5) {
             let directory = self.projectsDirectory

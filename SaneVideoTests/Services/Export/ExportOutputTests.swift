@@ -345,6 +345,26 @@ struct GIFExporterTests {
             .usingColorSpace(.sRGB))
         #expect(color.blueComponent > 0.6 && color.redComponent < 0.4, "The GIF ends on the second clip")
     }
+
+    @Test("The Export window's GIF uses the selected output shape")
+    @MainActor
+    func projectGIFUsesSelectedAspectRatio() async throws {
+        let folder = try TestMedia.makeTempDirectory("GIFAspectRatio")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("source.mp4")
+        try await TestMedia.writeVideo(to: video, width: 320, height: 240, fps: 30, frameCount: 30)
+        let clip = VideoClip(url: video, duration: try await AVURLAsset(url: video).load(.duration))
+        var project = VideoProject(name: "Wide GIF")
+        project.outputAspectRatio = 21.0 / 9.0
+        project.updateTimeline(Timeline(tracks: [Track(name: "Video 1", type: .video, clips: [clip], zIndex: 0)]))
+        let gif = folder.appendingPathComponent("wide.gif")
+
+        try await GIFExporter.export(project: project, outputURL: gif, width: 480)
+
+        let info = try readGIF(gif)
+        #expect(info.width == 480)
+        #expect(abs(info.height - 206) <= 2, "A 21:9 GIF should be 480 x 206, not 16:9")
+    }
 }
 
 @Suite("Export window's starting choice")

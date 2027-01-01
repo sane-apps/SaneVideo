@@ -15,6 +15,7 @@ struct VideoProject: Identifiable, Codable, Equatable, Sendable {
     var captionOffset: CGSize = .zero
     var captionFontName: String?
     var speakerNotes = SpeakerNotes()
+    var outputAspectRatio: Double?
 
     init(id: UUID = UUID(), name: String = "Untitled Project", createdAt: Date = Date()) {
         self.id = id
@@ -26,6 +27,13 @@ struct VideoProject: Identifiable, Codable, Equatable, Sendable {
 
     var clipCount: Int {
         timeline.tracks.reduce(0) { $0 + $1.clips.count }
+    }
+
+    var previewRenderSize: CGSize {
+        guard let outputAspectRatio else {
+            return CGSize(width: 1920, height: 1080)
+        }
+        return aspectRatioRenderSize(CGFloat(outputAspectRatio), baseHeight: 1080)
     }
 
     var hasContent: Bool {
@@ -79,12 +87,13 @@ struct VideoProject: Identifiable, Codable, Equatable, Sendable {
             lhs.currentTime == rhs.currentTime &&
             lhs.scrollOffset == rhs.scrollOffset &&
             lhs.zoomLevel == rhs.zoomLevel &&
-            lhs.speakerNotes == rhs.speakerNotes
+            lhs.speakerNotes == rhs.speakerNotes &&
+            lhs.outputAspectRatio == rhs.outputAspectRatio
     }
 
     enum CodingKeys: String, CodingKey {
         case id, createdAt, modifiedAt, name, timeline, captionStyleName, captionOffset, captionFontName
-        case currentTime, scrollOffset, zoomLevel, speakerNotes
+        case currentTime, scrollOffset, zoomLevel, speakerNotes, outputAspectRatio
     }
 
     /// Older projects may lack newer keys, and may carry keys from removed features; both decode.
@@ -102,6 +111,7 @@ struct VideoProject: Identifiable, Codable, Equatable, Sendable {
         scrollOffset = try container.decodeIfPresent(CGFloat.self, forKey: .scrollOffset) ?? 0.0
         zoomLevel = try container.decodeIfPresent(CGFloat.self, forKey: .zoomLevel) ?? 1.0
         speakerNotes = try container.decodeIfPresent(SpeakerNotes.self, forKey: .speakerNotes) ?? SpeakerNotes()
+        outputAspectRatio = try container.decodeIfPresent(Double.self, forKey: .outputAspectRatio)
     }
 }
 

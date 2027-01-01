@@ -346,6 +346,26 @@ final class ProjectStateEffectsTests: XCTestCase {
     }
 
     @MainActor
+    func testApplyAutoZoomPreservesOutputAspectRatio() async throws {
+        guard var clip = addTestClip() else {
+            XCTFail("Failed to add test clip")
+            return
+        }
+
+        let baseURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let clickURL = baseURL.appendingPathExtension("clicks.json")
+        defer { try? FileManager.default.removeItem(at: clickURL) }
+        try writeJSON([ClickSample(timestamp: 1.0, x: 0.7, y: 0.35, button: 0)], to: clickURL)
+        clip.clickDataURL = clickURL
+        replaceClip(clip)
+        projectState.currentProject?.outputAspectRatio = 21.0 / 9.0
+
+        await projectState.applyAutoZoom(to: clip)
+
+        XCTAssertEqual(projectState.currentProject?.outputAspectRatio, 21.0 / 9.0)
+    }
+
+    @MainActor
     func testApplyAutoZoomUsesCursorSidecarWhenAvailable() async throws {
         guard var clip = addTestClip() else {
             XCTFail("Failed to add test clip")

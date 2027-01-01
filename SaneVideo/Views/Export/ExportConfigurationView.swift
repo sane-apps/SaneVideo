@@ -113,6 +113,9 @@ struct ExportConfigurationView: View {
 
     func applyPreset(_ preset: ExportPreset) {
         selectedPreset = preset
+        if preset != .custom {
+            exportSettings.customAspectRatio = nil
+        }
         switch preset {
         case .youtube4K:
             exportSettings.resolution = .uhd4K

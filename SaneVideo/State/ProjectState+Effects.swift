@@ -139,9 +139,22 @@ extension ProjectState {
             }
 
             guard currentProject?.id == projectId, getClip(by: clip.id)?.url == clip.url else { return false }
-            let keyframes = buildSmartCropKeyframes(from: analysis)
-            guard applyKeyframesToClip(keyframes, clip: clip, undoName: "Apply Vision Effects") else { return false }
-            ServiceContainer.shared.toastManager.show("✅ Smart 9:16 Crop applied")
+            let sourceAspectRatio = await videoAspectRatio(for: clip.url)
+            guard currentProject?.id == projectId else { return false }
+            let keyframes = buildSmartCropKeyframes(
+                from: analysis,
+                targetAspectRatio: targetAspectRatio,
+                sourceAspectRatio: sourceAspectRatio
+            )
+            guard applyKeyframesToClip(
+                keyframes,
+                clip: clip,
+                projectId: projectId,
+                outputAspectRatio: Double(targetAspectRatio),
+                updateOutputAspectRatio: true,
+                undoName: "Apply Vision Effects"
+            ) else { return false }
+            ServiceContainer.shared.toastManager.show("✅ Smart crop applied")
             return true
 
         } catch {
@@ -153,15 +166,19 @@ extension ProjectState {
         }
     }
 
-    private func buildSmartCropKeyframes(from analysis: [CMTime: SaliencyResult]) -> KeyframeAnimation {
+    func buildSmartCropKeyframes(
+        from analysis: [CMTime: SaliencyResult],
+        targetAspectRatio: CGFloat,
+        sourceAspectRatio: CGFloat
+    ) -> KeyframeAnimation {
         var keyframes = KeyframeAnimation()
         let sortedTimes = analysis.keys.sorted { $0 < $1 }
+        let sourceAspect = sourceAspectRatio > 0 ? sourceAspectRatio : 16.0 / 9.0
+        let targetAspect = targetAspectRatio > 0 ? targetAspectRatio : 9.0 / 16.0
+        let scale = max(sourceAspect / targetAspect, targetAspect / sourceAspect)
 
         for time in sortedTimes {
             guard let result = analysis[time] else { continue }
-
-            // Scale for 9:16 conversion from 16:9: (16/9) / (9/16) = 3.16
-            let scale = 3.16
 
             let center = CGPoint(x: 0.5, y: 0.5)
             let attention = result.attentionPoint
@@ -170,7 +187,7 @@ extension ProjectState {
             let clampedX = max(safeMargin, min(1.0 - safeMargin, attention.x))
             let clampedY = 0.5
 
-            let posX = scale * (center.x - clampedX)
+            let posX = targetAspect > sourceAspect ? 0 : scale * (center.x - clampedX)
             let posY = scale * (center.y - clampedY)
 
             keyframes.setKeyframe(property: .scale, at: time, value: scale)
@@ -179,6 +196,21 @@ extension ProjectState {
         }
 
         return keyframes
+    }
+
+    private func videoAspectRatio(for url: URL) async -> CGFloat {
+        let asset = AVURLAsset(url: url)
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let size = try? await track.load(.naturalSize),
+              let transform = try? await track.load(.preferredTransform),
+              size.width > 0, size.height > 0
+        else {
+            return 16.0 / 9.0
+        }
+        let rotated = transform.b != 0 || transform.c != 0
+        let width = rotated ? size.height : size.width
+        let height = rotated ? size.width : size.height
+        return width / height
     }
 }
 
@@ -189,6 +221,7 @@ extension ProjectState {
     func applyAutoZoom(to clip: VideoClip, transactionId: UUID? = nil) async {
         let localTransactionId = transactionId ?? beginTransaction()
         defer { endTransaction(localTransactionId) }
+        let projectId = currentProject?.id
 
         guard !shouldBlockOperation(transactionId: localTransactionId) else { return }
         guard let clickDataURL = clip.clickDataURL else {
@@ -238,9 +271,11 @@ extension ProjectState {
             )
 
             await MainActor.run {
-                self.applyKeyframesToClip(keyframes, clip: clip, undoName: "Apply Auto-Zoom")
-                let mode = cursorPath.isEmpty ? "click-guided" : "cursor-guided"
-                ServiceContainer.shared.toastManager.show("✅ Auto-zoom applied (\(clicks.count) clicks, \(mode))")
+                if self.applyKeyframesToClip(
+                    keyframes, clip: clip, projectId: projectId, undoName: "Apply Auto-Zoom") {
+                    let mode = cursorPath.isEmpty ? "click-guided" : "cursor-guided"
+                    ServiceContainer.shared.toastManager.show("✅ Auto-zoom applied (\(clicks.count) clicks, \(mode))")
+                }
             }
 
         } catch {
@@ -305,14 +340,19 @@ extension ProjectState {
 
 extension ProjectState {
 
-    /// Apply keyframes to the clip and save. Returns false on a locked track.
+    /// Apply keyframes to the clip and save. Returns false when the project changed, the clip is gone,
+    /// or the track is locked. The output shape changes only when updateOutputAspectRatio is true.
     @discardableResult
-    private func applyKeyframesToClip(
-        _ keyframes: KeyframeAnimation, clip: VideoClip, undoName: String
+    func applyKeyframesToClip(
+        _ keyframes: KeyframeAnimation, clip: VideoClip, projectId: UUID? = nil,
+        outputAspectRatio: Double? = nil, updateOutputAspectRatio: Bool = false, undoName: String
     ) -> Bool {
-        guard var project = currentProject else { return false }
+        guard let current = currentProject,
+              projectId == nil || current.id == projectId else { return false }
 
+        var project = current
         var timeline = project.timeline
+        var foundClip = false
 
         for (trackIndex, track) in timeline.tracks.enumerated() {
             if let index = track.clips.firstIndex(where: { $0.id == clip.id }) {
@@ -327,11 +367,16 @@ extension ProjectState {
                 mutableTrack.clips[index].keyframeAnimation = keyframes
                 mutableTrack.clips[index].transform = .identity
                 timeline.tracks[trackIndex] = mutableTrack
+                foundClip = true
                 break
             }
         }
 
+        guard foundClip else { return false }
         project.timeline = timeline
+        if updateOutputAspectRatio {
+            project.outputAspectRatio = outputAspectRatio
+        }
         currentProject = project
         saveProject(project)
 

@@ -23,7 +23,8 @@ class TimelineEngine {
         let totalClips = project.timeline.tracks.reduce(0) { $0 + $1.clips.count }
         AppLogger.playback.debug("Composing timeline with \(totalClips) clips across \(project.timeline.tracks.count) tracks")
 
-        let result = try await CompositionBuilder.build(from: project, drawsCaptions: false)
+        let result = try await CompositionBuilder.build(
+            from: project, renderSize: project.previewRenderSize, drawsCaptions: false)
 
         let playerItem = AVPlayerItem(asset: result.composition)
         if let vc = result.videoComposition {

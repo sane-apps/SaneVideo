@@ -67,7 +67,7 @@ enum GIFExporter {
         duration: Double = 10,
         progress: (@Sendable (Double) -> Void)? = nil
     ) async throws {
-        let built = try await CompositionBuilder.build(from: project)
+        let built = try await CompositionBuilder.build(from: project, renderSize: project.previewRenderSize)
         try await export(
             source: Source(asset: built.composition, videoComposition: built.videoComposition), outputURL: outputURL,
             fps: fps, width: width, startTime: startTime, duration: duration, progress: progress

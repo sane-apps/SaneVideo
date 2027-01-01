@@ -428,8 +428,16 @@ extension ProjectState {
     var project = unchanged
     // Split pieces and other projects can share one recording file; trashing it would break them.
     // Duplicate Project keeps clip ids, so only this project is matched by id.
+    let otherProjects = projects.filter { $0.id != unchanged.id }
+    guard let checkedProjects = projectsForFileSafetyCheck(knownProjects: otherProjects) else {
+      ServiceContainer.shared.toastManager.show(
+        "Cannot delete: a project file is missing or unreadable.",
+        type: .error
+      )
+      return
+    }
     let otherClips = unchanged.timeline.tracks.flatMap(\.clips).filter { $0.id != clip.id }
-      + projects.filter { $0.id != unchanged.id }.flatMap(\.timeline.tracks).flatMap(\.clips)
+      + checkedProjects.filter { $0.id != unchanged.id }.flatMap(\.timeline.tracks).flatMap(\.clips)
     if otherClips.contains(where: { uses(clip.url, $0) }) {
       if deleteClip(clip) {
         ServiceContainer.shared.toastManager.show("Removed the clip. The file was kept: other clips still use it.", type: .info)

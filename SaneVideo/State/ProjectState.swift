@@ -342,6 +342,10 @@ class ProjectState {
         return projectStore.fileURL(for: project)
     }
 
+    func projectsForFileSafetyCheck(knownProjects: [VideoProject]) -> [VideoProject]? {
+        projectStore.projectsForFileSafetyCheck(knownProjects: knownProjects)
+    }
+
     func saveProject(_ project: VideoProject) {
         // Keep the sidebar list in step with what is saved (clip counts went stale).
         if let index = projects.firstIndex(where: { $0.id == project.id }) {

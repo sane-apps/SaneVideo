@@ -359,6 +359,35 @@ struct EditsKeepWorkTests {
         #expect(FileManager.default.fileExists(atPath: file.path))
     }
 
+    @Test("Delete from Disk refuses after a corrupt project was quarantined")
+    func quarantinedProjectStopsDelete() async throws {
+        let folder = try TestMedia.makeTempDirectory("QuarantinedProject")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("take.mov")
+        try Data("take".utf8).write(to: file)
+        let clip = VideoClip(url: file, duration: time(5))
+        let store = ProjectStore(rootDirectory: folder)
+        let state = ProjectState(projectStore: store)
+        state.startNewProject()
+        var project = try #require(state.currentProject)
+        project.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
+        state.currentProject = project
+
+        let badProject = VideoProject(name: "Bad")
+        try Data("not a project".utf8).write(to: store.fileURL(for: badProject))
+        _ = try await store.loadProjects()
+        let quarantine = folder.appendingPathComponent(".quarantine", isDirectory: true)
+        let quarantined = try FileManager.default.contentsOfDirectory(
+            at: quarantine, includingPropertiesForKeys: nil)
+        #expect(quarantined.contains { $0.lastPathComponent.contains(".svproj") })
+
+        state.deleteClipFile(clip)
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(state.currentProject?.timeline.tracks.first?.clips.map(\.id) == [clip.id])
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
     private func startEnhancing(_ clip: VideoClip, isolation: Bool, in state: ProjectState) async throws {
         if isolation {
             state.updateClipVoiceIsolation(clipId: clip.id, enabled: true)
@@ -514,6 +543,24 @@ struct EditsKeepWorkTests {
         #expect(SaneExportSettings(resolution: .hd1080, customAspectRatio: 21.0 / 9.0).renderSize == CGSize(width: 2520, height: 1080))
     }
 
+    @Test("A crop wider than the source keeps horizontal position centered")
+    func wideCropHasNoHorizontalPan() {
+        let state = ProjectState()
+        let saliency = SaliencyResult(
+            attentionPoint: CGPoint(x: 0.95, y: 0.5),
+            attentionRect: .zero,
+            objectnessRect: nil,
+            confidence: 1
+        )
+        let keyframes = state.buildSmartCropKeyframes(
+            from: [time(1): saliency],
+            targetAspectRatio: 21.0 / 9.0,
+            sourceAspectRatio: 16.0 / 9.0
+        )
+
+        #expect(keyframes[.positionX]?.keyframes.first?.value == 0)
+    }
+
     @Test("Analyze + Apply Crop leaves a duplicate opened meanwhile alone")
     func cropSkipsDuplicate() async throws {
         let folder = try TestMedia.makeTempDirectory("LateCrop")
@@ -550,6 +597,13 @@ struct EditsKeepWorkTests {
         #expect(state.getClip(by: clip.id)?.captions.map(\.text) == ["one.", "TWO"])
     }
 
+    @Test("A project store without a safety implementation fails closed")
+    func safetyDefaultsToNil() {
+        let store = SafetyBlindProjectStore()
+
+        #expect(store.projectsForFileSafetyCheck(knownProjects: []) == nil)
+    }
+
     enum StaleEdit: CaseIterable { case trimSilence, deleteCaptionAndVideo, editCaptions, deleteLine }
 
     @Test("An edit that starts from an old copy of the clip keeps newer changes", arguments: StaleEdit.allCases)
@@ -573,5 +627,15 @@ struct EditsKeepWorkTests {
         let edited = try #require(state.getClip(by: clip.id))
         #expect(edited.volume == 0.4)
         #expect(edited.removedRanges.count == (edit == .editCaptions ? 0 : 1), "The edit itself still happened")
+    }
+}
+
+private final class SafetyBlindProjectStore: ProjectStoreProtocol, @unchecked Sendable {
+    func loadProjects() async throws -> [VideoProject] { [] }
+    func saveProject(_ project: VideoProject) async throws {}
+    func deleteProject(_ project: VideoProject) async throws {}
+    func recentProjects(limit: Int) async throws -> [VideoProject] { [] }
+    func fileURL(for project: VideoProject) -> URL {
+        URL(fileURLWithPath: "/tmp/\(project.id.uuidString).svproj")
     }
 }

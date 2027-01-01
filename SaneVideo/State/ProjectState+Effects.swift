@@ -163,7 +163,7 @@ extension ProjectState {
         }
     }
 
-    private func buildSmartCropKeyframes(
+    func buildSmartCropKeyframes(
         from analysis: [CMTime: SaliencyResult],
         targetAspectRatio: CGFloat,
         sourceAspectRatio: CGFloat
@@ -184,7 +184,7 @@ extension ProjectState {
             let clampedX = max(safeMargin, min(1.0 - safeMargin, attention.x))
             let clampedY = 0.5
 
-            let posX = scale * (center.x - clampedX)
+            let posX = targetAspect > sourceAspect ? 0 : scale * (center.x - clampedX)
             let posY = scale * (center.y - clampedY)
 
             keyframes.setKeyframe(property: .scale, at: time, value: scale)

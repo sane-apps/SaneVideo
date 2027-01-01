@@ -241,8 +241,25 @@ final class ProjectStore: ProjectStoreProtocol {
             return nil
         }
 
+        var projectFiles = files.filter { $0.pathExtension == "svproj" && Self.isRegularProjectFile($0) }
+        let quarantine = projectsDirectory.appendingPathComponent(".quarantine", isDirectory: true)
+        var isDirectory: ObjCBool = false
+        if fileManager.fileExists(atPath: quarantine.path, isDirectory: &isDirectory) {
+            guard isDirectory.boolValue,
+                  let quarantined = try? fileManager.contentsOfDirectory(
+                    at: quarantine,
+                    includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]
+                  ) else {
+                return nil
+            }
+            projectFiles.append(contentsOf: quarantined.filter {
+                $0.lastPathComponent.contains(".svproj") && Self.isRegularProjectFile($0)
+            })
+        }
+
         var inspected = knownProjects
-        for fileURL in files where fileURL.pathExtension == "svproj" && Self.isRegularProjectFile(fileURL) {
+        for fileURL in projectFiles {
             guard fileManager.isReadableFile(atPath: fileURL.path),
                   let data = try? Data(contentsOf: fileURL),
                   let project = try? JSONDecoder().decode(VideoProject.self, from: data)

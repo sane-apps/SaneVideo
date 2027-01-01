@@ -21,6 +21,6 @@ protocol ProjectStoreProtocol: AnyObject, Sendable {
 
 extension ProjectStoreProtocol {
     @MainActor func projectsForFileSafetyCheck(knownProjects: [VideoProject]) -> [VideoProject]? {
-        knownProjects
+        nil
     }
 }

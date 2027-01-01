@@ -647,7 +647,8 @@ struct EditsKeepWorkTests {
         let clip = VideoClip(url: URL(fileURLWithPath: "/tmp/test.mp4"), duration: time(5))
         let state = try open(clip)
         let owner = try #require(state.currentProject)
-        let other = VideoProject(name: "Other")
+        var other = VideoProject(name: "Other")
+        other.timeline.tracks = [Track(name: "Track", type: .video, clips: [clip], zIndex: 0)]
         state.currentProject = other
 
         let applied = state.applyKeyframesToClip(
